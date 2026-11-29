@@ -2347,3 +2347,54 @@ body.dark-mode .ic-art .frame { fill: rgba(255, 255, 255, 0.08); }
 .beyond-block:has(.interest-card:nth-child(1):hover) .ctx-rest .s1, .beyond-block:has(.interest-card:nth-child(2):hover) .ctx-rest .s2, .beyond-block:has(.interest-card:nth-child(3):hover) .ctx-rest .s3, .beyond-block:has(.interest-card:nth-child(4):hover) .ctx-rest .s4, .beyond-block:has(.interest-card:nth-child(5):hover) .ctx-rest .s5, .beyond-block:has(.interest-card:nth-child(6):hover) .ctx-rest .s6 { opacity: 1 !important; }
 @media (max-width: 640px) { .ctx-cap { flex-direction: column; } .ctx-cap-rest { text-align: left; } .ctx-work { font-size: 10px; } .ctx-meter.in .ctx-work { flex-basis: 50%; padding: 0 8px; } .ctx-meter.in .ctx-rest i { width: 22px; } }
 @media (prefers-reduced-motion: reduce) { .ctx-work, .ctx-rest i { transition: none; } }
+
+/* Patram 1.5 launch pop-up, above News */
+.launch-pop {
+  position: relative;
+  margin: 0 0 36px;
+  padding: 22px 26px;
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--orange);
+  border-radius: 8px;
+  box-shadow: 0 14px 34px rgba(20, 23, 26, 0.12);
+  animation: launch-pop-in 0.5s ease-out both;
+}
+.launch-pop[hidden] { display: none; }
+.launch-pop h2 { margin: 4px 0 6px; }
+.launch-pop ul { margin: 10px 0 16px; padding-left: 20px; }
+.launch-pop li { margin: 4px 0; }
+.launch-pop-kicker {
+  margin: 0;
+  color: var(--orange-dark);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.launch-pop-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.launch-pop-links a {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+}
+.launch-pop-links a:hover { border-color: var(--orange); }
+.launch-pop-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 26px;
+  cursor: pointer;
+}
+@keyframes launch-pop-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .launch-pop { animation: none; } }
