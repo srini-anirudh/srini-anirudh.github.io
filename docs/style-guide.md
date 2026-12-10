@@ -4,44 +4,39 @@ This guide keeps the portfolio and blog collection visually consistent. The live
 
 ## Site-wide theme
 
-The blog index defines the visual system for the entire site: warm editorial paper, near-black ink, blue for links and identity, and orange for activity and emphasis. Portfolio pages and blog pages use the same light-mode tokens.
+The portfolio pages and the blog index share one calm system (datalab-inspired): a cool off-white page, near-black ink, hairline rules, nearly square corners and one ultramarine accent used sparingly (link hover, primary-button hover, focus rings, the active nav underline). No orange, no grid paper, no particle network, no shadows, no tinted panels and no vertical accent bars anywhere.
 
-All page backgrounds use a subtle `44px × 44px` editorial grid beneath the particle network. Keep the grid low contrast so it adds structure without competing with text or animation; raised cards remain opaque.
+Tokens live in `assets/css/stylesheet.css` (`--s-*`, `--font-sans`, `--font-mono`); component rules live in `assets/css/site-theme.css`, linked last on every portfolio page and on `blogs/index.html`. The legacy names (`--blue`, `--orange`, `--surface-strong`, ...) remain as neutral aliases.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| Page surface | `#e4e2dc` | `#071a2c` | Page background |
-| Strong surface | `#f7f6f3` | `#0c2135` | Cards and raised content |
-| Primary text | `#14171a` | `#dbe7f3` | Body copy and headings |
-| Blue | `#0b5ea8` | `#6fb7ff` | Links and identity |
-| Deep blue | `#07457d` | `#dbe7f3` | Logo and strong accents |
-| Orange | `#f28c18` | `#ffb45c` | Active states and highlights |
-| Divider | `#cac6bd` | `#173b5c` | Rules and card borders |
-
-Use the variables already defined in `assets/css/stylesheet.css`; do not duplicate literal colors in new portfolio components unless a state needs a deliberate variant.
+| `--s-page` | `#f9fafd` | `#0e1014` | Page and card background |
+| `--s-fill` / `--s-fill-2` | `#f1f3f8` / `#e9ebf0` | `#15181d` / `#1c2026` | Inner tiles, meters |
+| `--s-hairline` / `--s-hairline-dark` | `#ced1d6` / `#b4b7be` | `#2a2f37` / `#3d434d` | Borders; hover border |
+| `--s-ink` | `#0f1217` | `#eef0f4` | Headings, primary text, primary button |
+| `--s-ink-soft` | `#3a3d44` | `#c2c7cf` | Body copy |
+| `--s-muted` / `--s-faint` | `#595e66` / `#9a9fa7` | `#969ca6` / `#6b717b` | Labels, metadata |
+| `--s-accent` | `#002baf` | `#8ea6ff` | Hover, focus, active nav only |
 
 ### Site-wide typography
 
-- Body and long-form prose: Newsreader at `17px` by default, with comfortable line height around 1.5–1.7 and soft ink (`#474e53`).
-- Page titles: Bricolage Grotesque, `800` weight, tightly tracked, and fluid from `46px` to `84px`.
-- Section and card headings: Bricolage Grotesque at `700` weight, tightly tracked, and near-black ink (`#14171a`).
-- Navigation remains compact at `15px`; metadata and controls retain their smaller mono scale.
-- Labels, tags, metadata, captions, and technical controls: IBM Plex Mono.
-- Keep paragraph measure near 60–70 characters when practical.
-- Use sentence case for headings and navigation labels.
+- Geist for headings and body, Geist Mono for small labels. Both load from Google Fonts.
+- Headings are regular weight (400) with tight tracking: page titles `clamp(3rem, 2.2rem + 3.2vw, 5.5rem)` at about -0.04em, section headings `clamp(2rem, 1.6rem + 1.6vw, 3rem)` at -0.02em, card titles 500 weight at -0.005em.
+- Kickers, eyebrows and metadata: Geist Mono, about 0.72rem, uppercase, 0.14em tracking, grey.
+- Cards: 1px hairline border, 3px radius, no shadow; hover darkens the border only. Buttons and chips: 2px radius; primary is ink with page-coloured text and turns accent on hover; secondary is page background with a hairline border.
+- Links in prose: ink with a hairline underline; hover to the accent.
+- Motion: 0.12–0.24s with `cubic-bezier(.25, 1, .5, 1)`.
+
+Blog articles keep their own inline figure styling and body face; the shared shell (navbar, footer, page background, side contents, Continue reading) follows the system above. `assets/css/blog-premium.css` (opt in with `body.premium`) applies the full system to an article.
 
 ### Header and footer
 
 - Every page must expose Home, Research, Blogs, Projects, About, and Resume in that order in the main navigation.
 - Center only the main page title and its introductory copy. Keep News, About body copy, Research/Projects cards, and long-form blog article prose left aligned for comfortable reading.
-- Use the home page identity, spacing, link order, blue brand, and orange active state throughout.
+- Use the home page identity, spacing and link order throughout; the active nav link gets a 1px accent underline.
 - Every page footer must include the owner name plus Email, GitHub, LinkedIn, X, and Resume links.
 - Keep each blog article footer to one quiet line: `Anirudh Srinivasan · [ARTICLE TITLE]`. Put no implementation notes, animation instructions, or source disclaimers there.
 - Keep navigation available on narrow screens and make the link row horizontally scrollable when needed.
-
-### Particle network
-
-The network appears in both portfolio themes. Light mode uses translucent blue nodes and orange connections; dark mode uses neutral silver. Keep it decorative, non-interactive, and behind all content. Respect `prefers-reduced-motion` when adding future motion effects.
 
 ## Blog-specific components
 

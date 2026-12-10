@@ -1,0 +1,376 @@
+/* Site theme: calm, cool blue-grey, nearly square (datalab-inspired).
+   Linked last on the portfolio pages and the blog index. Tokens live in
+   stylesheet.css (--s-*, --font-*). One card style, one button style,
+   mono uppercase labels, ultramarine only for hover/focus/active.
+   No vertical accent bars anywhere. Blog articles do not load this file. */
+
+body:not(.blog-article) { background-color: var(--s-page); color: var(--s-ink-soft); }
+
+/* ---------- links ---------- */
+.page-shell p a:not([class]),
+.page-shell li a:not([class]),
+.page-shell .news-list a {
+  color: var(--s-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--s-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color .16s var(--ease), text-decoration-color .16s var(--ease);
+}
+.page-shell p a:not([class]):hover,
+.page-shell li a:not([class]):hover,
+.page-shell .news-list a:hover { color: var(--s-accent); text-decoration-color: currentColor; }
+a:has(> .papertitle), a:has(> .papertitle):hover { text-decoration: none; }
+a:has(> .papertitle):hover .papertitle { color: var(--s-accent); }
+:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }
+
+/* ---------- navbar ---------- */
+.navbar { background-color: color-mix(in srgb, var(--s-page) 92%, transparent); border-bottom: 1px solid var(--s-hairline); }
+.nav-logo, .nav-logo:hover { color: var(--s-ink); font-weight: 500; letter-spacing: -0.01em; }
+.nav-links a { color: var(--s-ink-soft); font-size: 14.5px; }
+.nav-links a:hover, .nav-links a.active { color: var(--s-ink); }
+.nav-links li a::after, body.dark-mode .nav-links li a::after { height: 1px; background-color: var(--s-accent); transition: width .24s var(--ease); }
+
+/* ---------- headings: regular weight, tight tracking ---------- */
+.page-shell h1,
+.blog-magazine-mast h1,
+.about-hero-copy h1 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: clamp(3rem, 2.2rem + 3.2vw, 5.5rem);
+  font-variation-settings: normal;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--s-ink);
+}
+.page-shell h2,
+.section-heading-row h2 {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  color: var(--s-ink);
+}
+.page-shell h3,
+.papertitle,
+.interest-head h2,
+.ev-head h1, .ev-head h2 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.005em;
+}
+.papertitle { font-weight: 500; font-size: clamp(1.25rem, 1.1rem + .5vw, 1.5rem); line-height: 1.2; color: var(--s-ink); }
+.page-shell h3 { font-weight: 500; }
+.interest-head h2, .ev-head h1, .ev-head h2 { font-size: clamp(1.5rem, 1.3rem + .8vw, 2rem); }
+.page-shell .launch-pop h2 { font-size: clamp(1.5rem, 1.3rem + .8vw, 2rem); font-weight: 400; letter-spacing: -0.02em; }
+.page-shell .epoch-link h2, .page-shell .epoch-sum-text h2 { font-size: clamp(1.25rem, 1.1rem + .5vw, 1.5rem); font-weight: 500; letter-spacing: -0.005em; }
+.blog-index .blog-card h3 { font-weight: 400; letter-spacing: -0.02em; }
+.closing-note { font-weight: 400; font-size: clamp(2rem, 1.6rem + 1.6vw, 3rem); letter-spacing: -0.025em; line-height: 1.1; }
+.closing-note em { color: inherit; font-family: inherit; }
+@media (max-width: 760px) {
+  .blog-magazine-mast h1 { white-space: normal; }
+  .page-shell h1, .blog-magazine-mast h1, .about-hero-copy h1 { font-size: clamp(2.5rem, 10vw, 3.25rem); }
+}
+
+/* ---------- labels: mono, uppercase, grey ---------- */
+.section-kicker,
+.blog-magazine-kicker,
+.blog-magazine-byline,
+.launch-pop-kicker,
+.launch-pop .lp-label,
+.interest-kicker,
+.cb-kicker,
+.mentor-label,
+.iith-archive-links > span,
+.blog-filter-label,
+.blog-filter-status,
+.research-card::before,
+.interest-map span,
+.research-more small,
+.paper-connect span,
+.infra-stack span,
+.blog-card-label,
+.blog-index .blog-meta,
+.bf-count,
+.hero-role,
+.news-date,
+.ee-col h4,
+.epoch-count {
+  color: var(--s-muted) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.72rem !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  font-style: normal;
+}
+.hero-role { color: var(--s-ink-soft) !important; }
+
+/* ---------- one card style: hairline, nearly square, no shadow ---------- */
+.research-card,
+.talk-card,
+.blog-card:not(.blog-index .blog-card),
+.interest-map a,
+.interest-card,
+.exploration-card,
+.mentor-links a,
+.cb-card,
+.cb-main,
+.bt-teaser,
+.launch-pop,
+.epoch-link,
+.epoch-fold,
+.research-more a,
+.ev-talk,
+.ev-tok,
+.ee-figure,
+.exploration-details,
+.patram-pentagon,
+.work-lane, .work-lane + .work-lane,
+body.research-page .research-card.thesis-card,
+body.dark-mode .research-card,
+body.dark-mode .talk-card,
+body.dark-mode .ev-talk,
+body.dark-mode .patram-pentagon,
+body.dark-mode.research-page .research-card.thesis-card {
+  background: var(--s-page);
+  border: 1px solid var(--s-hairline);
+  border-radius: 3px;
+  box-shadow: none;
+  transition: border-color .2s var(--ease), background-color .2s var(--ease);
+}
+.research-card:hover,
+.talk-card:hover,
+.interest-map a:hover,
+.exploration-card:hover,
+.mentor-links a:hover,
+.cb-main:hover,
+.epoch-link:hover,
+.research-more a:hover,
+body.dark-mode .research-card:hover,
+body.research-page .research-card.thesis-card:hover {
+  background: var(--s-page);
+  border-color: var(--s-hairline-dark);
+  transform: none;
+}
+.cb-main:hover h3, .epoch-link:hover h2, .epoch-fold > summary:hover h2 { color: inherit; }
+
+/* Inner tiles share the same treatment, on the surface fill. */
+.lp-stats a, .lp-stats a:hover,
+.launch-pop .lp-cap, .launch-pop .lp-skills,
+.cb-stats div, .cb-stats a, .cb-role, .cb-role-top, body.dark-mode .cb-role-top,
+.pc-root, .pc-row a,
+body.research-page .thesis-card .pc-root, body.research-page .thesis-card .pc-row a,
+.infra-stack li, .infra-stack li.is-split > div,
+.patram-vertex, body.dark-mode .patram-vertex,
+.patram-chip {
+  background: var(--s-fill);
+  border: 1px solid var(--s-hairline);
+  border-radius: 2px;
+  box-shadow: none;
+}
+.lp-stats a:hover, .cb-stats a:hover, .pc-row a:hover, .pc-root:hover { border-color: var(--s-hairline-dark); transform: none; }
+.infra-stack li.is-split { background: transparent; border: 0; }
+.infra-stack li.is-focus { background: var(--s-page); border: 1px solid var(--s-ink); }
+.infra-stack figcaption, .pc-arrow, .pc-loop, .page-section > p.interest-map-note { color: var(--s-muted); font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; font-weight: 400; }
+
+/* Thesis card: same card; the claim is plain text, no bar. */
+body.research-page .research-card.thesis-card::before { color: var(--s-muted); }
+body.research-page .thesis-card .research-thesis,
+body.dark-mode.research-page .thesis-card .research-thesis { padding-left: 0; background: transparent; border-left: 0; }
+body.research-page .thesis-card .thesis-why li::marker { color: var(--s-muted); }
+.interest-map a { padding: 16px 18px; }
+.interest-map strong { font-family: var(--font-sans); font-weight: 500; }
+
+/* ML Club panel and "more" links */
+.epoch-link, .research-more a { background: var(--s-page); }
+.epoch-strip img { box-shadow: none; border-color: var(--s-hairline); border-radius: 2px; }
+.research-more b, .research-more i, .back-link, .cb-more, .cb-talks-h a, .bt-all, .cb-main em, .ee-all {
+  color: var(--s-ink);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-style: normal;
+}
+.cb-more:hover, .cb-talks-h a:hover, .bt-all:hover, .back-link:hover { color: var(--s-accent); }
+
+/* ---------- buttons and chips: nearly square ---------- */
+.arxiv-button,
+.abstract-toggle,
+.topic-chips span,
+.launch-pop-links a,
+.wl-more summary,
+.cb-pills span,
+.cb-badges b,
+.cb-medals span,
+.ev-chip,
+.ev-btn,
+.talk-button,
+.talk-photos summary,
+.iith-archive-links a,
+.blog-index .blog-tags span,
+.blog-index .blog-tags a,
+.hero-status,
+.tok,
+.ev-tok em {
+  color: var(--s-ink);
+  background: var(--s-page);
+  border: 1px solid var(--s-hairline);
+  border-radius: 2px;
+  box-shadow: none;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: border-color .16s var(--ease), background-color .16s var(--ease), color .16s var(--ease);
+}
+.arxiv-button:hover,
+.abstract-toggle:hover,
+.topic-chips span:hover,
+.launch-pop-links a:hover,
+.wl-more summary:hover,
+.ev-btn:hover,
+.talk-button:hover,
+.iith-archive-links a:hover,
+body.dark-mode .arxiv-button:hover,
+body.dark-mode .abstract-toggle:hover {
+  color: var(--s-ink);
+  background: var(--s-page);
+  border-color: var(--s-hairline-dark);
+  transform: none;
+}
+body.dark-mode .arxiv-button, body.dark-mode .abstract-toggle { color: var(--s-ink); border-color: var(--s-hairline); }
+.abstract-toggle { color: var(--s-ink-soft); }
+.launch-pop-links a, .ev-btn, .talk-button { min-height: 32px; padding: 6px 12px; }
+.launch-pop-links a i, .launch-pop-links .fa-linkedin,
+.ev-chip i, .ev-btn i, .cb-medals i, .cb-card h3 i, .bt-head h3 i, .cb-stats a i, .cb-role i, .cb-role-top i, body.dark-mode .cb-role-top i { color: inherit; }
+/* Primary: ink fill, hover to the accent. */
+.launch-pop-links a.lp-primary,
+.ev-num {
+  color: var(--s-pill-ink);
+  background: var(--s-pill-bg);
+  border-color: var(--s-pill-bg);
+  border-radius: 2px;
+}
+.launch-pop-links a.lp-primary:hover { color: #ffffff; background: var(--s-accent); border-color: var(--s-accent); }
+body.dark-mode .launch-pop-links a.lp-primary:hover { color: var(--s-page); }
+.hero-status { padding: 6px 11px; }
+.hero-status .status-dot, .status-dot { background: var(--s-accent) !important; box-shadow: none !important; }
+.patram-chip small { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.06em; color: var(--s-muted); }
+
+/* ---------- home: Patram 1.5 launch block ---------- */
+.launch-pop { padding: 26px 28px; animation-duration: .24s; animation-timing-function: var(--ease); }
+.launch-pop h2 { color: var(--s-ink); }
+.lp-stats strong, .lp-score b, .lp-skills strong { color: var(--s-ink); font-family: var(--font-sans); font-weight: 400; letter-spacing: -0.03em; }
+.lp-meter { height: 3px; border-radius: 0; background: var(--s-fill-2); }
+.lp-meter i { background: var(--s-ink); }
+.launch-pop-close { border-radius: 2px; }
+
+/* ---------- home: lanes, journey, community ---------- */
+.work-lanes { gap: 12px; border: 0; }
+.wl-art { background: var(--s-fill); border-radius: 2px; }
+.wl-art text { font-family: var(--font-mono); }
+.wl-art .gpu { fill: var(--s-ink-soft); }
+.wl-art .box { fill: transparent; stroke: var(--s-ink-soft); }
+.wl-art .scan { fill: var(--s-ink-soft); opacity: .35; }
+.wl-art .area { fill: color-mix(in srgb, var(--s-ink) 6%, transparent); }
+.wl-art .curve, .wl-art .flow, .wl-art .link, .wl-art .bars, .wl-art .store, .wl-art .chip { stroke: var(--s-ink); }
+.wl-art .dot { fill: var(--s-ink); stroke: var(--s-fill); }
+.wl-art .page { fill: var(--s-page); stroke: var(--s-hairline); }
+.patram-pentagon::before { display: none; }
+.patram-vertex::after { background: var(--s-page); border-color: var(--s-ink); box-shadow: none; }
+.patram-core-node { box-shadow: none !important; }
+.ee-col, .ee-col-exploit, body.dark-mode .ee-col-explore, body.dark-mode .ee-col-exploit { border-top: 1px solid var(--s-hairline-dark); }
+.cb-course { padding-left: 0; border-left: 0; }
+.cb-thumb img, .bt-media { border-color: var(--s-hairline); border-radius: 2px; }
+.cb-thumb:hover img, .bt-card:hover .bt-media { border-color: var(--s-hairline-dark); transform: none; }
+.exploration-card::after { display: none; }
+.ic-art { background: var(--s-fill); border-radius: 2px; }
+.beyond-block .interest-card { --c: var(--s-hairline-dark) !important; }
+.beyond-block .interest-card:hover { border-color: var(--s-hairline-dark); }
+.ctx-rest .s1 { background: #2b2f36; } .ctx-rest .s2 { background: #454a52; } .ctx-rest .s3 { background: #5f646c; }
+.ctx-rest .s4 { background: #7a7f87; } .ctx-rest .s5 { background: #979ca4; } .ctx-rest .s6 { background: #b6bac1; }
+.ctx-cap-rest { color: var(--s-muted); }
+.about-photo-orbit { border-color: var(--s-hairline-dark); }
+.about-photo-orbit::before, .about-photo-orbit::after { background: var(--s-accent); }
+
+/* ---------- blog index ---------- */
+.blog-index .blog-card:hover, html.dark-mode .blog-index .blog-card:hover { border-color: var(--blog-rule); }
+.blog-index .blog-card:hover h3 { color: var(--s-accent); }
+.blog-filter-bar .blog-filter:hover, .blog-filter-bar .blog-filter:focus-visible { border-color: var(--s-hairline-dark); }
+.blog-filter-bar .blog-filter.is-active, .blog-filter-bar .blog-filter[aria-pressed="true"] { background: var(--s-fill); border-color: var(--s-ink); }
+.bf-name { font-weight: 500; }
+.blog-search-field, .blog-tag-field { background: var(--s-page); border-radius: 2px; }
+.blog-search-field:focus-within, .blog-tag-field:focus-within { border-color: var(--s-accent); box-shadow: none; }
+.blog-search-field input, .blog-tag-field select { font-family: var(--font-sans); font-size: 0.875rem; }
+.blog-search-field > span, .blog-tag-field > span { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.blog-magazine-dek { font-style: normal; }
+
+/* ---------- events ---------- */
+.ev-quote { padding-left: 0; border-left: 0; }
+.ev-photo img { border-radius: 2px; }
+.ev-photo:hover img { border-color: var(--s-hairline-dark); transform: none; }
+.ev-stats strong { color: var(--s-ink); font-weight: 400; }
+
+/* ---------- footer ---------- */
+.site-footer, body.dark-mode .site-footer { color: var(--s-muted); font-family: var(--font-sans); }
+.site-footer span, body.dark-mode .site-footer span { color: var(--s-ink); font-weight: 500; }
+.site-footer a, body.dark-mode .site-footer a { color: var(--s-ink-soft); }
+.site-footer a:hover, body.dark-mode .site-footer a:hover { color: var(--s-accent); }
+.site-footer i, body.dark-mode .site-footer i { color: var(--s-faint); }
+
+/* ---------- no coloured top bars on tiles (event write-ups, learner kit, IITH page) ---------- */
+.ev-lay, .kd-three li, .kd-three li:nth-child(n), .iv-role, .iv-part, .iv-part + .iv-part {
+  border-top: 1px solid var(--s-hairline);
+  border-left: 1px solid var(--s-hairline);
+  border-radius: 3px;
+  box-shadow: none;
+}
+.ev-lay:hover { transform: none; box-shadow: none; border-color: var(--s-hairline-dark); }
+
+/* ---------- events index cards ---------- */
+.ev-card, body.dark-mode .ev-card {
+  background: var(--s-page);
+  border: 1px solid var(--s-hairline);
+  border-radius: 3px;
+  box-shadow: none;
+}
+.ev-card:hover { border-color: var(--s-hairline-dark); transform: none; }
+.page-shell .ev-card-body h2 { font-size: clamp(1.5rem, 1.3rem + .8vw, 2rem); font-weight: 400; letter-spacing: -0.02em; }
+.ev-card:hover h2 { color: var(--s-accent); }
+.ev-card-poster img, .ev-card-photos img { border-radius: 2px; box-shadow: none; transform: none !important; }
+.ev-card-go { color: var(--s-ink); font-weight: 500; font-size: 0.875rem; }
+.ev-topics span, .ev-kit-pill, body.dark-mode .ev-topics span {
+  color: var(--s-ink-soft) !important;
+  background: var(--s-fill) !important;
+  border: 1px solid var(--s-hairline);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- event write-ups and learner kit: no tinted panels ---------- */
+.ev-head, .ev-stats div, .ev-kitbanner, .ev-call,
+body.dark-mode .ev-head, body.dark-mode .ev-kitbanner, body.dark-mode .ev-call {
+  background: var(--s-page);
+  border-color: var(--s-hairline);
+  border-radius: 3px;
+  box-shadow: none;
+}
+.ev-head::before, .ev-head::after { display: none; }
+.kit-map-c b, .kit-n { background: var(--s-ink); color: var(--s-page); border-radius: 2px; }
+.kit-map-c.done b, .kit-mod.done .kit-n { background: var(--s-accent); color: #fff; }
+
+/* ---------- IITH community page: one neutral fill instead of colour-coded rows ---------- */
+.iith-page, body.dark-mode.iith-page, .dark-mode .iith-page {
+  --ep: var(--s-ink); --ep-bg: var(--s-fill);
+  --or: var(--s-ink); --or-bg: var(--s-fill);
+  --sun: var(--s-ink); --sun-bg: var(--s-fill);
+  --bl: var(--s-ink); --bl-bg: var(--s-fill);
+  --rb: var(--s-ink); --rb-bg: var(--s-fill);
+  --cs: var(--s-ink); --cs-bg: var(--s-fill);
+}
