@@ -46,9 +46,9 @@
         --muted: #7b8388;
         --rule: #cac6bd;
         --panel: #0f1317;
-        --display: "Bricolage Grotesque", system-ui, sans-serif;
+        --display: "Geist", system-ui, sans-serif;
         --body: "Newsreader", Georgia, serif;
-        --mono: "IBM Plex Mono", ui-monospace, monospace;
+        --mono: "Geist Mono", ui-monospace, monospace;
         --mint: #3fd1a0;
         --sky: #5ab2e8;
         --amber: #f2b544;
@@ -1156,18 +1156,18 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
             el.dot = S("circle", { r: 4.5, fill: C.txt }); inner.appendChild(el.dot);
             const fixed = S("g"); svg.appendChild(fixed);
             el.xTicks = []; el.yTicks = [];
-            for (let x = -6; x <= 6; x++) { const t = S("text", { x: px(x), y: B + 20, fill: C.faint, "font-size": 11, "font-family": "IBM Plex Mono, monospace", "text-anchor": "middle" }); t.textContent = x; fixed.appendChild(t); el.xTicks.push({ t, v: x }); }
-            for (let y = -2; y <= 4; y++) { const t = S("text", { x: L - 10, y: py(y) + 4, fill: C.faint, "font-size": 11, "font-family": "IBM Plex Mono, monospace", "text-anchor": "end" }); t.textContent = y; fixed.appendChild(t); el.yTicks.push({ t, v: y }); }
-            const mkText = (x, y, size, fill, weight, family) => { const t = S("text", { x, y, fill, "font-size": size, "font-weight": weight || 400, "font-family": family || "Bricolage Grotesque, sans-serif" }); fixed.appendChild(t); return t; };
+            for (let x = -6; x <= 6; x++) { const t = S("text", { x: px(x), y: B + 20, fill: C.faint, "font-size": 11, "font-family": "Geist Mono, monospace", "text-anchor": "middle" }); t.textContent = x; fixed.appendChild(t); el.xTicks.push({ t, v: x }); }
+            for (let y = -2; y <= 4; y++) { const t = S("text", { x: L - 10, y: py(y) + 4, fill: C.faint, "font-size": 11, "font-family": "Geist Mono, monospace", "text-anchor": "end" }); t.textContent = y; fixed.appendChild(t); el.yTicks.push({ t, v: y }); }
+            const mkText = (x, y, size, fill, weight, family) => { const t = S("text", { x, y, fill, "font-size": size, "font-weight": weight || 400, "font-family": family || "Geist, sans-serif" }); fixed.appendChild(t); return t; };
             el.name = mkText(636, 62, 30, C.txt, 700);
-            el.year = mkText(636, 84, 11, C.dim, 600, "IBM Plex Mono, monospace");
-            el.eq = mkText(636, 118, 12.5, C.mint, 500, "IBM Plex Mono, monospace");
-            el.tags = [0, 1, 2, 3].map(k => mkText(650, 158 + k * 26, 11.5, C.dim, 400, "IBM Plex Mono, monospace"));
+            el.year = mkText(636, 84, 11, C.dim, 600, "Geist Mono, monospace");
+            el.eq = mkText(636, 118, 12.5, C.mint, 500, "Geist Mono, monospace");
+            el.tags = [0, 1, 2, 3].map(k => mkText(650, 158 + k * 26, 11.5, C.dim, 400, "Geist Mono, monospace"));
             el.bullets = [0, 1, 2, 3].map(k => { const c = S("circle", { cx: 640, cy: 154 + k * 26, r: 3, fill: C.faint }); fixed.appendChild(c); return c; });
-            el.legend = mkText(636, 300, 11, C.mint, 600, "IBM Plex Mono, monospace"); el.legend.textContent = "——  f(x)";
-            el.legend2 = mkText(636, 320, 11, C.sky, 600, "IBM Plex Mono, monospace"); el.legend2.textContent = "- - -  f′(x)";
-            el.zoom = mkText(636, 356, 11, C.faint, 400, "IBM Plex Mono, monospace");
-            el.slope = mkText(636, 376, 11, C.faint, 400, "IBM Plex Mono, monospace");
+            el.legend = mkText(636, 300, 11, C.mint, 600, "Geist Mono, monospace"); el.legend.textContent = "——  f(x)";
+            el.legend2 = mkText(636, 320, 11, C.sky, 600, "Geist Mono, monospace"); el.legend2.textContent = "- - -  f′(x)";
+            el.zoom = mkText(636, 356, 11, C.faint, 400, "Geist Mono, monospace");
+            el.slope = mkText(636, 376, 11, C.faint, 400, "Geist Mono, monospace");
             host.appendChild(svg);
           },
           draw(i, u) {
@@ -1224,30 +1224,30 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           build(host) {
             host.innerHTML = "";
             const svg = S("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Gradient magnitude by depth for three activation choices" });
-            const t0 = S("text", { x: 18, y: 26, fill: C.dim, "font-size": 11, "font-family": "IBM Plex Mono, monospace" });
+            const t0 = S("text", { x: 18, y: 26, fill: C.dim, "font-size": 11, "font-family": "Geist Mono, monospace" });
             t0.textContent = "‹‹  backward pass  ‹‹   gradient norm relative to the loss, log scale"; svg.appendChild(t0);
             el.bars = []; el.vals = [];
             rows.forEach((r, ri) => {
               const base = rowY[ri] + 38;
               svg.appendChild(S("line", { x1: X0 - 8, y1: base, x2: X0 + LAYERS * (BW + GAP), y2: base, stroke: C.grid, "stroke-width": 1 }));
-              const lab = S("text", { x: 18, y: base - 30, fill: r.c, "font-size": 14, "font-weight": 700, "font-family": "Bricolage Grotesque, sans-serif" });
+              const lab = S("text", { x: 18, y: base - 30, fill: r.c, "font-size": 14, "font-weight": 700, "font-family": "Geist, sans-serif" });
               lab.textContent = r.k; svg.appendChild(lab);
-              const sub = S("text", { x: 18, y: base - 12, fill: C.faint, "font-size": 10.5, "font-family": "IBM Plex Mono, monospace" });
+              const sub = S("text", { x: 18, y: base - 12, fill: C.faint, "font-size": 10.5, "font-family": "Geist Mono, monospace" });
               sub.textContent = "×" + r.f.toFixed(3) + " per layer"; svg.appendChild(sub);
-              const top = S("text", { x: X0 - 14, y: base - 74, fill: C.faint, "font-size": 9.5, "font-family": "IBM Plex Mono, monospace", "text-anchor": "end" }); top.textContent = "1e0"; svg.appendChild(top);
-              const bot = S("text", { x: X0 - 14, y: base + 3, fill: C.faint, "font-size": 9.5, "font-family": "IBM Plex Mono, monospace", "text-anchor": "end" }); bot.textContent = "1e-14"; svg.appendChild(bot);
+              const top = S("text", { x: X0 - 14, y: base - 74, fill: C.faint, "font-size": 9.5, "font-family": "Geist Mono, monospace", "text-anchor": "end" }); top.textContent = "1e0"; svg.appendChild(top);
+              const bot = S("text", { x: X0 - 14, y: base + 3, fill: C.faint, "font-size": 9.5, "font-family": "Geist Mono, monospace", "text-anchor": "end" }); bot.textContent = "1e-14"; svg.appendChild(bot);
               const arr = [];
               for (let l = 0; l < LAYERS; l++) {
                 const b = S("rect", { x: X0 + l * (BW + GAP), width: BW, y: base, height: 0, fill: r.c, opacity: 0.25 });
                 svg.appendChild(b); arr.push(b);
               }
               el.bars.push(arr);
-              const v = S("text", { x: X0 + LAYERS * (BW + GAP) + 14, y: base - 26, fill: r.c, "font-size": 12.5, "font-family": "IBM Plex Mono, monospace" });
+              const v = S("text", { x: X0 + LAYERS * (BW + GAP) + 14, y: base - 26, fill: r.c, "font-size": 12.5, "font-family": "Geist Mono, monospace" });
               svg.appendChild(v); el.vals.push(v);
             });
             el.pulse = rows.map((r, ri) => { const c = S("circle", { r: 6, fill: r.c, cy: rowY[ri] + 38 }); svg.appendChild(c); return c; });
             el.track = S("rect", { y: 44, width: BW + 8, height: 320, fill: V("hi"), opacity: 0.045 }); svg.insertBefore(el.track, svg.firstChild);
-            el.depth = S("text", { x: X0, y: H - 12, fill: C.dim, "font-size": 11, "font-family": "IBM Plex Mono, monospace" }); svg.appendChild(el.depth);
+            el.depth = S("text", { x: X0, y: H - 12, fill: C.dim, "font-size": 11, "font-family": "Geist Mono, monospace" }); svg.appendChild(el.depth);
             host.appendChild(svg);
           },
           draw(i, u) {
@@ -1302,10 +1302,10 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           build(host) {
             host.innerHTML = "";
             const svg = S("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Grid of units dying under ReLU versus leaky ReLU" });
-            const title = (x, txt, c) => { const t = S("text", { x, y: 22, fill: c, "font-size": 15, "font-weight": 700, "font-family": "Bricolage Grotesque, sans-serif" }); t.textContent = txt; svg.appendChild(t); return t; };
+            const title = (x, txt, c) => { const t = S("text", { x, y: 22, fill: c, "font-size": 15, "font-weight": 700, "font-family": "Geist, sans-serif" }); t.textContent = txt; svg.appendChild(t); return t; };
             title(PA, "ReLU", C.rose); title(PB, "Leaky ReLU  (α = 0.1)", C.mint);
-            el.headA = S("text", { x: PA + 400, y: 22, fill: C.dim, "font-size": 11.5, "font-family": "IBM Plex Mono, monospace", "text-anchor": "end" }); svg.appendChild(el.headA);
-            el.headB = S("text", { x: PB + 400, y: 22, fill: C.dim, "font-size": 11.5, "font-family": "IBM Plex Mono, monospace", "text-anchor": "end" }); svg.appendChild(el.headB);
+            el.headA = S("text", { x: PA + 400, y: 22, fill: C.dim, "font-size": 11.5, "font-family": "Geist Mono, monospace", "text-anchor": "end" }); svg.appendChild(el.headA);
+            el.headB = S("text", { x: PB + 400, y: 22, fill: C.dim, "font-size": 11.5, "font-family": "Geist Mono, monospace", "text-anchor": "end" }); svg.appendChild(el.headB);
             const grid = (ox) => {
               const g = [];
               for (let j = 0; j < N; j++) {
@@ -1325,9 +1325,9 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
             const CX = PA, CY = 300, CW = 400, CH = 130;
             svg.appendChild(S("line", { x1: CX, y1: CY + CH, x2: CX + CW, y2: CY + CH, stroke: C.grid }));
             svg.appendChild(S("line", { x1: CX, y1: CY, x2: CX, y2: CY + CH, stroke: C.grid }));
-            const cl = S("text", { x: CX, y: CY - 10, fill: C.dim, "font-size": 11, "font-family": "IBM Plex Mono, monospace" }); cl.textContent = "dead units (%)"; svg.appendChild(cl);
-            const t100 = S("text", { x: CX - 8, y: CY + 5, fill: C.faint, "font-size": 9.5, "font-family": "IBM Plex Mono, monospace", "text-anchor": "end" }); t100.textContent = "40"; svg.appendChild(t100);
-            const t0 = S("text", { x: CX - 8, y: CY + CH + 4, fill: C.faint, "font-size": 9.5, "font-family": "IBM Plex Mono, monospace", "text-anchor": "end" }); t0.textContent = "0"; svg.appendChild(t0);
+            const cl = S("text", { x: CX, y: CY - 10, fill: C.dim, "font-size": 11, "font-family": "Geist Mono, monospace" }); cl.textContent = "dead units (%)"; svg.appendChild(cl);
+            const t100 = S("text", { x: CX - 8, y: CY + 5, fill: C.faint, "font-size": 9.5, "font-family": "Geist Mono, monospace", "text-anchor": "end" }); t100.textContent = "40"; svg.appendChild(t100);
+            const t0 = S("text", { x: CX - 8, y: CY + CH + 4, fill: C.faint, "font-size": 9.5, "font-family": "Geist Mono, monospace", "text-anchor": "end" }); t0.textContent = "0"; svg.appendChild(t0);
             el.chartX = k => CX + (k / (STAGES - 1)) * CW;
             el.chartY = v => CY + CH - clamp(v / 0.4, 0, 1) * CH;
             el.lineA = S("path", { fill: "none", stroke: C.rose, "stroke-width": 2.4 }); svg.appendChild(el.lineA);
@@ -1335,14 +1335,14 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
             // inset: tracked unit's pre-activation distribution
             const IX = PB, IY = CY, IW = 400, IH = 130;
             svg.appendChild(S("rect", { x: IX, y: IY - 24, width: IW, height: IH + 32, fill: V("inset"), stroke: V("inset-line") }));
-            const il = S("text", { x: IX + 12, y: IY - 8, fill: C.amber, "font-size": 11, "font-family": "IBM Plex Mono, monospace" });
+            const il = S("text", { x: IX + 12, y: IY - 8, fill: C.amber, "font-size": 11, "font-family": "Geist Mono, monospace" });
             il.textContent = "tracked unit #" + TRACK + " — pre-activation distribution"; svg.appendChild(il);
             el.ix = v => IX + 40 + ((v + 4) / 8) * (IW - 70);
             el.zeroLine = S("line", { x1: el.ix(0), y1: IY + 4, x2: el.ix(0), y2: IY + IH - 6, stroke: C.faint, "stroke-dasharray": "4 4" }); svg.appendChild(el.zeroLine);
-            const zt = S("text", { x: el.ix(0) + 6, y: IY + 16, fill: C.faint, "font-size": 10, "font-family": "IBM Plex Mono, monospace" }); zt.textContent = "0"; svg.appendChild(zt);
+            const zt = S("text", { x: el.ix(0) + 6, y: IY + 16, fill: C.faint, "font-size": 10, "font-family": "Geist Mono, monospace" }); zt.textContent = "0"; svg.appendChild(zt);
             el.distFill = S("path", { fill: C.amber, opacity: 0.18 }); svg.appendChild(el.distFill);
             el.dist = S("path", { fill: "none", stroke: C.amber, "stroke-width": 2 }); svg.appendChild(el.dist);
-            el.distTxt = S("text", { x: IX + 12, y: IY + IH + 2, fill: C.dim, "font-size": 10.5, "font-family": "IBM Plex Mono, monospace" }); svg.appendChild(el.distTxt);
+            el.distTxt = S("text", { x: IX + 12, y: IY + IH + 2, fill: C.dim, "font-size": 10.5, "font-family": "Geist Mono, monospace" }); svg.appendChild(el.distTxt);
             el.IY = IY; el.IH = IH;
             host.appendChild(svg);
           },
@@ -1404,9 +1404,9 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           build(host) {
             host.innerHTML = "";
             const svg = S("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Monte Carlo derivation of GELU from a Bernoulli gate" });
-            const txt = (x, y, t, c, sz, w, fam) => { const e = S("text", { x, y, fill: c, "font-size": sz || 11, "font-weight": w || 400, "font-family": fam || "IBM Plex Mono, monospace" }); e.textContent = t; svg.appendChild(e); return e; };
-            txt(LX[0], 22, "keep probability   Φ(x)", C.sky, 13, 700, "Bricolage Grotesque, sans-serif");
-            txt(RX[0], 22, "E[ x · Bernoulli(Φ(x)) ]", C.mint, 13, 700, "Bricolage Grotesque, sans-serif");
+            const txt = (x, y, t, c, sz, w, fam) => { const e = S("text", { x, y, fill: c, "font-size": sz || 11, "font-weight": w || 400, "font-family": fam || "Geist Mono, monospace" }); e.textContent = t; svg.appendChild(e); return e; };
+            txt(LX[0], 22, "keep probability   Φ(x)", C.sky, 13, 700, "Geist, sans-serif");
+            txt(RX[0], 22, "E[ x · Bernoulli(Φ(x)) ]", C.mint, 13, 700, "Geist, sans-serif");
             [[lx, ly, LX, 1], [rx, ry, RX, 0]].forEach(() => {});
             svg.appendChild(S("line", { x1: LX[0], y1: ly(0), x2: LX[1], y2: ly(0), stroke: C.grid }));
             svg.appendChild(S("line", { x1: lx(0), y1: PY[0], x2: lx(0), y2: PY[1], stroke: C.grid }));
@@ -1470,7 +1470,7 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           build(host) {
             host.innerHTML = "";
             const svg = S("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Tangent line sweeping across an activation curve with its derivative" });
-            const t = (x, y, s, c, sz, w, fam) => { const e = S("text", { x, y, fill: c, "font-size": sz || 11, "font-weight": w || 400, "font-family": fam || "IBM Plex Mono, monospace" }); e.textContent = s; svg.appendChild(e); return e; };
+            const t = (x, y, s, c, sz, w, fam) => { const e = S("text", { x, y, fill: c, "font-size": sz || 11, "font-weight": w || 400, "font-family": fam || "Geist Mono, monospace" }); e.textContent = s; svg.appendChild(e); return e; };
             el.band = S("rect", { y: TY[0] - 4, width: 54, height: DY[1] - TY[0] + 8, fill: V("hi"), opacity: 0.05 }); svg.appendChild(el.band);
             [[TY, fy, [-1, 0, 1, 2, 3]], [DY, dy, [0, 0.5, 1]]].forEach(([yr, my, ticks]) => {
               ticks.forEach(v => { svg.appendChild(S("line", { x1: PX[0], y1: my(v), x2: PX[1], y2: my(v), stroke: v === 0 ? C.faint : C.grid, "stroke-width": v === 0 ? 1.3 : 1 }));
@@ -1485,7 +1485,7 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
             el.guide = S("line", { y1: TY[0], y2: DY[1], stroke: C.amber, "stroke-width": 1.2, opacity: 0.6 }); svg.appendChild(el.guide);
             el.p1 = S("circle", { r: 6, fill: C.mint, stroke: C.deep, "stroke-width": 2 }); svg.appendChild(el.p1);
             el.p2 = S("circle", { r: 6, fill: C.sky, stroke: C.deep, "stroke-width": 2 }); svg.appendChild(el.p2);
-            el.title = t(PX[0], 22, "", C.txt, 17, 700, "Bricolage Grotesque, sans-serif");
+            el.title = t(PX[0], 22, "", C.txt, 17, 700, "Geist, sans-serif");
             el.eq = t(PX[0] + 200, 22, "", C.mint, 12, 500);
             el.read = t(PX[1], 22, "", C.amber, 12.5, 600); el.read.setAttribute("text-anchor", "end");
             t(PX[0], DY[0] - 10, "f′(x)", C.sky, 12, 600);
@@ -1527,9 +1527,9 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
         const box = (svg, x, y, w, h, title, sub, c) => {
           const g = S("g");
           g.appendChild(S("rect", { x, y, width: w, height: h, fill: V("box"), stroke: c, "stroke-width": 1.6, rx: 3 }));
-          const t = S("text", { x: x + w / 2, y: y + h / 2 - 3, fill: c, "font-size": 13, "font-weight": 700, "text-anchor": "middle", "font-family": "Bricolage Grotesque, sans-serif" });
+          const t = S("text", { x: x + w / 2, y: y + h / 2 - 3, fill: c, "font-size": 13, "font-weight": 700, "text-anchor": "middle", "font-family": "Geist, sans-serif" });
           t.textContent = title; g.appendChild(t);
-          const s = S("text", { x: x + w / 2, y: y + h / 2 + 13, fill: C.dim, "font-size": 9.5, "text-anchor": "middle", "font-family": "IBM Plex Mono, monospace" });
+          const s = S("text", { x: x + w / 2, y: y + h / 2 + 13, fill: C.dim, "font-size": 9.5, "text-anchor": "middle", "font-family": "Geist Mono, monospace" });
           s.textContent = sub; g.appendChild(s); svg.appendChild(g);
           return { g, t, s };
         };
@@ -1561,20 +1561,20 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
             el.outBox = box(svg, 748, 196, 90, 52, "out", "[B, T, 4096]", C.txt);
             el.mulG = S("g"); svg.appendChild(el.mulG);
             el.mulG.appendChild(S("circle", { cx: 510, cy: 222, r: 25, fill: V("box"), stroke: C.mint, "stroke-width": 1.8 }));
-            const mt = S("text", { x: 510, y: 229, fill: C.mint, "font-size": 20, "text-anchor": "middle", "font-family": "IBM Plex Mono, monospace" }); mt.textContent = "⊙"; el.mulG.appendChild(mt);
+            const mt = S("text", { x: 510, y: 229, fill: C.mint, "font-size": 20, "text-anchor": "middle", "font-family": "Geist Mono, monospace" }); mt.textContent = "⊙"; el.mulG.appendChild(mt);
             el.pulse = S("circle", { cx: 510, cy: 222, r: 25, fill: "none", stroke: C.mint, "stroke-width": 2, opacity: 0 }); svg.appendChild(el.pulse);
-            el.caption = S("text", { x: 28, y: 30, fill: C.txt, "font-size": 17, "font-weight": 700, "font-family": "Bricolage Grotesque, sans-serif" }); svg.appendChild(el.caption);
-            el.params = S("text", { x: 28, y: 400, fill: C.dim, "font-size": 12, "font-family": "IBM Plex Mono, monospace" }); svg.appendChild(el.params);
-            el.params2 = S("text", { x: 28, y: 422, fill: C.faint, "font-size": 11, "font-family": "IBM Plex Mono, monospace" }); svg.appendChild(el.params2);
+            el.caption = S("text", { x: 28, y: 30, fill: C.txt, "font-size": 17, "font-weight": 700, "font-family": "Geist, sans-serif" }); svg.appendChild(el.caption);
+            el.params = S("text", { x: 28, y: 400, fill: C.dim, "font-size": 12, "font-family": "Geist Mono, monospace" }); svg.appendChild(el.params);
+            el.params2 = S("text", { x: 28, y: 422, fill: C.faint, "font-size": 11, "font-family": "Geist Mono, monospace" }); svg.appendChild(el.params2);
             el.varG = S("g", { opacity: 0 }); svg.appendChild(el.varG);
             el.varG.appendChild(S("rect", { x: 60, y: 60, width: 760, height: 300, fill: V("overlay"), stroke: V("overlay-line"), "stroke-width": 1 }));
             VARIANTS.forEach((v, k) => {
               const y = 116 + k * 62;
-              const a = S("text", { x: 92, y, fill: [C.faint, C.mint, C.violet, C.amber][k], "font-size": 17, "font-weight": 700, "font-family": "Bricolage Grotesque, sans-serif" }); a.textContent = v[0]; el.varG.appendChild(a);
-              const b = S("text", { x: 240, y, fill: C.txt, "font-size": 13.5, "font-family": "IBM Plex Mono, monospace" }); b.textContent = v[1]; el.varG.appendChild(b);
-              const c = S("text", { x: 240, y: y + 18, fill: C.dim, "font-size": 10.5, "font-family": "IBM Plex Mono, monospace" }); c.textContent = v[2]; el.varG.appendChild(c);
+              const a = S("text", { x: 92, y, fill: [C.faint, C.mint, C.violet, C.amber][k], "font-size": 17, "font-weight": 700, "font-family": "Geist, sans-serif" }); a.textContent = v[0]; el.varG.appendChild(a);
+              const b = S("text", { x: 240, y, fill: C.txt, "font-size": 13.5, "font-family": "Geist Mono, monospace" }); b.textContent = v[1]; el.varG.appendChild(b);
+              const c = S("text", { x: 240, y: y + 18, fill: C.dim, "font-size": 10.5, "font-family": "Geist Mono, monospace" }); c.textContent = v[2]; el.varG.appendChild(c);
             });
-            const vt = S("text", { x: 92, y: 90, fill: C.dim, "font-size": 11, "font-family": "IBM Plex Mono, monospace" });
+            const vt = S("text", { x: 92, y: 90, fill: C.dim, "font-size": 11, "font-family": "Geist Mono, monospace" });
             vt.textContent = "all four beat the ungated FFN in Shazeer (2020) at matched parameter count"; el.varG.appendChild(vt);
             host.appendChild(svg);
           },
@@ -1664,9 +1664,9 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
             ctx.strokeStyle = T.line; ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(LEFT, TOP + 30 + (PH - 60) / 2); ctx.lineTo(LEFT + PW, TOP + 30 + (PH - 60) / 2);
             ctx.moveTo(LEFT + PW / 2, TOP + 30); ctx.lineTo(LEFT + PW / 2, TOP + 30 + PH - 60); ctx.stroke();
-            ctx.font = "700 16px 'Bricolage Grotesque', sans-serif"; ctx.fillStyle = T.txt;
+            ctx.font = "700 16px Geist, sans-serif"; ctx.fillStyle = T.txt;
             ctx.fillText(e < 0.5 ? A.n : B.n, LEFT, TOP + 16);
-            ctx.font = "11px 'IBM Plex Mono', monospace"; ctx.fillStyle = T.dim;
+            ctx.font = "11px 'Geist Mono', monospace"; ctx.fillStyle = T.dim;
             ctx.fillText(e < 0.5 ? A.note : B.note, LEFT + 250, TOP + 15);
             ctx.fillStyle = T.faint;
             ctx.save(); ctx.translate(LEFT - 46, TOP + 30 + (PH - 60) / 2); ctx.rotate(-Math.PI / 2);
@@ -1694,7 +1694,7 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
                 c ? ctx.lineTo(LEFT + c * cw, y) : ctx.moveTo(LEFT + c * cw, y);
               }
               ctx.strokeStyle = T.amber; ctx.lineWidth = 2.6; ctx.stroke();
-              ctx.font = "600 12px 'IBM Plex Mono', monospace"; ctx.fillStyle = T.amber;
+              ctx.font = "600 12px 'Geist Mono', monospace"; ctx.fillStyle = T.amber;
               ctx.fillText("b = " + bSlice.toFixed(2) + "   →   gate SiLU(b) = " + silu(bSlice).toFixed(3) + "   →   output = " + silu(bSlice).toFixed(3) + "·a", LEFT, TOP + PH + 30);
               status = "slice b = " + bSlice.toFixed(2);
             }
@@ -1736,7 +1736,7 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           build(host) {
             host.innerHTML = "";
             const svg = S("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Histogram of post-activation values with sparsity readouts" });
-            const t = (x, y, s, c, sz, w, fam) => { const e = S("text", { x, y, fill: c, "font-size": sz || 11, "font-weight": w || 400, "font-family": fam || "IBM Plex Mono, monospace" }); e.textContent = s; svg.appendChild(e); return e; };
+            const t = (x, y, s, c, sz, w, fam) => { const e = S("text", { x, y, fill: c, "font-size": sz || 11, "font-weight": w || 400, "font-family": fam || "Geist Mono, monospace" }); e.textContent = s; svg.appendChild(e); return e; };
             svg.appendChild(S("line", { x1: PX[0], y1: PY[1], x2: PX[1], y2: PY[1], stroke: C.grid }));
             const zx = PX[0] + ((0 - LO) / (HI - LO)) * (PX[1] - PX[0]);
             svg.appendChild(S("line", { x1: zx, y1: PY[0], x2: zx, y2: PY[1], stroke: C.faint, "stroke-dasharray": "4 4" }));
@@ -1745,13 +1745,13 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
             el.epsBand = S("rect", { y: PY[0], height: PY[1] - PY[0], fill: C.sky, opacity: 0 }); svg.appendChild(el.epsBand);
             const bw = (PX[1] - PX[0]) / BINS;
             el.bars = Array.from({ length: BINS }, (_, b) => { const r = S("rect", { x: PX[0] + b * bw + 0.6, width: bw - 1.2, y: PY[1], height: 0, fill: C.mint }); svg.appendChild(r); return r; });
-            el.title = t(PX[0], 30, "", C.txt, 18, 700, "Bricolage Grotesque, sans-serif");
+            el.title = t(PX[0], 30, "", C.txt, 18, 700, "Geist, sans-serif");
             el.note = t(PX[0], 50, "", C.dim, 11.5);
             el.axis = t(PX[0], PY[1] + 40, "post-activation value   ·   bar heights on a compressed scale so the tail stays visible", C.faint, 10.5);
             // stats panel
             const SX = 636;
             svg.appendChild(S("rect", { x: SX - 16, y: 60, width: 260, height: 300, fill: V("inset"), stroke: V("inset-line") }));
-            el.zeroBig = t(SX, 118, "", C.mint, 40, 700, "Bricolage Grotesque, sans-serif");
+            el.zeroBig = t(SX, 118, "", C.mint, 40, 700, "Geist, sans-serif");
             t(SX, 138, "exact zeros (bit-for-bit)", C.dim, 10.5);
             el.gauge = S("rect", { x: SX, y: 152, width: 0, height: 10, fill: C.mint });
             svg.appendChild(S("rect", { x: SX, y: 152, width: 220, height: 10, fill: V("track") })); svg.appendChild(el.gauge);
