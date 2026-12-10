@@ -79,9 +79,11 @@ end to end before converting any post, and copy its markup patterns rather than 
 
 ## 4. Preview images
 
-Regenerate `preview.png` and `preview.gif` from one of the post's own figures in the light theme with the shared
-capture script (`preview.py <repo> <slug> '<figure selector>' <max frames>`). Pick the figure that best
-represents the post, with at least three visually distinct stages.
+Regenerate the previews from one of the post's own figures with the shared capture script
+(`preview.py <repo> <slug> '<figure selector>' <max frames>`). It writes a light pair (`preview.png`,
+`preview.gif`) and a dark pair (`preview-dark.png`, `preview-dark.gif`). On the blogs index, the card image gets
+the `data-theme-previews` attribute so it follows the site theme, and the card's summary, updated date and read
+time are refreshed. Pick the figure that best represents the post, with at least three visually distinct stages.
 
 ## 5. Verification before handing back
 
