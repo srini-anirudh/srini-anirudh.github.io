@@ -1491,7 +1491,13 @@ async function initializeBlogFlashcards() {
   panel.appendChild(retentionTable);
   if (articleSource.formulae.length) panel.appendChild(formulaGuide);
   panel.append(deckTools, cardList, finish);
-  article.parentNode.insertBefore(switcher, article);
+  const switcherSlot = document.querySelector("[data-view-switcher-slot]");
+  if (switcherSlot) {
+    switcher.classList.add("article-view-switcher--inline");
+    switcherSlot.appendChild(switcher);
+  } else {
+    article.parentNode.insertBefore(switcher, article);
+  }
   article.parentNode.insertBefore(panel, article);
   renderBlogMath(panel);
 
