@@ -247,8 +247,14 @@ function applyBlogFilters(updateAddress = true) {
 }
 
 blogFilterButtons.forEach((button) => {
+  const countEl = button.querySelector("[data-bf-count]");
+  if (countEl) {
+    const members = (button.dataset.blogMembers || "").split(/\s+/).filter(Boolean);
+    const count = blogCards.filter((card) => (card.dataset.blogSeries || "").split(/\s+/).some((name) => members.includes(name))).length;
+    if (count) countEl.textContent = `${count} ${count === 1 ? "post" : "posts"}`;
+  }
   button.addEventListener("click", () => {
-    activeBlogFilter = button.dataset.blogFilter;
+    activeBlogFilter = activeBlogFilter === button.dataset.blogFilter ? "all" : button.dataset.blogFilter;
     applyBlogFilters();
   });
 });
