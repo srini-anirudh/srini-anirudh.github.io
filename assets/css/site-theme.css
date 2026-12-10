@@ -374,3 +374,65 @@ body.dark-mode .ev-head, body.dark-mode .ev-kitbanner, body.dark-mode .ev-call {
   --rb: var(--s-ink); --rb-bg: var(--s-fill);
   --cs: var(--s-ink); --cs-bg: var(--s-fill);
 }
+
+/* ===== Research, Talks, Events: entries as rows, one standard image frame ===== */
+body.research-page .research-card,
+body.talks-page .research-card,
+body.projects-page .research-card {
+  margin: 0; padding: 44px 0 30px; background: transparent !important;
+  border: 0; border-bottom: 1px solid var(--s-hairline); border-radius: 0;
+}
+body.research-page .research-card::before,
+body.talks-page .research-card::before,
+body.projects-page .research-card::before { left: 0; }
+body.research-page .research-card:hover,
+body.talks-page .research-card:hover,
+body.projects-page .research-card:hover { background: transparent !important; border-color: var(--s-hairline); }
+
+/* the frame */
+.research-card-image { width: 240px; margin-right: 28px; align-self: flex-start; }
+.research-card-image a { display: block; }
+.research-media,
+.research-card-image img {
+  box-sizing: border-box; display: block; width: 240px; height: auto; aspect-ratio: 16 / 10;
+  object-fit: contain; padding: 8px; background: #ffffff;
+  border: 1px solid var(--s-hairline); border-radius: 3px; box-shadow: none; filter: none;
+  transition: border-color .18s cubic-bezier(.25,1,.5,1);
+}
+.research-card:hover .research-media,
+.research-card:hover .research-card-image img { border-color: var(--s-hairline-dark); }
+html.dark-mode .research-media,
+html.dark-mode .research-card-image img { border-color: #2a2f37; filter: brightness(.92); }
+
+/* thesis block: same row treatment, no grey fills, outlines only */
+body.research-page .research-card.thesis-card { padding-top: 44px; background: transparent !important; border: 0; border-bottom: 1px solid var(--s-hairline); }
+body.research-page .thesis-card .research-thesis { padding: 0; background: none !important; }
+body.research-page .thesis-card .pc-root,
+body.research-page .thesis-card .pc-row a { background: transparent !important; border: 1px solid var(--s-hairline); border-radius: 3px; }
+body.research-page .thesis-card .pc-root:hover,
+body.research-page .thesis-card .pc-row a:hover { border-color: var(--s-hairline-dark); }
+body.research-page .thesis-card .research-card-image img { max-width: none; }
+
+/* events: rows with the same frame on the left; photos and posters fill it */
+body .ev-card, body.dark-mode .ev-card {
+  grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start;
+  padding: 30px 0; background: transparent !important;
+  border: 0; border-bottom: 1px solid var(--s-hairline); border-radius: 0;
+}
+body .ev-card:hover, body.dark-mode .ev-card:hover { transform: none; border-color: var(--s-hairline); }
+body.dark-mode .ev-card, body.dark-mode .ev-card:hover { border-bottom-color: #2a2f37; }
+.ev-card:hover .ev-card-poster img { transform: none !important; }
+.ev-card:hover h2 { color: var(--s-accent); }
+.ev-card-poster, .ev-card-poster img {
+  box-sizing: border-box; display: block; width: 240px; height: auto; aspect-ratio: 4 / 3;
+  object-fit: cover; border: 1px solid var(--s-hairline); border-radius: 3px; box-shadow: none; transform: none;
+}
+.ev-card-poster img { width: 100%; border: 0; }
+.ev-card-poster:has(img) { overflow: hidden; }
+.ev-card-body h2 { font-size: clamp(1.5rem, 1.3rem + .8vw, 2rem); font-weight: 400; letter-spacing: -0.02em; }
+
+@media (max-width: 760px) {
+  .research-card-image, .research-media, .research-card-image img { width: 100%; max-width: 420px; margin: 0 0 14px; }
+  body .ev-card, body.dark-mode .ev-card { grid-template-columns: 1fr; }
+  .ev-card-poster { width: 100%; max-width: 420px; }
+}
