@@ -97,6 +97,12 @@
       .callout { margin: 26px 0; padding: 18px 20px; background: var(--paper-bright); border: 1px solid var(--rule); border-left: 3px solid var(--ink); }
       .callout p { margin: 0 0 10px; font-size: 17px; }
       .callout p:last-child { margin-bottom: 0; }
+      aside.callout-insight, aside.callout-nuance { border-left-color: var(--blue, #0b5ea8); }
+      aside.callout-nuance { border-left-color: var(--orange, #d66f00); }
+      .callout .callout-label { display: block; margin: 0 0 10px; color: var(--muted); font: 600 10.5px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+      .callout ul, .callout ol { margin: 0; padding-left: 1.2em; }
+      .callout li { margin: 0 0 8px; font-size: 17px; line-height: 1.5; }
+      .callout li:last-child { margin-bottom: 0; }
       .callout .tag { display: block; margin-bottom: 8px; color: var(--muted); font: 600 10.5px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
       .section-index { color: var(--muted); font: 600 11px/1 var(--mono); letter-spacing: 0.18em; }
 
@@ -212,37 +218,78 @@
 </nav>
 
     <main class="article-content">
-      <p class="lede">Every neural network you have ever trained is a stack of linear maps with something small and strange wedged between them. That something is a handful of scalar operations per element — the cheapest part of the whole forward pass, a rounding error in the FLOP budget — and yet swapping it out has repeatedly changed what was trainable at all. ReLU made depth practical in 2011. GELU quietly became the transformer default. SwiGLU took over frontier language models around 2022 and never left. This is a field guide to that lineage: what each function does, why it was proposed, what breaks, and who ships what.</p>
+      <p class="lede">Every neural network you have trained is a stack of linear maps. Between those maps sits one small function, applied to each number on its own. It costs almost nothing to compute: a rounding error in the FLOP budget. Yet changing it has, more than once, changed what we could train at all. ReLU made deep networks practical in 2011. GELU became the default in transformers. SwiGLU took over frontier language models around 2022 and is still there. So why does such a small piece matter so much? This post walks through that history. For each function we ask what it does, why it was proposed, what breaks, and which models ship it.</p>
 
-      <p>I'll assume you know backprop. Everything else — the saturation argument, the sparsity argument, the gating argument — gets built from scratch, with figures you can step through frame by frame. Nine of them are animated; all of them have Previous / Next controls if you would rather read them like a comic strip than watch them.</p>
+      <p>I'll assume you know backprop. Everything else gets built from scratch: why gradients die, why zeros are useful, why gates help. The figures walk you through each idea frame by frame. Nine of them are animated. Each one also has Previous and Next buttons, so you can step through it like a comic strip instead of watching it play.</p>
+
+      <aside class="callout callout-nuance">
+        <p class="callout-label">Questions this post answers</p>
+        <ol>
+          <li><a href="#sec-01">Why do you need anything between linear layers, and if almost anything works, why does the choice matter?</a></li>
+          <li><a href="#sec-02">Why did sigmoid and tanh make deep networks so hard to train?</a></li>
+          <li><a href="#sec-03">Why did ReLU take over, and what is a "dead" ReLU unit?</a></li>
+          <li><a href="#sec-04">Where does GELU come from, and how is it related to dropout?</a></li>
+          <li><a href="#sec-05">What is a gated linear unit, and why did SwiGLU win in language models?</a></li>
+          <li><a href="#sec-05">Why is the FFN width in Llama-2-7B the odd number 11008?</a></li>
+          <li><a href="#sec-06">Why are some new models going back to ReLU?</a></li>
+          <li><a href="#sec-07">Which models use which activation, and what patterns show up?</a></li>
+          <li><a href="#sec-08">Which small activation details can quietly break a model?</a></li>
+          <li><a href="#sec-10">So which activation should you actually use?</a></li>
+        </ol>
+      </aside>
 
 
       <nav class="toc" aria-labelledby="toc-heading">
         <h2 id="toc-heading" class="toc-heading">Contents</h2>
         <ol class="toc-list">
-          <li><a href="#sec-01"><span class="toc-num">01</span><span class="toc-name">Why anything at all</span><span class="toc-tag">Fig 01</span></a></li>
-          <li><a href="#sec-02"><span class="toc-num">02</span><span class="toc-name">The saturating era, and the wall it hit</span><span class="toc-tag">Fig 02</span></a></li>
-          <li><a href="#sec-03"><span class="toc-num">03</span><span class="toc-name">The rectifier revolution</span><span class="toc-tag">Fig 03</span></a></li>
-          <li><a href="#sec-04"><span class="toc-num">04</span><span class="toc-name">Smooth gates: GELU, Swish, Mish</span><span class="toc-tag">Fig 04–05</span></a></li>
-          <li><a href="#sec-05"><span class="toc-num">05</span><span class="toc-name">Gated linear units, and why SwiGLU won</span><span class="toc-tag">Fig 06–07</span></a></li>
-          <li><a href="#sec-06"><span class="toc-num">06</span><span class="toc-name">ReLU strikes back: sparsity as a system property</span><span class="toc-tag">Fig 08</span></a></li>
-          <li><a href="#sec-07"><span class="toc-num">07</span><span class="toc-name">Who ships what</span><span class="toc-tag">Model matrix</span></a></li>
-          <li><a href="#sec-08"><span class="toc-num">08</span><span class="toc-name">Nuances that will cost you a day</span></a></li>
-          <li><a href="#sec-09"><span class="toc-num">09</span><span class="toc-name">Thirty-five years, one axis</span><span class="toc-tag">Fig 09</span></a></li>
-          <li><a href="#sec-10"><span class="toc-num">10</span><span class="toc-name">What to actually use</span></a></li>
+          <li><a href="#sec-01"><span class="toc-num">01</span><span class="toc-name">Why does a network need a nonlinearity at all?</span><span class="toc-tag">Fig 01</span></a></li>
+          <li><a href="#sec-02"><span class="toc-num">02</span><span class="toc-name">Why did sigmoid and tanh stop working for deep networks?</span><span class="toc-tag">Fig 02</span></a></li>
+          <li><a href="#sec-03"><span class="toc-num">03</span><span class="toc-name">Why did ReLU take over, and what breaks with it?</span><span class="toc-tag">Fig 03</span></a></li>
+          <li><a href="#sec-04"><span class="toc-num">04</span><span class="toc-name">What do smooth gates like GELU, Swish and Mish add?</span><span class="toc-tag">Fig 04–05</span></a></li>
+          <li><a href="#sec-05"><span class="toc-num">05</span><span class="toc-name">What is a gated linear unit, and why did SwiGLU win?</span><span class="toc-tag">Fig 06–07</span></a></li>
+          <li><a href="#sec-06"><span class="toc-num">06</span><span class="toc-name">Why is ReLU coming back?</span><span class="toc-tag">Fig 08</span></a></li>
+          <li><a href="#sec-07"><span class="toc-num">07</span><span class="toc-name">Which models use which activation?</span><span class="toc-tag">Model matrix</span></a></li>
+          <li><a href="#sec-08"><span class="toc-num">08</span><span class="toc-name">Which small details can quietly break your model?</span></a></li>
+          <li><a href="#sec-09"><span class="toc-num">09</span><span class="toc-name">How did we get from 1986 to today?</span><span class="toc-tag">Fig 09</span></a></li>
+          <li><a href="#sec-10"><span class="toc-num">10</span><span class="toc-name">Which activation should you actually use?</span></a></li>
           <li><a href="#sec-11"><span class="toc-num">11</span><span class="toc-name">References</span><span class="toc-tag">58 papers</span></a></li>
         </ol>
       </nav>
 
-      <h2 id="sec-01"><span class="section-index">01</span><br />Why anything at all</h2>
+      <h2 id="sec-01"><span class="section-index">01</span><br />Why does a network need a nonlinearity at all?</h2>
 
-      <p>Compose two affine maps and you get an affine map. <b>W₂(W₁x + b₁) + b₂ = (W₂W₁)x + (W₂b₁ + b₂)</b>. Stack a hundred of them and you still have a single matrix, wasting ninety-nine layers of parameters on a function a one-layer model could express exactly. The nonlinearity is what makes depth mean anything.</p>
+      <p>Let's start with the most basic question. What goes wrong if we just stack linear layers and put nothing between them?</p>
 
-      <p>That much is textbook, and it is also where most explanations stop — which is misleading, because it suggests the choice of nonlinearity barely matters. The universal approximation theorems are permissive: <a href="https://link.springer.com/article/10.1007/BF02551274" target="_blank" rel="noopener">Cybenko (1989)</a> and <a href="https://doi.org/10.1016/0893-6080(91)90009-T" target="_blank" rel="noopener">Hornik (1991)</a> require only that the function be non-polynomial (plus mild regularity), and <a href="https://doi.org/10.1016/S0893-6080(05)80131-5" target="_blank" rel="noopener">Leshno et al. (1993)</a> sharpened this to essentially <em>any</em> non-polynomial continuous function. By that standard sigmoid, ReLU and <code>x³ − x</code> are equally good.</p>
+      <h3>What happens if we stack linear layers with nothing between them?</h3>
 
-      <p>They are not equally good. Approximation theory tells you what a network <em>can</em> represent given ideal weights; it says nothing about whether gradient descent will find those weights, how the signal scales as it propagates, how much activation memory you burn, or how the intermediate tensors quantize. Almost the entire history of activation function research is about those four things, not about expressivity. Keep that framing and the timeline stops looking like fashion.</p>
+      <p>Take a tiny example with plain numbers. Layer 1 computes 2x + 1. Layer 2 takes that and computes 3(2x + 1) + 4. Expand it and you get 6x + 7. That is just one linear layer.</p>
 
-      <p>Here is the cast. Step through it — the camera zooms into the origin on the piecewise-linear members, because that is where their whole personality lives.</p>
+      <p>The same thing happens with matrices. An affine map is a matrix multiply plus a bias. Compose two of them and you get another affine map:</p>
+
+      <p><b>W₂(W₁x + b₁) + b₂ = (W₂W₁)x + (W₂b₁ + b₂)</b></p>
+
+      <p>Stack a hundred such layers and you still have one matrix and one bias. Ninety-nine layers of parameters are wasted. A one-layer model could express exactly the same function. The nonlinearity between layers is what makes depth mean anything.</p>
+
+      <h3>If any nonlinearity will do, why does the choice matter?</h3>
+
+      <p>Most explanations stop at that point. That is misleading, because it suggests the choice of nonlinearity barely matters. And the theory seems to agree.</p>
+
+      <p>The universal approximation theorems say a network with one hidden layer can approximate any reasonable function, given enough units. They ask very little of the activation. <a href="https://link.springer.com/article/10.1007/BF02551274" target="_blank" rel="noopener">Cybenko (1989)</a> and <a href="https://doi.org/10.1016/0893-6080(91)90009-T" target="_blank" rel="noopener">Hornik (1991)</a> require only that it is not a polynomial, plus some mild regularity. <a href="https://doi.org/10.1016/S0893-6080(05)80131-5" target="_blank" rel="noopener">Leshno et al. (1993)</a> sharpened this to essentially <em>any</em> continuous function that is not a polynomial. By that standard, sigmoid, ReLU and <code>x³ − x</code> are all equally good.</p>
+
+      <p>In practice they are not equally good. Why not? Approximation theory tells you what a network <em>can</em> represent if someone hands you ideal weights. It says nothing about four things that matter in practice:</p>
+
+      <ul>
+        <li>Will gradient descent actually find those weights?</li>
+        <li>How does the signal grow or shrink as it passes through many layers?</li>
+        <li>How much memory do the stored activations take?</li>
+        <li>How well do the intermediate tensors survive quantization (storing numbers in fewer bits)?</li>
+      </ul>
+
+      <p>Almost the whole history of activation function research is about those four things, not about what a network can express. Keep that in mind and the timeline stops looking like fashion.</p>
+
+      <h3>What do the main activation functions look like?</h3>
+
+      <p>Here is the cast. Step through it. On the piecewise-linear functions, the camera zooms into the origin, because that is where all their behaviour lives.</p>
 
       <figure class="fig" data-fig="atlas" role="group" aria-label="Animated atlas morphing between twelve activation function curves, showing each function and its derivative">
         <div class="fig-head"><span class="fig-num">FIG 01</span><h3 class="fig-title">The atlas: twelve functions, one continuous morph</h3></div>
@@ -250,20 +297,53 @@
         <figcaption class="fig-cap">Solid line is <b>f(x)</b>, dashed line is <b>f′(x)</b>. Watch the derivative, not the function — the derivative is what the optimizer sees. Note how the saturating pair (sigmoid, tanh) have derivatives that die at both ends, while the rectifier family keeps a derivative of exactly 1 on the whole positive half-line.</figcaption>
       </figure>
 
-      <p>Four properties do most of the explanatory work in what follows, so it's worth naming them:</p>
+      <h3>Which properties should you look at when comparing them?</h3>
+
+      <p>Four properties explain most of what follows. Each one is a question you can ask of any activation f.</p>
 
       <ul>
-        <li><b>Saturation.</b> Does <code>f′</code> go to zero for large |x|? Two-sided saturation is what killed the sigmoid era.</li>
-        <li><b>Zero-centring.</b> Is the output mean near zero? If not, the gradient with respect to every weight in a row shares a sign, and updates zig-zag (LeCun et al., <em>Efficient BackProp</em>, 1998).</li>
-        <li><b>Smoothness.</b> Is <code>f</code> differentiable at 0, and is <code>f′</code> continuous? This matters far less than people assume for SGD, but a lot for second-order methods, for loss-landscape sharpness, and for whether small logit perturbations move smoothly.</li>
-        <li><b>Self-gating.</b> Does the function multiply its input by a data-dependent scalar in [0, 1]? This is the property that quietly links GELU, Swish, and the entire GLU family, and it is the through-line of the modern era.</li>
+        <li><b>Saturation.</b> Does the slope <code>f′</code> go to zero when |x| is large? If it does on both sides, gradients shrink at every layer. Two-sided saturation is what ended the sigmoid era.</li>
+        <li><b>Zero-centring.</b> Is the average output close to zero? If not, the gradients for all weights feeding one unit share the same sign. Updates then zig-zag instead of heading straight for the target (LeCun et al., <em>Efficient BackProp</em>, 1998).</li>
+        <li><b>Smoothness.</b> Is <code>f</code> differentiable at 0, and is <code>f′</code> continuous? For plain SGD this matters far less than people assume. It matters a lot more for second-order methods, for how sharp the loss landscape is, and for whether small changes to the logits move the output smoothly.</li>
+        <li><b>Self-gating.</b> Does the function multiply its input by a number between 0 and 1 that depends on the input itself? This property links GELU, Swish and the whole GLU family. It is the thread that runs through the modern era.</li>
       </ul>
 
-      <h2 id="sec-02"><span class="section-index">02</span><br />The saturating era, and the wall it hit</h2>
+      <aside class="callout callout-insight">
+        <p class="callout-label">Key learnings</p>
+        <ul>
+          <li>Linear layers stacked with nothing between them collapse into a single linear layer.</li>
+          <li>Almost any non-polynomial function is expressive enough, so expressivity does not pick the winner.</li>
+          <li>What decides the choice is trainability, signal scale, memory and quantization.</li>
+          <li>Saturation, zero-centring, smoothness and self-gating are the four lenses used in the rest of the post.</li>
+        </ul>
+      </aside>
 
-      <p>The 1986 backprop paper used the logistic sigmoid, <b>σ(x) = 1/(1 + e⁻ˣ)</b>, and it was a reasonable choice: bounded, smooth, monotone, with the elegant derivative <b>σ′ = σ(1 − σ)</b> and a tidy probabilistic reading as a firing rate. LeCun's <a href="http://yann.lecun.com/exdb/publis/pdf/lecun-98b.pdf" target="_blank" rel="noopener"><em>Efficient BackProp</em></a> then made the case for tanh instead — same shape, but zero-centred, with a derivative of 1 at the origin rather than 0.25, which keeps the forward variance closer to unity.</p>
+      <h2 id="sec-02"><span class="section-index">02</span><br />Why did sigmoid and tanh stop working for deep networks?</h2>
 
-      <p>Both saturate on both sides, and that is fatal at depth. The maximum of σ′ is 0.25. Even in the best case, every layer you pass through on the way back multiplies the gradient by at most a quarter, and typically much less once you account for the distribution of pre-activations. <a href="https://people.idsia.ch/~juergen/SeppHochreiter1991ThesisAdvisorSchmidhuber.pdf" target="_blank" rel="noopener">Hochreiter's 1991 thesis</a> and <a href="https://doi.org/10.1109/72.279181" target="_blank" rel="noopener">Bengio et al. (1994)</a> formalised this; the practical consequence is that the early layers of a deep sigmoid network receive a gradient many orders of magnitude smaller than the last layers, and effectively never train.</p>
+      <p>The first neural networks used smooth, S-shaped activations. They worked for shallow networks. So why did they fail once networks got deep?</p>
+
+      <h3>What were the first activations, and why pick them?</h3>
+
+      <p>The 1986 backprop paper used the logistic sigmoid: <b>σ(x) = 1/(1 + e⁻ˣ)</b>. It squashes any number into the range 0 to 1. That was a sensible choice for several reasons:</p>
+
+      <ul>
+        <li>It is bounded, so outputs never blow up.</li>
+        <li>It is smooth and monotone (it only ever goes up).</li>
+        <li>Its derivative is neat: <b>σ′ = σ(1 − σ)</b>.</li>
+        <li>You can read the output as a probability, like how often a neuron "fires".</li>
+      </ul>
+
+      <p>Later, LeCun's <a href="http://yann.lecun.com/exdb/publis/pdf/lecun-98b.pdf" target="_blank" rel="noopener"><em>Efficient BackProp</em></a> argued for tanh instead. Tanh has the same S shape, but its outputs run from −1 to 1. So it is zero-centred: the average output sits near zero. Its slope at the origin is 1, not 0.25. That keeps the spread (variance) of the signal closer to 1 as it moves forward through the layers.</p>
+
+      <h3>So what goes wrong when you stack many of them?</h3>
+
+      <p>Both functions saturate on both sides. "Saturate" means the curve goes flat for large positive or large negative inputs. A flat curve has a slope near zero.</p>
+
+      <p>Why does that matter? In backprop, the gradient picks up one factor of <code>f′</code> for every layer it passes through on the way back. Take a tiny example. The largest slope sigmoid ever has is 0.25. Pass back through 10 sigmoid layers, even in the best case, and the gradient is multiplied by at most 0.25¹⁰. That is about one millionth.</p>
+
+      <p>In practice it is worse. Most inputs to a sigmoid are not sitting exactly at zero, so the slope is usually well below 0.25. This is the <b>vanishing gradient</b> problem. <a href="https://people.idsia.ch/~juergen/SeppHochreiter1991ThesisAdvisorSchmidhuber.pdf" target="_blank" rel="noopener">Hochreiter's 1991 thesis</a> and <a href="https://doi.org/10.1109/72.279181" target="_blank" rel="noopener">Bengio et al. (1994)</a> worked it out formally.</p>
+
+      <p>The result in practice: the early layers of a deep sigmoid network get a gradient many orders of magnitude smaller than the last layers. Those early layers effectively never train.</p>
 
       <figure class="fig" data-fig="vanish" role="group" aria-label="Animated backward pass showing gradient magnitude decaying with depth for sigmoid, tanh and ReLU networks">
         <div class="fig-head"><span class="fig-num">FIG 02</span><h3 class="fig-title">Watching a gradient die</h3></div>
@@ -271,24 +351,56 @@
         <figcaption class="fig-cap">A gradient pulse travels backward through 18 layers. Bars are <b>log₁₀</b> of the gradient norm relative to the loss — each row drops by roughly a constant factor per layer, so a straight diagonal on this plot is exponential decay. Sigmoid with Xavier initialisation loses about 0.63 decades per layer; ReLU with He initialisation holds its own.</figcaption>
       </figure>
 
-      <p>Notice what the fix is <em>not</em>. Nothing about sigmoid limits what the network can represent. The problem is entirely about the conditioning of the optimisation, which is exactly the framing from section 01.</p>
+      <h3>Is sigmoid too weak to represent the right function?</h3>
 
-      <p>Two fixes arrived at once, and it is worth being honest that the activation function was only one of them. Better initialisation (Glorot &amp; Bengio 2010; He et al. 2015), then normalisation layers (Ioffe &amp; Szegedy 2015; Ba et al. 2016) and residual connections (He et al. 2015) attacked the same problem from other directions. Today, with pre-norm residual transformers, you could probably train a tanh network to convergence. The activation function stopped being the binding constraint years ago — which is precisely why the modern choices are made on subtler grounds like sparsity, memory and quantization behaviour.</p>
+      <p>No. Nothing about sigmoid limits what the network <em>can</em> represent. The problem is only about optimisation: how well gradient descent can find good weights. This is the same point from section 01. Expressivity was never the issue; trainability was.</p>
 
-      <h2 id="sec-03"><span class="section-index">03</span><br />The rectifier revolution</h2>
+      <h3>Was a new activation the whole fix?</h3>
 
-      <p><b>ReLU(x) = max(0, x)</b>. Fukushima's cognitron used something like it in 1969, <a href="https://www.cs.toronto.edu/~hinton/absps/reluICML.pdf" target="_blank" rel="noopener">Nair &amp; Hinton (2010)</a> motivated it as an infinite stack of shifted binary units in an RBM, <a href="https://proceedings.mlr.press/v15/glorot11a.html" target="_blank" rel="noopener">Glorot, Bordes &amp; Bengio (2011)</a> made the deep-learning case in <em>Deep Sparse Rectifier Neural Networks</em>, and <a href="https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html" target="_blank" rel="noopener">AlexNet (2012)</a> made it non-negotiable by reporting a six-fold speedup to a given training error on CIFAR-10 versus tanh.</p>
-
-      <p>What ReLU actually buys you:</p>
+      <p>No, and it is worth being honest about that. Several fixes arrived around the same time, and the activation was only one of them:</p>
 
       <ul>
-        <li><b>An exactly-1 derivative on the positive half-line.</b> No attenuation, no amplification. The gradient path through active units is a pure identity, which is why very deep rectifier nets train.</li>
-        <li><b>Genuine sparsity.</b> Around half the units are exactly zero at initialisation, and the exact zero matters — it is not a small number, it is a structural absence. Glorot et al. argued this gives disentangled, information-efficient representations.</li>
-        <li><b>Near-free compute.</b> A comparison and a select. No exponentials, no divisions.</li>
-        <li><b>Piecewise linearity.</b> The whole network becomes a continuous piecewise-linear function, which is what makes exact analyses (ReLU network polytope counting, LRP-style attribution, some verification methods) tractable.</li>
+        <li><b>Better initialisation</b> (Glorot &amp; Bengio 2010; He et al. 2015): start the weights at a scale that keeps signals steady.</li>
+        <li><b>Normalisation layers</b> (Ioffe &amp; Szegedy 2015; Ba et al. 2016): rescale activations inside the network.</li>
+        <li><b>Residual connections</b> (He et al. 2015): give the gradient a shortcut path around each layer.</li>
       </ul>
 
-      <p>The cost is the dying ReLU. If a unit's pre-activation is negative for every input in the data distribution, its gradient is exactly zero for every input, forever. There is no slow recovery — it is an absorbing state. A large learning rate that pushes a bias sharply negative, or a poorly scaled input, can kill a substantial fraction of a layer in a few hundred steps.</p>
+      <p>With today's pre-norm residual transformers, you could probably train a tanh network to convergence. The activation stopped being the main bottleneck years ago. That is exactly why modern choices are made on subtler grounds: sparsity, memory and how well the numbers survive quantization.</p>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>Sigmoid and tanh flatten out on both sides, so their slope is near zero for large inputs.</li>
+        <li>Backprop multiplies one slope per layer, so small slopes shrink the gradient exponentially with depth.</li>
+        <li>The failure was about training, not about what the network could represent.</li>
+        <li>Initialisation, normalisation and residual connections fixed the same problem from other directions.</li>
+      </ul></aside>
+
+      <h2 id="sec-03"><span class="section-index">03</span><br />Why did ReLU take over, and what breaks with it?</h2>
+
+      <p>The fix that stuck was almost embarrassingly simple: <b>ReLU(x) = max(0, x)</b>. If the input is positive, pass it through. If it is negative, output zero. Why did something this plain win, and what does it cost?</p>
+
+      <h3>Where did ReLU come from?</h3>
+
+      <ul>
+        <li><b>1969:</b> Fukushima's cognitron used something like it.</li>
+        <li><b>2010:</b> <a href="https://www.cs.toronto.edu/~hinton/absps/reluICML.pdf" target="_blank" rel="noopener">Nair &amp; Hinton</a> motivated it as an infinite stack of shifted binary units in an RBM (restricted Boltzmann machine).</li>
+        <li><b>2011:</b> <a href="https://proceedings.mlr.press/v15/glorot11a.html" target="_blank" rel="noopener">Glorot, Bordes &amp; Bengio</a> made the deep-learning case in <em>Deep Sparse Rectifier Neural Networks</em>.</li>
+        <li><b>2012:</b> <a href="https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html" target="_blank" rel="noopener">AlexNet</a> made it non-negotiable. It reported reaching a given training error six times faster on CIFAR-10 than with tanh.</li>
+      </ul>
+
+      <h3>What does ReLU actually buy you?</h3>
+
+      <ul>
+        <li><b>A slope of exactly 1 for positive inputs.</b> Go back to the 10-layer example. With sigmoid the best case was 0.25¹⁰. Through active ReLU units it is 1¹⁰ = 1. The gradient is neither shrunk nor amplified. That is why very deep rectifier networks train.</li>
+        <li><b>Real sparsity.</b> At initialisation, about half the units output exactly zero. Exact zero matters. It is not a small number; the unit is simply absent from the computation. Glorot et al. argued this gives disentangled, information-efficient representations.</li>
+        <li><b>Almost free to compute.</b> One comparison and one select. No exponentials, no divisions.</li>
+        <li><b>Piecewise linearity.</b> The whole network becomes one continuous function made of flat linear pieces. That makes exact analysis possible: counting the network's linear regions (polytopes), LRP-style attribution, and some verification methods.</li>
+      </ul>
+
+      <h3>What is the catch?</h3>
+
+      <p>The catch is the <b>dying ReLU</b>. Suppose a unit's input is negative for every example in your data. Then its output is always zero, and so is its gradient. With zero gradient, its weights never change. So it stays dead forever.</p>
+
+      <p>There is no slow recovery. It is an absorbing state: once in, you never leave. A large learning rate that shoves a bias far negative, or badly scaled inputs, can kill a large share of a layer within a few hundred steps.</p>
 
       <figure class="fig" data-fig="dying" role="group" aria-label="Animated simulation of ReLU units dying during training compared with leaky ReLU">
         <div class="fig-head"><span class="fig-num">FIG 03</span><h3 class="fig-title">Dying units are an absorbing state</h3></div>
@@ -296,9 +408,9 @@
         <figcaption class="fig-cap">60 units per panel, tracked over 1,200 simulated steps under identical negative bias drift. Cell brightness is firing rate; <b>black cells are permanently dead</b>. The leaky panel never loses a unit, because a gradient of 0.1 on the negative side is still a gradient. The inset follows one unit's pre-activation distribution as it slides below zero.</figcaption>
       </figure>
 
-      <h3>The patch kit</h3>
+      <h3>How do you patch the negative side?</h3>
 
-      <p>Everything in this family keeps the positive half-line identity and argues about the negative half.</p>
+      <p>Every variant below keeps the identity (slope 1) for positive inputs. They only disagree about what to do with negative inputs.</p>
 
       <div class="eq">
 <b>Leaky ReLU</b>   f(x) = x if x &gt; 0 else αx,  α = 0.01        Maas, Hannun &amp; Ng 2013
@@ -309,17 +421,51 @@
 <b>ReLU6</b>        min(max(0, x), 6)                                 Krizhevsky 2010 / MobileNet
       </div>
 
-      <p>PReLU is the historically important one: the same paper introduced He initialisation and was the first to report super-human top-5 accuracy on ImageNet. Its learned α values are instructive — early conv layers learn α near 0.25 (keeping negative information, behaving almost linearly), while deeper layers drive α toward 0 (becoming more discriminative, more ReLU-like).</p>
+      <p><b>Why does PReLU matter historically?</b> It came from the same paper that introduced He initialisation. That paper was also the first to report super-human top-5 accuracy on ImageNet. The learned α values tell a story:</p>
 
-      <p>ELU pushes the negative saturation value to −α, which pulls the mean activation toward zero and gives a "natural gradient"-like effect without batch statistics. SELU goes further: with those two very specific constants, LeCun-normal initialisation and alpha-dropout, the map from layer input to layer output has a stable fixed point at zero mean and unit variance — self-normalising, with a 90-page appendix proving it. It is beautiful and almost nobody uses it, because layer norm is more robust and does not constrain the architecture.</p>
+      <ul>
+        <li>Early conv layers learn α near 0.25. They keep negative information and behave almost linearly.</li>
+        <li>Deeper layers push α toward 0. They become more ReLU-like and more discriminative.</li>
+      </ul>
 
-      <p>ReLU6 exists for a purely engineering reason: capping activations at 6 keeps them in a range that survives 8-bit fixed-point quantization, which is why it appears throughout the MobileNet line.</p>
+      <p><b>What do ELU and SELU add?</b> ELU flattens out at −α for very negative inputs instead of at 0. That pulls the average activation toward zero. The effect is similar to a "natural gradient" step, without needing batch statistics.</p>
 
-      <h2 id="sec-04"><span class="section-index">04</span><br />Smooth gates: GELU, Swish, Mish</h2>
+      <p>SELU goes further. Use its two very specific constants, LeCun-normal initialisation and alpha-dropout, and each layer pushes its outputs toward zero mean and unit variance. That stable point is why it is called self-normalising. The paper has a 90-page appendix proving it. It is beautiful, and almost nobody uses it. Layer norm is more robust and does not constrain the architecture.</p>
 
-      <p>The next move was to make the gate soft. Instead of ReLU's hard indicator <b>x · 1[x &gt; 0]</b>, multiply x by something that transitions smoothly from 0 to 1.</p>
+      <p><b>Why would anyone cap ReLU at 6?</b> For a purely engineering reason. Capping activations at 6 keeps them in a range that survives 8-bit fixed-point quantization. That is why ReLU6 shows up throughout the MobileNet line.</p>
 
-      <p><a href="https://arxiv.org/abs/1606.08415" target="_blank" rel="noopener">Hendrycks &amp; Gimpel's GELU (2016)</a> derived this from a stochastic-regularisation argument rather than by curve-fitting, and the derivation is genuinely worth understanding. Consider a gate that zeroes each unit with a probability that depends on how large the unit is: keep x with probability <b>Φ(x)</b>, the standard normal CDF. That is dropout where the drop rate is a function of the input rather than a fixed hyperparameter — inputs that are large relative to the layer's activation distribution are kept, small or negative ones are usually zeroed. Take the expectation of this stochastic gate and you get a deterministic function:</p>
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>ReLU has slope exactly 1 for positive inputs, so gradients pass through deep stacks without shrinking.</li>
+        <li>It is cheap, produces exact zeros (sparsity), and makes the network piecewise linear.</li>
+        <li>A unit whose input is always negative gets zero gradient and dies for good.</li>
+        <li>Leaky ReLU, PReLU, ELU and friends change only the negative side; ReLU6 exists for 8-bit quantization.</li>
+      </ul></aside>
+
+      <h2 id="sec-04"><span class="section-index">04</span><br />What do smooth gates like GELU, Swish and Mish add?</h2>
+
+      <p>ReLU makes a hard yes-or-no decision at zero. What happens if we let that decision fade in smoothly instead? That question gave us GELU, Swish and Mish.</p>
+
+      <h3>What does "gate" mean here?</h3>
+
+      <p>Look at ReLU in a slightly different way. It is the input times a switch: <b>x · 1[x &gt; 0]</b>. The switch <code>1[x &gt; 0]</code> is 1 when x is positive and 0 otherwise. We call that switch a <b>gate</b>, because it decides how much of x gets through.</p>
+
+      <p>The next idea was simple. Keep the "x times a gate" form, but make the gate slide smoothly from 0 to 1 instead of jumping.</p>
+
+      <h3>Where does GELU come from?</h3>
+
+      <p><a href="https://arxiv.org/abs/1606.08415" target="_blank" rel="noopener">Hendrycks &amp; Gimpel's GELU (2016)</a> did not get its curve by fitting a nice shape. It came from a random-regularisation argument, and the argument is worth following.</p>
+
+      <p>Start with dropout. Normal dropout zeroes each unit with a fixed probability, set by hand. Now change one thing: let the keep-probability depend on the input itself. Keep x with probability <b>Φ(x)</b>, where Φ is the standard normal CDF (the chance that a standard normal sample is below x).</p>
+
+      <p>Try a few numbers:</p>
+
+      <ul>
+        <li>x = 2: Φ(2) ≈ 0.98, so the unit is almost always kept.</li>
+        <li>x = 0: Φ(0) = 0.5, so it is a coin flip.</li>
+        <li>x = −2: Φ(−2) ≈ 0.02, so it is almost always zeroed.</li>
+      </ul>
+
+      <p>So inputs that are large compared with the rest of the layer usually survive. Small or negative ones are usually dropped. This is random, so the output differs each time. What is the output on average? It is x times the chance of keeping it, x · Φ(x). That average is a plain deterministic function, and it is GELU:</p>
 
       <div class="eq">
 <b>GELU(x) = x · Φ(x) = x · ½[1 + erf(x/√2)]</b>
@@ -328,19 +474,37 @@ tanh approximation:   0.5x(1 + tanh[√(2/π)(x + 0.044715x³)])
 sigmoid approximation: x · σ(1.702x)          ← "QuickGELU", used by OpenAI CLIP
       </div>
 
+      <p>The two approximations exist because erf can be slower to compute. The sigmoid one is called QuickGELU, and OpenAI's CLIP uses it.</p>
+
       <figure class="fig" data-fig="gelu" role="group" aria-label="Animated derivation of GELU as the expectation of a stochastic Bernoulli gate">
         <div class="fig-head"><span class="fig-num">FIG 04</span><h3 class="fig-title">GELU as the expectation of a coin flip</h3></div>
         <div class="animation-stage"></div>
         <figcaption class="fig-cap">Left: keep-probability Φ(x), with live Bernoulli draws at 41 sample points. Right: the Monte-Carlo estimate of <b>E[x · Bernoulli(Φ(x))]</b> as the number of draws grows from 1 to 512. The scatter collapses onto the exact GELU curve; ReLU's hard gate is dashed for reference. GELU is not a smoothed ReLU that someone drew — it is the mean of an adaptive dropout mask.</figcaption>
       </figure>
 
-      <p>Swish arrived from the other direction. <a href="https://arxiv.org/abs/1710.05941" target="_blank" rel="noopener">Ramachandran, Zoph &amp; Le (2017)</a> ran a reinforcement-learning architecture search over compositions of unary and binary primitives and the search returned <b>x · σ(βx)</b>. With β = 1 this is exactly the SiLU that <a href="https://arxiv.org/abs/1702.03118" target="_blank" rel="noopener">Elfwing, Uchibe &amp; Doya</a> had proposed in 2017 as the derivative of a softplus-like unit in a reinforcement learning context, and it is also close to GELU — the two curves never differ by more than about 0.19. β is sometimes learned; at β → ∞ Swish becomes ReLU, at β → 0 it becomes the identity scaled by a half, so β interpolates between linear and rectified.</p>
+      <h3>Where does Swish come from?</h3>
 
-      <p>Mish (<a href="https://arxiv.org/abs/1908.08681" target="_blank" rel="noopener">Misra, 2019</a>) is <b>x · tanh(softplus(x))</b>, slightly smoother and with a slightly deeper negative dip. It shows up in the YOLO detection line and not much else, mostly because it costs more and the gains are within noise on most benchmarks.</p>
+      <p>Swish arrived from the opposite direction: a computer search, not a derivation. <a href="https://arxiv.org/abs/1710.05941" target="_blank" rel="noopener">Ramachandran, Zoph &amp; Le (2017)</a> used reinforcement learning to search over combinations of simple building blocks (one-input and two-input operations). The search returned <b>x · σ(βx)</b>.</p>
 
-      <p>Hard-swish, from <a href="https://arxiv.org/abs/1905.02244" target="_blank" rel="noopener">MobileNetV3</a>, replaces the sigmoid with a piecewise-linear ramp: <b>x · ReLU6(x + 3)/6</b>. Same shape, no exponential, quantizes cleanly. This is the recurring mobile-vision pattern — take the good curve, approximate it with clamps.</p>
+      <p>Notice it has the same "x times a gate" form. Here the gate is a sigmoid. A few facts about it:</p>
 
-      <p>All of these share a property that ReLU lacks and that turns out to matter: they are <b>non-monotone</b>. There is a small negative dip near x ≈ −0.75 for GELU (minimum value ≈ −0.17). A unit can be slightly negative and still contribute a small negative signal, and crucially the derivative there is negative rather than zero, so the unit can be pushed back toward the active region. There is no absorbing state.</p>
+      <ul>
+        <li>With β = 1, it is exactly <b>SiLU</b>. <a href="https://arxiv.org/abs/1702.03118" target="_blank" rel="noopener">Elfwing, Uchibe &amp; Doya</a> had proposed SiLU in 2017, in a reinforcement learning setting, as the derivative of a softplus-like unit.</li>
+        <li>It is very close to GELU. The two curves never differ by more than about 0.19.</li>
+        <li>β is sometimes learned. It slides the function between two extremes. As β → ∞, the sigmoid becomes a hard step and Swish becomes ReLU. As β → 0, the sigmoid sits at 0.5 everywhere and Swish becomes x/2, a scaled identity.</li>
+      </ul>
+
+      <h3>What about Mish and hard-swish?</h3>
+
+      <p><b>Mish</b> (<a href="https://arxiv.org/abs/1908.08681" target="_blank" rel="noopener">Misra, 2019</a>) is <b>x · tanh(softplus(x))</b>. It is slightly smoother and dips slightly deeper below zero. You will see it in the YOLO object-detection line and not much elsewhere. It costs more to compute, and on most benchmarks its gains are within noise.</p>
+
+      <p><b>Hard-swish</b>, from <a href="https://arxiv.org/abs/1905.02244" target="_blank" rel="noopener">MobileNetV3</a>, swaps the sigmoid for a piecewise-linear ramp: <b>x · ReLU6(x + 3)/6</b>. It has the same shape, needs no exponential, and quantizes cleanly. This is a pattern you see again and again in mobile vision: take a good curve and approximate it with clamps.</p>
+
+      <h3>Why does the small dip below zero matter?</h3>
+
+      <p>All of these functions share something ReLU lacks. They are <b>non-monotone</b>: they go down a little before going up. GELU has a small dip near x ≈ −0.75, where it bottoms out at about −0.17.</p>
+
+      <p>So what? Think back to the dying ReLU. A ReLU unit with negative input has slope exactly zero, so it can never be pushed back. A GELU unit with slightly negative input still outputs a small negative value. More importantly, its slope there is negative, not zero. A gradient can still flow and push the unit back toward the active region. There is no absorbing state.</p>
 
       <figure class="fig" data-fig="tracker" role="group" aria-label="Animated tangent line sweeping along activation curves with a synchronised derivative plot">
         <div class="fig-head"><span class="fig-num">FIG 05</span><h3 class="fig-title">The derivative is what the optimizer feels</h3></div>
@@ -348,11 +512,30 @@ sigmoid approximation: x · σ(1.702x)          ← "QuickGELU", used by OpenAI 
         <figcaption class="fig-cap">A tangent sweeps from x = −5 to x = +5 while the lower panel tracks <b>f′(x)</b>. Look for three things: how wide the region with usable gradient is, whether f′ exceeds 1 (GELU and SiLU both overshoot to ≈1.1, mildly amplifying gradients near x ≈ 1.5), and whether f′ ever goes negative.</figcaption>
       </figure>
 
-      <h2 id="sec-05"><span class="section-index">05</span><br />Gated linear units, and why SwiGLU won</h2>
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>ReLU is x times a hard 0/1 gate; GELU, Swish and Mish are x times a smooth gate.</li>
+        <li>GELU is the average output of a dropout that keeps large inputs and drops small ones.</li>
+        <li>Swish (SiLU when β = 1) was found by search and lands very close to GELU.</li>
+        <li>A small negative dip keeps a nonzero gradient below zero, so units do not die.</li>
+      </ul></aside>
 
-      <p>Everything so far is a scalar function applied elementwise. The GLU family breaks that rule: it splits the tensor in two, runs a nonlinearity on one half, and multiplies. The gate is computed from a <em>different learned projection</em> of the input than the value it modulates.</p>
+      <h2 id="sec-05"><span class="section-index">05</span><br />What is a gated linear unit, and why did SwiGLU win?</h2>
 
-      <p><a href="https://arxiv.org/abs/1612.08083" target="_blank" rel="noopener">Dauphin et al. (2016)</a> introduced this for convolutional language models as <b>GLU(x) = (xW + b) ⊙ σ(xV + c)</b>, arguing that the linear path gives gradients an unattenuated route while the sigmoid path controls what passes. <a href="https://arxiv.org/abs/2002.05202" target="_blank" rel="noopener">Shazeer's 2020 note <em>GLU Variants Improve Transformer</em></a> then swept the choice of gate nonlinearity inside the transformer feed-forward block:</p>
+      <p>So far, every activation takes one number and returns one number. The gate is computed from x itself. What if the gate looked at the input through a different set of learned weights?</p>
+
+      <h3>What is a gated linear unit?</h3>
+
+      <p>The GLU family breaks the one-number-in, one-number-out rule. It projects the input twice. One projection is the <b>value</b>. The other goes through a nonlinearity and becomes the <b>gate</b>. Then the two are multiplied element by element (written ⊙). The key point: the gate comes from a <em>different learned projection</em> of the input than the value it scales.</p>
+
+      <p><a href="https://arxiv.org/abs/1612.08083" target="_blank" rel="noopener">Dauphin et al. (2016)</a> introduced this for convolutional language models:</p>
+
+      <div class="eq"><b>GLU(x) = (xW + b) ⊙ σ(xV + c)</b></div>
+
+      <p>Their argument had two parts. The linear path <code>xW + b</code> gives gradients a route that is not shrunk by any squashing function. The sigmoid path decides what gets through.</p>
+
+      <h3>Which gate works best inside a transformer?</h3>
+
+      <p><a href="https://arxiv.org/abs/2002.05202" target="_blank" rel="noopener">Shazeer's 2020 note <em>GLU Variants Improve Transformer</em></a> asked exactly this. He kept the gated form inside the transformer feed-forward block (FFN) and swapped the gate's nonlinearity:</p>
 
       <div class="eq">
 <b>Bilinear</b>  (xW) ⊙ (xV)              no nonlinearity at all
@@ -363,11 +546,19 @@ sigmoid approximation: x · σ(1.702x)          ← "QuickGELU", used by OpenAI 
 FFN(x) = [ SiLU(xW_gate) ⊙ xW_up ] W_down
       </div>
 
-      <p>Every gated variant beat the ungated baselines on T5's span-corruption pre-training loss and on downstream GLUE and SuperGLUE, by small but consistent margins. Shazeer offered no mechanistic explanation and attributed the result, memorably, to divine benevolence. Six years later there is still no fully satisfying theory, but there are two decent partial ones.</p>
+      <p>The last line is the full SwiGLU feed-forward block. It has three weight matrices: <code>W_gate</code>, <code>W_up</code> and <code>W_down</code>.</p>
 
-      <p>The first is <b>multiplicative interaction</b>. A gated unit computes a degree-2 polynomial in the input, so a single FFN layer can express products of features — feature conjunctions — that an elementwise nonlinearity would need depth to build. Even the bilinear variant, with no nonlinearity whatsoever, outperforms a ReLU FFN in Shazeer's sweep, which strongly suggests the multiplication is doing the work rather than the shape of the gate curve.</p>
+      <p>The result: every gated variant beat the ungated baselines. That held on T5's span-corruption pre-training loss and on the downstream GLUE and SuperGLUE benchmarks. The margins were small but consistent.</p>
 
-      <p>The second is <b>selectivity</b>. The gate is a learned, input-dependent mask over the hidden dimension, which is a soft form of conditional computation — a continuous relative of mixture-of-experts routing living inside every FFN.</p>
+      <h3>Why does gating help?</h3>
+
+      <p>Shazeer offered no mechanism. He attributed the result, memorably, to divine benevolence. Six years later there is still no fully satisfying theory. There are two decent partial ones.</p>
+
+      <p><b>Idea 1: multiplication.</b> Take a toy case with two inputs, x₁ and x₂. Let the value projection pick out x₁ and the gate projection pick out x₂. The bilinear unit then outputs x₁ · x₂. That is a product of two features, an "x₁ AND x₂" style conjunction. A ReLU applied to one number at a time cannot make that product in one layer. It needs depth to build it.</p>
+
+      <p>In general, a gated unit computes a degree-2 polynomial of the input. Here is the telling detail. Even the bilinear variant, with no nonlinearity at all, beat a ReLU FFN in Shazeer's sweep. That strongly suggests the multiplication does the work, not the exact shape of the gate curve.</p>
+
+      <p><b>Idea 2: selectivity.</b> The gate is a learned mask over the hidden units, and it changes with each input. That is a soft form of conditional computation: different inputs use different parts of the layer. You can think of it as a continuous cousin of mixture-of-experts routing, living inside every FFN.</p>
 
       <figure class="fig" data-fig="glu" role="group" aria-label="Animated dataflow diagram building a SwiGLU feed-forward block from a vanilla FFN">
         <div class="fig-head"><span class="fig-num">FIG 06</span><h3 class="fig-title">Building a SwiGLU block, one edge at a time</h3></div>
@@ -375,9 +566,18 @@ FFN(x) = [ SiLU(xW_gate) ⊙ xW_up ] W_down
         <figcaption class="fig-cap">From a two-matmul vanilla FFN to a three-matmul gated FFN, with the parameter budget rebalanced at the end. Real dimensions from <b>Llama-2-7B</b> (d = 4096, h = 11008) are used throughout so the arithmetic is checkable.</figcaption>
       </figure>
 
-      <h3>The 8d/3 rule, and why 11008</h3>
+      <h3>Why is Llama's hidden size the odd number 11008?</h3>
 
-      <p>A vanilla FFN with hidden width h has 2dh parameters. A gated FFN has 3dh, because of the extra gate projection. To keep the parameter and FLOP budget fixed when switching to a gated block, you shrink h by a factor of 2/3. With the conventional h = 4d, that gives:</p>
+      <p>Open a Llama config file and you will see an FFN width of 11008. Where does that come from? It comes from keeping the parameter count fixed.</p>
+
+      <p>Let d be the model width and h the FFN hidden width. Count the weights:</p>
+
+      <ul>
+        <li>A vanilla FFN has two matrices (up and down), so 2dh parameters.</li>
+        <li>A gated FFN has three (gate, up and down), so 3dh parameters.</li>
+      </ul>
+
+      <p>To keep the parameter and FLOP budget the same, shrink h by 2/3. The usual vanilla choice is h = 4d. So:</p>
 
       <div class="eq">
 h = (2/3) · 4d = <b>8d/3</b> ≈ 2.667d
@@ -389,7 +589,11 @@ Qwen2.5-7B:   d = 3584  →  <b>18944</b>   (5.3d — very wide, paired with GQA
 Gemma-2-9B:   d = 3584  →  <b>14336</b>   (GeGLU, not SwiGLU)
       </div>
 
-      <p>Those odd numbers in config files are not arbitrary — they are 8d/3 rounded up to a hardware-friendly multiple, or a deliberate departure from it. Note too that the trend since Llama-3 has been to spend <em>more</em> than 8d/3 on the FFN, because GQA freed up parameter budget from the attention block and wide FFNs are the most GPU-efficient place to put capacity.</p>
+      <p>Check it for Llama-2-7B. The vanilla block would be 2 × 4096 × 16384 ≈ 134M weights. The gated block is 3 × 4096 × 11008 ≈ 135M. Almost the same.</p>
+
+      <p>So the odd numbers in config files are not arbitrary. They are 8d/3 rounded up to a hardware-friendly multiple, or a deliberate move away from it.</p>
+
+      <p>Since Llama-3, the trend has been to spend <em>more</em> than 8d/3 on the FFN. Why? Grouped-query attention (GQA) shares key and value heads, which freed up parameters in the attention block. Wide FFNs are the most GPU-efficient place to put that spare capacity.</p>
 
       <figure class="fig" data-fig="surface" role="group" aria-label="Animated heatmap comparing elementwise activations with the two-dimensional gated surface">
         <div class="fig-head"><span class="fig-num">FIG 07</span><h3 class="fig-title">What gating looks like in two dimensions</h3></div>
@@ -397,19 +601,42 @@ Gemma-2-9B:   d = 3584  →  <b>14336</b>   (GeGLU, not SwiGLU)
         <figcaption class="fig-cap">The output surface over the (value, gate) plane. An elementwise activation ignores one axis entirely — its contours are vertical stripes. A gated unit's contours bend, because the gate <b>rescales</b> the value path rather than replacing it. The final stage sweeps a horizontal slice to show the induced 1-D function changing shape as the gate moves.</figcaption>
       </figure>
 
-      <h3>The engineering costs nobody mentions</h3>
+      <h3>What does gating cost in practice?</h3>
+
+      <p>The papers rarely mention these. You will meet them the first time you train or deploy a gated model.</p>
 
       <ul>
-        <li><b>Three matmuls, not two.</b> The gate and up projections can be fused into one <code>[d, 2h]</code> GEMM, which most efficient implementations do — but that fusion changes the weight layout, which is why converting checkpoints between frameworks so often gets the gate and up halves swapped. Symptom: the model runs, loss is finite, outputs are garbage.</li>
-        <li><b>More activation memory.</b> You must keep both <code>SiLU(xW_gate)</code> and <code>xW_up</code> for the backward pass, or recompute. Two tensors of shape [B, T, h] instead of one. Under selective activation checkpointing this is usually the single biggest FFN line item, and recomputing the whole gated block is cheap relative to attention, which is why "recompute MLP, keep attention" is a common recipe.</li>
-        <li><b>Outliers.</b> The elementwise product of two learned projections has a much heavier tail than a post-ReLU tensor. Emergent activation outliers concentrate in the input to <code>W_down</code>, which is exactly the tensor that per-tensor INT8 quantization handles worst. <a href="https://arxiv.org/abs/2211.10438" target="_blank" rel="noopener">SmoothQuant</a> and friends exist largely because of this.</li>
+        <li><b>Three matmuls, not two.</b> Most efficient implementations fuse the gate and up projections into one <code>[d, 2h]</code> matrix multiply (GEMM). That fusion changes the weight layout. So when you convert a checkpoint between frameworks, the gate and up halves often get swapped. The symptom: the model runs, the loss is finite, and the outputs are garbage.</li>
+        <li><b>More activation memory.</b> For the backward pass you must keep both <code>SiLU(xW_gate)</code> and <code>xW_up</code>, or recompute them. That is two tensors of shape [B, T, h] instead of one. Under selective activation checkpointing, this is usually the single biggest memory item in the FFN. Recomputing the whole gated block is cheap compared with attention. That is why "recompute the MLP, keep attention" is a common recipe.</li>
+        <li><b>Outliers.</b> Multiplying two learned projections gives a much heavier tail than a post-ReLU tensor: a few values get very large. These outliers gather in the input to <code>W_down</code>. That is exactly the tensor that per-tensor INT8 quantization handles worst. <a href="https://arxiv.org/abs/2211.10438" target="_blank" rel="noopener">SmoothQuant</a> and similar methods exist largely because of this.</li>
       </ul>
 
-      <h2 id="sec-06"><span class="section-index">06</span><br />ReLU strikes back: sparsity as a system property</h2>
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>A GLU multiplies a value projection by a gate computed from a separate learned projection.</li>
+        <li>Every gated variant beat ungated FFNs, even the one with no nonlinearity, so the multiplication seems to be the key.</li>
+        <li>Gated FFNs have three matrices, so h shrinks to 8d/3 to keep parameters fixed (11008 for Llama-2-7B).</li>
+        <li>The costs are weight-layout bugs, extra activation memory and heavy-tailed outliers that hurt INT8.</li>
+      </ul></aside>
 
-      <p>The smooth-gate era had a hidden cost: GELU and SiLU produce almost no exact zeros. Under ReLU, roughly half of the FFN intermediate tensor is structurally zero, and the corresponding columns of <code>W_down</code> never need to be read from memory. In a memory-bandwidth-bound decoder — which is exactly what single-batch inference is — that is a free 2× on the FFN.</p>
+      <h2 id="sec-06"><span class="section-index">06</span><br />Why is ReLU coming back?</h2>
 
-      <p><a href="https://arxiv.org/abs/2310.04564" target="_blank" rel="noopener">Mirzadeh et al. (2023), <em>ReLU Strikes Back</em></a>, made this case directly: substituting ReLU for GELU in pre-trained LLMs costs little in quality after a short fine-tune and yields large inference savings. <a href="https://arxiv.org/abs/2402.13516" target="_blank" rel="noopener">ProSparse</a> and the TurboSparse line push activation sparsity to 90%+ with explicit sparsity-inducing regularisation. And Nemotron-4 took the other route — never leave ReLU at all — using <b>squared ReLU</b> throughout:</p>
+      <p>Smooth gates and SwiGLU won on quality. So why are some recent models going back to plain ReLU, or something close to it? The answer has nothing to do with training. It is about how fast you can run the model afterwards.</p>
+
+      <h3>What did the smooth gates quietly give up?</h3>
+
+      <p>GELU and SiLU almost never output an exact zero. ReLU does. Under ReLU, roughly half of the FFN's hidden tensor (the intermediate tensor between the up projection and <code>W_down</code>) is exactly zero.</p>
+
+      <p>Why care about exact zeros? Take a tiny example. Say the hidden vector has 8 entries and 4 of them are exactly zero. Those 4 entries multiply 4 columns of <code>W_down</code>. Anything times zero is zero, so a kernel can skip those 4 columns. It never has to read them from memory at all.</p>
+
+      <p>That matters most when the model is <b>memory-bandwidth bound</b>. This means the time goes into moving weights from memory, not into the arithmetic. Single-batch inference in a decoder (generating one token at a time for one user) is exactly that case. There, skipping half the columns is a free 2× on the FFN.</p>
+
+      <h3>Who has pushed this idea, and how far?</h3>
+
+      <ul>
+        <li><a href="https://arxiv.org/abs/2310.04564" target="_blank" rel="noopener">Mirzadeh et al. (2023), <em>ReLU Strikes Back</em></a>, made the case directly. Swap GELU for ReLU in a pre-trained LLM and fine-tune briefly. You lose little quality and gain large inference savings.</li>
+        <li><a href="https://arxiv.org/abs/2402.13516" target="_blank" rel="noopener">ProSparse</a> and the TurboSparse line go further. They add regularisation that rewards zeros and push activation sparsity to 90% and above.</li>
+        <li>Nemotron-4 took the other route. It never left ReLU at all, and uses <b>squared ReLU</b> throughout.</li>
+      </ul>
 
       <div class="eq">
 <b>ReLU²(x) = max(0, x)²</b>            Primer (So et al. 2021), Nemotron-4, Persimmon / Fuyu, RWKV channel-mix
@@ -417,7 +644,13 @@ Gemma-2-9B:   d = 3584  →  <b>14336</b>   (GeGLU, not SwiGLU)
 Derivative: 2·max(0, x)   — unbounded, so it needs careful init and often qk-norm elsewhere
       </div>
 
-      <p>Squared ReLU keeps hard sparsity while restoring some of the multiplicative flavour of a gate: it is literally <code>x ⊙ ReLU(x)</code> with the value and gate paths tied to the same projection. That framing makes it obvious what SwiGLU adds — untied projections — and why squared ReLU is nearly free in comparison.</p>
+      <h3>Why does squared ReLU look like a gate?</h3>
+
+      <p>Write it a different way: <code>ReLU²(x) = x ⊙ ReLU(x)</code>. That is a value (x) multiplied by a gate (ReLU(x)). It is a gated unit where the value path and the gate path share the same projection.</p>
+
+      <p>So it keeps the hard zeros of ReLU and gets back some of the multiplicative flavour of a gate. This framing also shows what SwiGLU adds on top: separate, untied projections for the value and the gate. And it shows why squared ReLU is nearly free by comparison. There is no extra matrix.</p>
+
+      <p>One caution. Its slope, 2·max(0, x), has no upper bound. Large inputs get large gradients. So it needs careful initialisation, and models that use it often add qk-norm (normalising the queries and keys in attention) elsewhere.</p>
 
       <figure class="fig" data-fig="sparsity" role="group" aria-label="Animated histograms of post-activation values showing exact and effective sparsity for five activation functions">
         <div class="fig-head"><span class="fig-num">FIG 08</span><h3 class="fig-title">Where the zeros go</h3></div>
@@ -425,9 +658,16 @@ Derivative: 2·max(0, x)   — unbounded, so it needs careful init and often qk-
         <figcaption class="fig-cap">Post-activation histograms over 6,000 pre-activations drawn from a heavy-tailed layer distribution. <b>Exact-zero fraction</b> is the bar that matters for kernel-level skipping; the last stage sweeps a threshold ε to show that GELU and SiLU are <em>nearly</em> sparse — plenty of near-zero mass, but no structural zeros a kernel can exploit without a predictor.</figcaption>
       </figure>
 
-      <h2 id="sec-07"><span class="section-index">07</span><br />Who ships what</h2>
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>ReLU makes about half the FFN hidden values exactly zero; GELU and SiLU almost never do.</li>
+        <li>Exact zeros let a kernel skip reading weight columns, which roughly doubles FFN speed in bandwidth-bound decoding.</li>
+        <li>Swapping back to ReLU and fine-tuning costs little quality, and extra regularisation can push sparsity past 90%.</li>
+        <li>Squared ReLU is a gate with tied value and gate paths: sparse, cheap, but with an unbounded slope.</li>
+      </ul></aside>
 
-      <p>This is the part that is genuinely hard to look up, because it is buried in config files and rarely stated in papers. Filter by family:</p>
+      <h2 id="sec-07"><span class="section-index">07</span><br />Which models use which activation?</h2>
+
+      <p>Which activation is actually running inside the models you use? This is surprisingly hard to look up. It is buried in config files and rarely stated in papers. So here it is in one place. Filter by family:</p>
 
       <div class="article-panel" role="group" aria-label="Filterable matrix of models and their activation functions">
         <div class="matrix-bar" id="matrix-bar" role="group" aria-label="Filter models by category"></div>
@@ -437,34 +677,86 @@ Derivative: 2·max(0, x)   — unbounded, so it needs careful init and often qk-
 
       <p>Four patterns fall out of that grid.</p>
 
-      <p><b>The 2020 dividing line.</b> Anything designed before roughly 2021 uses GELU; anything designed after uses a gated variant. BERT, GPT-2, GPT-3, ViT, BLOOM, OPT, Falcon, GPT-NeoX — all elementwise. PaLM, Llama, Mistral, Qwen, Gemma, DeepSeek, OLMo — all gated. PaLM is the paper that made SwiGLU the default.</p>
+      <h3>Is there a clear before and after?</h3>
 
-      <p><b>SwiGLU versus GeGLU is a coin flip.</b> Google's line (T5 v1.1, Flan-T5, Gemma 1/2/3) uses GeGLU; nearly everyone else uses SwiGLU. Given that SiLU and GELU differ by at most about 0.19 pointwise, this is almost certainly a lineage artefact rather than a measured decision.</p>
+      <p>Yes, around 2020. Models designed before roughly 2021 use GELU. Models designed after use a gated variant.</p>
 
-      <p><b>Vision-language models are chimeras.</b> A typical VLM runs QuickGELU inside the vision tower, plain GELU in the connector MLP, and SwiGLU in the language model — three different activation functions in one forward pass. LLaVA-1.5 and the original Molmo release are exactly this. Qwen2.5-VL is notable for breaking the pattern by rebuilding its ViT with SwiGLU and RMSNorm to match its language model.</p>
+      <ul>
+        <li><b>Elementwise (GELU):</b> BERT, GPT-2, GPT-3, ViT, BLOOM, OPT, Falcon, GPT-NeoX.</li>
+        <li><b>Gated:</b> PaLM, Llama, Mistral, Qwen, Gemma, DeepSeek, OLMo.</li>
+      </ul>
 
-      <p><b>The squared-ReLU pocket is real but small.</b> Nemotron, Persimmon/Fuyu, Primer and RWKV's channel-mix all use it, mostly for inference-time sparsity and mostly at organisations that control their own serving stack.</p>
+      <p>PaLM is the paper that made SwiGLU the default.</p>
 
-      <h2 id="sec-08"><span class="section-index">08</span><br />Nuances that will cost you a day</h2>
+      <h3>Why does Google use GeGLU when everyone else uses SwiGLU?</h3>
 
-      <h3>QuickGELU is not GELU, and CLIP cares</h3>
+      <p>Probably for no deep reason. Google's line (T5 v1.1, Flan-T5, Gemma 1, 2 and 3) uses GeGLU. Nearly everyone else uses SwiGLU. SiLU and GELU differ by at most about 0.19 at any point. So the split is almost certainly inherited from each lab's earlier code, not the result of a measured decision. Treat it as a coin flip.</p>
 
-      <p>OpenAI's CLIP implementation defines its activation as <code>x * sigmoid(1.702 * x)</code>. The weights were trained with that function. OpenCLIP's default <code>ViT-L-14</code> uses true GELU, and you must ask for the <code>-quickgelu</code> variant to match the original checkpoints. The two curves differ by at most about 0.02 — which sounds harmless and is not. Load OpenAI CLIP weights into a plain-GELU tower and zero-shot ImageNet accuracy drops by roughly a point, image-text retrieval degrades, and nothing crashes. If you are building a VLM on CLIP ViT-L/14-336 — the backbone in LLaVA, Molmo and many others — check this before you check anything else. SigLIP and SigLIP 2 sidestep the whole issue by using the tanh-approximate GELU consistently.</p>
+      <h3>What happens inside a vision-language model?</h3>
+
+      <p>A VLM (vision-language model) is usually a chimera. A typical one runs three different activations in one forward pass:</p>
+
+      <ul>
+        <li>QuickGELU in the vision tower (the image encoder).</li>
+        <li>Plain GELU in the connector MLP that maps image features into the language model.</li>
+        <li>SwiGLU in the language model.</li>
+      </ul>
+
+      <p>LLaVA-1.5 and the original Molmo release are exactly this. Qwen2.5-VL breaks the pattern. It rebuilt its ViT with SwiGLU and RMSNorm to match its language model.</p>
+
+      <h3>Does anyone ship squared ReLU?</h3>
+
+      <p>Yes, but it is a small pocket. Nemotron, Persimmon/Fuyu, Primer and RWKV's channel-mix all use it. They mostly want sparsity at inference time. And they are mostly organisations that control their own serving stack, so they can actually exploit the zeros.</p>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>Before about 2021 models used GELU; after that they use a gated FFN.</li>
+        <li>SwiGLU versus GeGLU is a lineage habit, not a measured choice.</li>
+        <li>A typical VLM mixes QuickGELU, GELU and SwiGLU in one forward pass.</li>
+        <li>Squared ReLU shows up mainly where a team owns its inference stack.</li>
+      </ul></aside>
+
+      <h2 id="sec-08"><span class="section-index">08</span><br />Which small details can quietly break your model?</h2>
+
+      <p>Activations look interchangeable. Swap one for a near twin and surely nothing changes? Often something does, and nothing crashes to tell you. Here are the details that can cost you a day of debugging.</p>
+
+      <h3>Isn't QuickGELU just GELU?</h3>
+
+      <p>No, and CLIP cares. OpenAI's CLIP code defines its activation as <code>x * sigmoid(1.702 * x)</code>. This is QuickGELU. The weights were trained with that exact function.</p>
+
+      <p>OpenCLIP's default <code>ViT-L-14</code> uses true GELU instead. To match the original OpenAI checkpoints, you must ask for the <code>-quickgelu</code> variant.</p>
+
+      <p>The two curves differ by at most about 0.02. That sounds harmless. It is not. Load OpenAI CLIP weights into a plain-GELU tower and here is what happens:</p>
+
+      <ul>
+        <li>Zero-shot ImageNet accuracy drops by roughly a point.</li>
+        <li>Image-text retrieval gets worse.</li>
+        <li>Nothing crashes.</li>
+      </ul>
+
+      <p>Many VLMs, including LLaVA and Molmo, are built on CLIP ViT-L/14-336. If yours is, check this before you check anything else. SigLIP and SigLIP 2 avoid the whole issue: they use the tanh-approximate GELU consistently.</p>
 
       <div class="callout">
         <span class="tag">Debugging heuristic</span>
-        <p>A VLM whose vision tower is "slightly worse than reported" but not broken is almost always one of three things: a GELU/QuickGELU mismatch, an image-normalisation constant mismatch (CLIP's mean/std versus ImageNet's versus SigLIP's simple −1..1), or an interpolation-mode mismatch in the resize. All three cost about a point and none of them raise an exception.</p>
+        <p>Is your VLM's vision tower "slightly worse than reported" but not broken? It is almost always one of three mismatches. First, GELU versus QuickGELU. Second, the image-normalisation constants: CLIP's mean and std, ImageNet's, or SigLIP's simple −1 to 1. Third, the interpolation mode used when resizing. Each costs about a point, and none of them raises an exception.</p>
       </div>
 
-      <h3>The tanh approximation is a different function</h3>
+      <h3>Is the tanh approximation of GELU the same function?</h3>
 
-      <p>PyTorch's <code>nn.GELU()</code> defaults to the exact erf form; <code>nn.GELU(approximate='tanh')</code> gives the polynomial. JAX and the original TF BERT code used the tanh form. The maximum discrepancy is around 0.0003, which is irrelevant for training from scratch and occasionally relevant when you are chasing a bit-exact reproduction across frameworks or debugging a numerical divergence between a reference implementation and a fused kernel. Gemma explicitly specifies the tanh approximation in its config, which is a good habit.</p>
+      <p>No. It is a slightly different function. PyTorch's <code>nn.GELU()</code> uses the exact erf form by default. <code>nn.GELU(approximate='tanh')</code> gives the tanh-based polynomial. JAX and the original TF BERT code used the tanh form.</p>
 
-      <h3>Clamped gates for stability</h3>
+      <p>The largest gap between them is around 0.0003. If you train from scratch, that is irrelevant. It can matter when you chase a bit-exact reproduction across frameworks. It can also matter when you debug a numerical divergence between a reference implementation and a fused kernel. Gemma states the tanh approximation explicitly in its config. That is a good habit to copy.</p>
 
-      <p>SwiGLU's output is a product of two unbounded projections, so it can produce very large values, and squared ReLU is worse. At large scale several groups have started clamping the gated activation to a fixed range as a cheap stability measure — gpt-oss ships a SwiGLU variant with clamping and a sigmoid coefficient of 1.702, which makes its gate a QuickGELU in all but name. If you see loss spikes localised to the FFN, clamping the pre-multiply tensors is a much cheaper experiment than changing the optimizer.</p>
+      <h3>Why do some models clamp their gates?</h3>
 
-      <h3>Initialisation must match the activation</h3>
+      <p>SwiGLU's output is the product of two unbounded projections. So it can produce very large values. Squared ReLU is worse.</p>
+
+      <p>At large scale, several groups now clamp the gated activation to a fixed range. It is a cheap way to keep training stable. For example, gpt-oss ships a SwiGLU variant with clamping and a sigmoid coefficient of 1.702. That makes its gate a QuickGELU in all but name.</p>
+
+      <p>If you see loss spikes that trace back to the FFN, try clamping the tensors before the multiply. It is a much cheaper experiment than changing the optimizer.</p>
+
+      <h3>Does the initialisation need to match the activation?</h3>
+
+      <p>Yes. Each activation keeps a different share of the signal's variance, and the initialisation has to make up for it:</p>
 
       <div class="eq">
 tanh / sigmoid  →  Xavier/Glorot, gain 1        Var(W) = 2/(fan_in + fan_out)
@@ -473,17 +765,43 @@ SELU            →  LeCun normal + AlphaDropout  Var(W) = 1/fan_in   (required,
 GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, set by input scale (√2 ≈ 1.41)
       </div>
 
-      <p>The √2 in He initialisation exists precisely because ReLU discards half the variance. Use Xavier with ReLU and your forward activations shrink by √2 per layer; use He with tanh and they grow. In a pre-norm transformer the normalisation layers hide most of this, which is why people get away with mismatches, but it still shows up as a worse first thousand steps.</p>
+      <p>Where does the √2 in He initialisation come from? ReLU zeroes the negative half of its inputs, so it throws away half the variance. The √2 puts it back.</p>
 
-      <h3>Non-differentiability at zero is a non-issue</h3>
+      <p>Get it wrong and the signal drifts. Use Xavier with ReLU and your forward activations shrink by √2 at every layer. Use He with tanh and they grow. In a pre-norm transformer the normalisation layers hide most of this, which is why people get away with mismatches. It still shows up as a worse first thousand steps.</p>
 
-      <p>ReLU is not differentiable at 0. Frameworks pick a subgradient (PyTorch returns 0) and nothing bad happens, because the probability of landing exactly on 0 in floating point is negligible and the loss surface is still Lipschitz. The smoothness argument for GELU is real, but it is about the shape of the loss landscape away from the kink, not about the measure-zero point itself.</p>
+      <h3>Is it a problem that ReLU has no derivative at zero?</h3>
 
-      <h3>Learned activations exist and mostly don't pay</h3>
+      <p>No. ReLU is not differentiable at exactly 0. Frameworks just pick a subgradient there (PyTorch returns 0), and nothing bad happens. Two reasons. In floating point, the chance of landing exactly on 0 is negligible. And the loss surface is still Lipschitz, so it cannot change arbitrarily fast.</p>
 
-      <p>PReLU learns one parameter per channel. Swish can learn β. <a href="https://arxiv.org/abs/1412.6830" target="_blank" rel="noopener">APL</a> and PAU learn piecewise-linear or rational functions. <a href="https://arxiv.org/abs/2404.19756" target="_blank" rel="noopener">KANs (2024)</a> go all the way and replace every weight with a learned spline. The recurring finding is that learned activations help small models on small data and wash out at scale, where the network can absorb any fixed nonlinearity's limitations into its weights. The exception worth watching is xIELU, an activation with two learned slope parameters that appeared in the Apertus models — a rare case of a learned activation shipping in a frontier-scale open model.</p>
+      <p>The smoothness argument for GELU is still real. But it is about the shape of the loss landscape away from the kink. It is not about that single point.</p>
 
-      <h2 id="sec-09"><span class="section-index">09</span><br />Thirty-five years, one axis</h2>
+      <h3>Can't the network just learn its own activation?</h3>
+
+      <p>It can, and people have tried at every level:</p>
+
+      <ul>
+        <li>PReLU learns one parameter per channel.</li>
+        <li>Swish can learn its β.</li>
+        <li><a href="https://arxiv.org/abs/1412.6830" target="_blank" rel="noopener">APL</a> and PAU learn piecewise-linear or rational functions.</li>
+        <li><a href="https://arxiv.org/abs/2404.19756" target="_blank" rel="noopener">KANs (2024)</a> go all the way and replace every weight with a learned spline.</li>
+      </ul>
+
+      <p>Do they pay off? Mostly not. The recurring finding is that learned activations help small models on small data. At scale the gain washes out, because the network can absorb the limits of any fixed nonlinearity into its weights.</p>
+
+      <p>One exception is worth watching: xIELU. It is an activation with two learned slope parameters, and it appeared in the Apertus models. That makes it a rare case of a learned activation shipping in a frontier-scale open model.</p>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>Activation mismatches rarely crash; they quietly cost about a point of accuracy.</li>
+        <li>QuickGELU, exact GELU and tanh-GELU are three different functions, so match what the checkpoint used.</li>
+        <li>Match initialisation to the activation, and clamp gates if FFN outputs blow up.</li>
+        <li>ReLU's kink at zero is harmless, and learned activations rarely pay off at scale.</li>
+      </ul></aside>
+
+      <h2 id="sec-09"><span class="section-index">09</span><br />How did we get from 1986 to today?</h2>
+
+      <p>We have covered a lot of functions. How do they fit on one timeline? The figure below pans across thirty-five years of papers, from the 1986 backprop paper to 2025.</p>
+
+      <p>As you watch, look for the five families we met along the way. Each one arrived to fix a specific problem with the one before it.</p>
 
       <figure class="fig" data-fig="timeline" role="group" aria-label="Animated panning timeline of activation function papers from 1986 to 2025">
         <div class="fig-head"><span class="fig-num">FIG 09</span><h3 class="fig-title">The lineage</h3></div>
@@ -491,25 +809,60 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
         <figcaption class="fig-cap">The camera pans across eight eras. Colour encodes family: <b>saturating</b>, <b>rectifier</b>, <b>smooth gate</b>, <b>gated linear unit</b>, <b>sparsity revival</b>.</figcaption>
       </figure>
 
-      <h2 id="sec-10"><span class="section-index">10</span><br />What to actually use</h2>
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>Saturating functions gave way to rectifiers because gradients died with depth.</li>
+        <li>Smooth gates removed the dead-unit trap, and gated linear units added multiplicative interactions.</li>
+        <li>The sparsity revival brings back exact zeros for cheaper inference.</li>
+      </ul></aside>
+
+      <h2 id="sec-10"><span class="section-index">10</span><br />Which activation should you actually use?</h2>
+
+      <p>So, after all of that, what should you pick? It depends on what you are building. Here is the short version, case by case.</p>
 
       <ul>
-        <li><b>Transformer LLM, training from scratch.</b> SwiGLU with h = 8d/3 rounded to a multiple of 256. This is the default for a reason and the burden of proof is on any alternative.</li>
-        <li><b>You control the inference stack and are memory-bandwidth bound.</b> Consider squared ReLU, or ReLU with a sparsity predictor. You are trading a small quality delta for a large decode-time win.</li>
-        <li><b>Vision encoder, training from scratch.</b> GELU (tanh approximation, specified explicitly). If you are at ViT-g scale or above, SwiGLU FFNs are worth it — <a href="https://arxiv.org/abs/2304.07193" target="_blank" rel="noopener">DINOv2</a>'s giant model and <a href="https://arxiv.org/abs/2303.11331" target="_blank" rel="noopener">EVA-02</a> both went that way.</li>
+        <li><b>Transformer LLM, training from scratch.</b> SwiGLU, with h = 8d/3 rounded to a multiple of 256. It is the default for a reason. Any alternative has to prove itself against it.</li>
+        <li><b>You control the inference stack and are memory-bandwidth bound.</b> Consider squared ReLU, or ReLU with a sparsity predictor (a small model that guesses which units will be zero). You trade a small loss in quality for a large win at decode time.</li>
+        <li><b>Vision encoder, training from scratch.</b> GELU, with the tanh approximation stated explicitly. At ViT-g scale or above, SwiGLU FFNs are worth it. <a href="https://arxiv.org/abs/2304.07193" target="_blank" rel="noopener">DINOv2</a>'s giant model and <a href="https://arxiv.org/abs/2303.11331" target="_blank" rel="noopener">EVA-02</a> both went that way.</li>
         <li><b>Vision encoder, loading pre-trained weights.</b> Use whatever the checkpoint was trained with. Check for QuickGELU. Check twice.</li>
-        <li><b>Connector / projector MLP in a VLM.</b> GELU. It is two layers and nobody has shown it matters; spend your experiments elsewhere.</li>
+        <li><b>Connector or projector MLP in a VLM.</b> GELU. It is two layers, and nobody has shown the choice matters. Spend your experiments elsewhere.</li>
         <li><b>Small conv nets, mobile, quantized.</b> Hard-swish or ReLU6. The clamps are the point.</li>
-        <li><b>An RNN or anything with recurrent state.</b> tanh and sigmoid remain correct — bounded outputs are what keeps the state from exploding across timesteps. Mamba's SiLU gate is the modern exception, and it works because the state update is structurally stable by construction.</li>
-        <li><b>Fine-tuning anything.</b> Do not change the activation function. Non-negotiable.</li>
+        <li><b>An RNN, or anything with recurrent state.</b> tanh and sigmoid are still correct. Their bounded outputs keep the state from exploding across timesteps. Mamba's SiLU gate is the modern exception. It works because Mamba's state update is stable by construction.</li>
+        <li><b>Fine-tuning anything.</b> Do not change the activation function. This one is non-negotiable.</li>
       </ul>
 
-      <p>The meta-lesson: activation functions stopped being about expressivity a long time ago, and stopped being about trainability once normalisation and residuals arrived. What remains is a systems question — sparsity, memory, quantization tails, kernel fusion — and that is why the answer keeps moving. It will move again when the hardware does.</p>
+      <h3>Why does the answer keep changing?</h3>
+
+      <p>Step back and look at the whole story. Activation functions stopped being about expressivity a long time ago. They stopped being about trainability once normalisation and residual connections arrived.</p>
+
+      <p>What is left is a systems question: sparsity, memory, the heavy tails that hurt quantization, and kernel fusion. That is why the answer keeps moving. It will move again when the hardware does.</p>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>Default to SwiGLU for LLMs and GELU for vision encoders and connectors.</li>
+        <li>With pre-trained weights or fine-tuning, never change the activation the model was trained with.</li>
+        <li>Pick ReLU-style sparsity or clamped functions only when your hardware or serving stack rewards them.</li>
+        <li>Today the choice is a systems question, so it shifts as hardware shifts.</li>
+      </ul></aside>
 
       <div class="callout run-the-code">
         <span class="tag">Run the code</span>
-        <p>A companion lab builds every activation in this post from its formula and runs the experiments on a CPU. You can watch a deep linear net fail on two spirals, measure the gradient dying through 18 sigmoid layers, and see a dead ReLU unit's weights stop moving for good. It also trains seven FFN variants, from ReLU to SwiGLU, inside a small byte-level language model, and swaps the activation in pretrained GPT-2 and CLIP to show what a mismatch costs. <a href="https://github.com/srini-anirudh/blog-coding-tutorials/tree/main/labs/why-neural-networks-need-nonlinearity" target="_blank" rel="noopener">Open the lab on GitHub</a>.</p>
+        <p>Want to see all of this yourself? A companion lab builds every activation in this post from its formula and runs the experiments on a CPU. You can watch a deep linear net fail on two spirals. You can measure the gradient dying through 18 sigmoid layers, and see a dead ReLU unit's weights stop moving for good. It also trains seven FFN variants, from ReLU to SwiGLU, inside a small byte-level language model. Finally, it swaps the activation in pretrained GPT-2 and CLIP to show what a mismatch costs. <a href="https://github.com/srini-anirudh/blog-coding-tutorials/tree/main/labs/why-neural-networks-need-nonlinearity" target="_blank" rel="noopener">Open the lab on GitHub</a>.</p>
       </div>
+
+      <aside class="callout callout-insight">
+        <p class="callout-label">Answers, in one line each</p>
+        <ol>
+          <li><b>Why do you need anything between linear layers, and if almost anything works, why does the choice matter?</b> Without a nonlinearity, stacked linear layers collapse into one linear layer, and since almost any non-polynomial function is expressive enough, the choice comes down to trainability, signal scale, memory and quantization. <a href="#sec-01">Section 01</a></li>
+          <li><b>Why did sigmoid and tanh make deep networks so hard to train?</b> They flatten out on both sides, so backprop multiplies in a small slope at every layer and the gradient reaching the early layers shrinks exponentially. <a href="#sec-02">Section 02</a></li>
+          <li><b>Why did ReLU take over, and what is a "dead" ReLU unit?</b> ReLU has a slope of exactly 1 for positive inputs, is nearly free to compute and gives exact zeros, while a dead unit is one whose input is negative for every example, so its gradient is zero and it never recovers. <a href="#sec-03">Section 03</a></li>
+          <li><b>Where does GELU come from, and how is it related to dropout?</b> GELU is the average of a dropout-like gate that keeps each input x with probability Φ(x), which gives x · Φ(x). <a href="#sec-04">Section 04</a></li>
+          <li><b>What is a gated linear unit, and why did SwiGLU win in language models?</b> A GLU multiplies one learned projection of the input by a nonlinear gate computed from a second projection, and SwiGLU won because gated FFNs beat ungated ones by small but consistent margins, most likely thanks to multiplicative feature interactions and input-dependent selectivity. <a href="#sec-05">Section 05</a></li>
+          <li><b>Why is the FFN width in Llama-2-7B the odd number 11008?</b> A gated FFN has three weight matrices instead of two, so the width shrinks to 2/3 of 4d, which is 8d/3 ≈ 10922.7 for d = 4096, rounded up to a multiple of 256. <a href="#sec-05">Section 05</a></li>
+          <li><b>Why are some new models going back to ReLU?</b> ReLU's exact zeros let inference kernels skip reading weights, which is a large speed-up when decoding is memory-bandwidth bound. <a href="#sec-06">Section 06</a></li>
+          <li><b>Which models use which activation, and what patterns show up?</b> Pre-2021 models use GELU, later ones use gated FFNs (SwiGLU almost everywhere, GeGLU at Google), VLMs mix three activations, and squared ReLU lives in a small inference-focused pocket. <a href="#sec-07">Section 07</a></li>
+          <li><b>Which small activation details can quietly break a model?</b> QuickGELU versus GELU in CLIP, exact versus tanh GELU, mismatched initialisation and unclamped gates can all cost accuracy or stability without ever raising an error. <a href="#sec-08">Section 08</a></li>
+          <li><b>So which activation should you actually use?</b> SwiGLU for LLMs from scratch, GELU for vision encoders and connectors, hard-swish or ReLU6 for mobile, squared ReLU if you own a bandwidth-bound serving stack, and whatever the checkpoint used whenever you load or fine-tune. <a href="#sec-10">Section 10</a></li>
+        </ol>
+      </aside>
 
       <nav class="related-articles" aria-labelledby="related-articles-title"><h2 id="related-articles-title">Continue reading</h2><ul><li><a href="../the-geometry-of-normalization/">The Geometry of Normalization</a></li><li><a href="../what-an-optimizer-actually-does/">What an Optimizer Actually Does</a></li><li><a href="../one-transformer-two-modalities/">One Transformer, Two Modalities</a></li></ul></nav>
       <h2 id="sec-11"><span class="section-index">11</span><br />References</h2>
