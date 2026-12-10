@@ -207,33 +207,9 @@
       details.deep-dive > summary:hover .dd-title { text-decoration: underline; text-underline-offset: 3px; }
       details.deep-dive > .dd-body { padding: 4px 18px 16px; border-top: 1px solid var(--rule); }
       details.deep-dive > .dd-body > :first-child { margin-top: 14px; }
-      /* Clear top: stats strip and section grid */
+      /* Clear top */
       .article-mast .article-title { font-size: clamp(40px, 6.4vw, 84px); max-width: 16ch; }
       .article-mast .article-subtitle { max-width: 56ch; }
-      .key-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 22px 0 0; padding: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-      .key-stats > div { padding: 16px 18px 15px 0; }
-      .key-stats > div + div { padding-left: 18px; border-left: 1px solid var(--rule); }
-      .key-stats dt { font: 800 clamp(30px, 3.6vw, 44px)/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
-      .key-stats dd { margin: 6px 0 0; color: var(--muted); font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
-      .toc.toc-grid { padding: 20px 22px 22px; }
-      .toc-grid .toc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
-      .toc-grid .toc-heading { margin: 0 !important; }
-      .toc-grid .toc-hint { color: var(--muted); font: 500 11px/1.4 var(--mono); }
-      .toc-grid .toc-hint a { color: inherit; }
-      .toc-grid .toc-list { margin: 0 !important; padding: 0 !important; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .toc-grid .toc-list li, .toc-grid .toc-list li:first-child { border: 1px solid var(--rule); background: var(--paper); }
-      .toc-grid .toc-list a { display: grid; align-content: start; grid-template-columns: 26px 1fr; column-gap: 8px; row-gap: 3px; height: 100%; padding: 11px 12px; }
-      .toc-grid .toc-list a:hover { background: transparent; }
-      .toc-grid .toc-list li:hover { border-color: var(--ink-soft); }
-      .toc-grid .toc-num { grid-row: 1 / span 2; color: var(--amber-ink, #b8650a); }
-      .toc-grid .toc-name { font-size: 15.5px; }
-      .toc-grid .toc-sub { grid-column: 2; color: var(--ink-soft); font: 14px/1.4 var(--body); }
-      @media (max-width: 640px) {
-        .key-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .key-stats > div:nth-child(3) { padding-left: 0; border-left: 0; }
-        .key-stats > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
-        .toc-grid .toc-list { grid-template-columns: 1fr; }
-      }
     </style>
     <script>if (localStorage.getItem("darkMode") === "enabled") document.documentElement.classList.add("dark-mode");</script>
   </head>
@@ -270,12 +246,6 @@
           </button>
           <span class="share-status" aria-live="polite"></span>
         </div>
-        <dl class="key-stats" aria-label="This post in numbers">
-          <div><dt>12</dt><dd>activation functions compared</dd></div>
-          <div><dt>9</dt><dd>animated figures</dd></div>
-          <div><dt>56</dt><dd>models in the matrix</dd></div>
-          <div><dt>58</dt><dd>papers cited</dd></div>
-        </dl>
       </div>
     </header>
 
@@ -288,19 +258,20 @@
     <main class="article-content">
       <p class="lede">Every neural network is a stack of linear maps with one small function between them. That function costs almost nothing to compute, yet changing it has more than once changed what we could train: ReLU in 2011, GELU in transformers, SwiGLU in today&rsquo;s language models. Why does such a cheap piece matter so much, and why does the winner keep changing? You only need to know backprop to follow along.</p>
 
-      <nav class="toc toc-grid" aria-labelledby="toc-heading">
-        <div class="toc-head"><h2 id="toc-heading" class="toc-heading">In this post</h2><span class="toc-hint">Click any section to go there · <a href="#sec-11">58 references</a></span></div>
+      <nav class="toc" aria-labelledby="toc-heading">
+        <h2 id="toc-heading" class="toc-heading">Contents</h2>
         <ol class="toc-list">
-          <li><a href="#sec-01"><span class="toc-num">01</span><span class="toc-name">The role of nonlinearity</span><span class="toc-sub">Why depth needs it, and why expressivity does not pick the winner.</span></a></li>
-          <li><a href="#sec-02"><span class="toc-num">02</span><span class="toc-name">Saturating activations and vanishing gradients</span><span class="toc-sub">How sigmoid and tanh made deep networks hard to train.</span></a></li>
-          <li><a href="#sec-03"><span class="toc-num">03</span><span class="toc-name">The rectified linear unit</span><span class="toc-sub">Why ReLU took over, and how its units can die.</span></a></li>
-          <li><a href="#sec-04"><span class="toc-num">04</span><span class="toc-name">Smooth gates: GELU, Swish and Mish</span><span class="toc-sub">GELU, Swish and Mish turn the activation into a soft gate.</span></a></li>
-          <li><a href="#sec-05"><span class="toc-num">05</span><span class="toc-name">Gated linear units and SwiGLU</span><span class="toc-sub">Why a gate with its own weights won in language models.</span></a></li>
-          <li><a href="#sec-06"><span class="toc-num">06</span><span class="toc-name">The return of ReLU: sparsity at inference</span><span class="toc-sub">Exact zeros as a speed-up when decoding.</span></a></li>
-          <li><a href="#sec-07"><span class="toc-num">07</span><span class="toc-name">Activations in current models</span><span class="toc-sub">Which activation each of 56 models uses.</span></a></li>
-          <li><a href="#sec-08"><span class="toc-num">08</span><span class="toc-name">Practical pitfalls</span><span class="toc-sub">Small mismatches that quietly cost accuracy.</span></a></li>
-          <li><a href="#sec-09"><span class="toc-num">09</span><span class="toc-name">A timeline of activation functions</span><span class="toc-sub">Thirty-five years of activation functions on one axis.</span></a></li>
-          <li><a href="#sec-10"><span class="toc-num">10</span><span class="toc-name">Choosing an activation</span><span class="toc-sub">What to use today, by setting.</span></a></li>
+          <li><a href="#sec-01"><span class="toc-num">01</span><span class="toc-name">The role of nonlinearity</span><span class="toc-tag">Fig 01</span></a></li>
+          <li><a href="#sec-02"><span class="toc-num">02</span><span class="toc-name">Saturating activations and vanishing gradients</span><span class="toc-tag">Fig 02</span></a></li>
+          <li><a href="#sec-03"><span class="toc-num">03</span><span class="toc-name">The rectified linear unit</span><span class="toc-tag">Fig 03</span></a></li>
+          <li><a href="#sec-04"><span class="toc-num">04</span><span class="toc-name">Smooth gates: GELU, Swish and Mish</span><span class="toc-tag">Fig 04–05</span></a></li>
+          <li><a href="#sec-05"><span class="toc-num">05</span><span class="toc-name">Gated linear units and SwiGLU</span><span class="toc-tag">Fig 06–07</span></a></li>
+          <li><a href="#sec-06"><span class="toc-num">06</span><span class="toc-name">The return of ReLU: sparsity at inference</span><span class="toc-tag">Fig 08</span></a></li>
+          <li><a href="#sec-07"><span class="toc-num">07</span><span class="toc-name">Activations in current models</span><span class="toc-tag">Model matrix</span></a></li>
+          <li><a href="#sec-08"><span class="toc-num">08</span><span class="toc-name">Practical pitfalls</span></a></li>
+          <li><a href="#sec-09"><span class="toc-num">09</span><span class="toc-name">A timeline of activation functions</span><span class="toc-tag">Fig 09</span></a></li>
+          <li><a href="#sec-10"><span class="toc-num">10</span><span class="toc-name">Choosing an activation</span></a></li>
+          <li><a href="#sec-11"><span class="toc-num">11</span><span class="toc-name">References</span><span class="toc-tag">58 papers</span></a></li>
         </ol>
       </nav>
 
