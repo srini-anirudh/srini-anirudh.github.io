@@ -258,6 +258,45 @@
       .refs .ref-who { margin-left: 0 !important; }
       details.ref-bucket > summary:hover .rb-title { color: var(--ink-soft); }
       details.ref-bucket > .refs { margin: 4px 0 16px; }
+      /* References: one paragraph in the reading path, full list in a dialog */
+      .refs-crisp { color: var(--ink); }
+      .reading-list-open { padding: 0; background: none; border: 0; color: var(--ink); font: 600 16px/1.4 var(--display); cursor: pointer; border-bottom: 1px solid currentColor; }
+      .reading-list-open:hover { opacity: .7; }
+      dialog.reading-list { width: min(760px, calc(100vw - 32px)); max-height: min(86vh, 900px); padding: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-bright); color: var(--ink); box-shadow: 0 24px 80px rgba(0,0,0,.18); }
+      dialog.reading-list::backdrop { background: rgba(10,12,14,.45); backdrop-filter: blur(2px); }
+      .rl-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 22px 26px 16px; background: var(--paper-bright); border-bottom: 1px solid var(--rule); }
+      .rl-kicker { margin: 0 0 4px !important; color: var(--muted); font: 500 13px/1.3 var(--display); }
+      .rl-title { margin: 0 !important; font: 700 24px/1.2 var(--display); }
+      .rl-sub { margin: 6px 0 0 !important; color: var(--muted); font-size: 15px; }
+      .rl-close { flex: none; width: 36px; height: 36px; border: 1px solid var(--rule); border-radius: 999px; background: none; color: var(--ink); font: 300 22px/1 var(--display); cursor: pointer; }
+      .rl-close:hover { background: var(--rule); }
+      .rl-body { padding: 8px 26px 26px; overflow-y: auto; max-height: calc(min(86vh, 900px) - 110px); }
+      .rl-group { padding: 18px 0 6px; border-bottom: 1px solid var(--rule); }
+      .rl-group .rl-topic { margin: 0 0 4px !important; font: 600 17px/1.3 var(--display) !important; }
+      .rl-group .rl-topic span { margin-left: 6px; color: var(--muted); font-weight: 400; font-size: 13.5px; }
+      .rl-blurb { margin: 0 0 12px !important; color: var(--muted); font-size: 15px; line-height: 1.45; }
+      .rl-body .refs { margin: 0 !important; padding: 0 !important; list-style: none; }
+      .rl-body .refs li { margin-bottom: 10px; padding-left: 50px; text-indent: -50px; font-size: 15px; line-height: 1.45; }
+      .rl-body .refs .ref-who { margin-left: 0 !important; }
+      .rl-note { margin: 16px 0 0 !important; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+      /* Citation: quiet, no box */
+      .article-citation.cite-quiet { width: min(720px, calc(100% - 40px)); margin: 0 auto 72px; padding: 28px 0 0; background: none; border: 0; border-top: 1px solid var(--rule); box-shadow: none; }
+      .cite-quiet h2 { margin: 0 0 10px !important; font: 600 17px/1.3 var(--display) !important; letter-spacing: 0 !important; }
+      .cite-quiet .article-citation-reference { margin: 0 0 12px !important; color: var(--ink-soft); font-size: 15.5px; line-height: 1.55; }
+      .cite-actions { display: flex; align-items: center; gap: 12px; }
+      .cite-quiet .citation-copy { padding: 7px 14px; border: 1px solid var(--rule); border-radius: 999px; background: none; color: var(--ink); font: 500 13.5px/1 var(--display); cursor: pointer; }
+      .cite-quiet .citation-copy:hover { background: var(--rule); }
+      .cite-quiet .citation-status { color: var(--muted); font: 400 13px/1 var(--display); }
+      .cite-bibtex { margin-top: 10px; }
+      .cite-bibtex summary { display: inline-block; color: var(--muted); font: 500 13.5px/1.4 var(--display); cursor: pointer; border-bottom: 1px solid var(--rule); list-style: none; }
+      .cite-bibtex summary::-webkit-details-marker { display: none; }
+      .cite-bibtex pre { margin: 12px 0 0; padding: 14px 16px; overflow-x: auto; background: none; border: 1px solid var(--rule); border-radius: 10px; font: 13px/1.6 var(--mono); color: var(--ink-soft); }
+      .refs-crisp a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+      .refs-crisp a:hover { text-decoration-color: var(--ink); }
+      .cite-quiet .citation-copy { text-transform: none !important; letter-spacing: 0 !important; }
+      .cite-quiet .article-citation-reference a { color: var(--ink-soft); font-weight: 400; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; word-break: break-all; }
+      html.dark-mode body .refs-crisp a, html.dark-mode body .rl-body .refs a, html.dark-mode body .rl-body .refs a:hover { color: var(--ink); text-decoration-color: var(--muted); }
+      body .rl-body .refs a:hover { color: var(--ink); text-decoration-color: var(--ink); }
     </style>
     <link rel="stylesheet" href="../../assets/css/blog-premium.css?v=1" />
     <script>if (localStorage.getItem("darkMode") === "enabled") document.documentElement.classList.add("dark-mode");</script>
@@ -875,23 +914,19 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
       <nav class="related-articles" aria-labelledby="related-articles-title"><h2 id="related-articles-title">Continue reading</h2><ul><li><a href="../the-geometry-of-normalization/">The Geometry of Normalization</a></li><li><a href="../what-an-optimizer-actually-does/">What an Optimizer Actually Does</a></li><li><a href="../one-transformer-two-modalities/">One Transformer, Two Modalities</a></li></ul></nav>
       <h2 id="sec-11"><span class="section-index">11</span><br />References</h2>
 
-      <p class="refs-intro">58 papers, grouped by topic. Start with these five; open a topic for the rest.</p>
+      <p class="refs-crisp">This post draws on 58 papers across ten topics. If you read only five, start with <a href="https://proceedings.mlr.press/v9/glorot10a.html" target="_blank" rel="noopener">Glorot &amp; Bengio (2010)</a> on why deep sigmoid networks stall, <a href="https://www.cs.toronto.edu/~hinton/absps/reluICML.pdf" target="_blank" rel="noopener">Nair &amp; Hinton (2010)</a> on ReLU, <a href="https://arxiv.org/abs/1606.08415" target="_blank" rel="noopener">Hendrycks &amp; Gimpel (2016)</a> on GELU, <a href="https://arxiv.org/abs/2002.05202" target="_blank" rel="noopener">Shazeer (2020)</a> on SwiGLU, and <a href="https://arxiv.org/abs/2310.04564" target="_blank" rel="noopener">Mirzadeh et al. (2023)</a> on the return of ReLU.</p>
+      <p><button type="button" class="reading-list-open" data-open-reading-list>Browse the full reading list <span aria-hidden="true">&rarr;</span></button></p>
 
-      <div class="ref-start">
-        <p class="ref-start-label">Start here</p>
-        <ul class="refs">
-          <li><span class="yr">2010</span><a href="https://proceedings.mlr.press/v9/glorot10a.html" target="_blank" rel="noopener">Understanding the difficulty of training deep feedforward neural networks</a> <span class="ref-who"><span class="ref-why">why deep sigmoid networks stall</span> · Glorot &amp; Bengio · AISTATS</span><span class="ref-act">Xavier init</span></li>
-          <li><span class="yr">2010</span><a href="https://www.cs.toronto.edu/~hinton/absps/reluICML.pdf" target="_blank" rel="noopener">Rectified linear units improve restricted Boltzmann machines</a> <span class="ref-who"><span class="ref-why">the ReLU paper</span> · Nair &amp; Hinton · ICML</span><span class="ref-act">ReLU</span></li>
-          <li><span class="yr">2016</span><a href="https://arxiv.org/abs/1606.08415" target="_blank" rel="noopener">Gaussian error linear units (GELUs)</a> <span class="ref-who"><span class="ref-why">GELU as the mean of a random gate</span> · Hendrycks &amp; Gimpel</span><span class="ref-act">GELU</span></li>
-          <li><span class="yr">2020</span><a href="https://arxiv.org/abs/2002.05202" target="_blank" rel="noopener">GLU variants improve transformer</a> <span class="ref-who"><span class="ref-why">why SwiGLU became the default</span> · Shazeer</span><span class="ref-act">GEGLU, SwiGLU</span></li>
-          <li><span class="yr">2023</span><a href="https://arxiv.org/abs/2310.04564" target="_blank" rel="noopener">ReLU strikes back: exploiting activation sparsity in large language models</a> <span class="ref-who"><span class="ref-why">sparsity and the return of ReLU</span> · Mirzadeh et al. · Apple</span><span class="ref-act">ReLU</span></li>
-        </ul>
-      </div>
-
-      <div class="ref-buckets">
-        <details class="ref-bucket"><summary><span class="rb-title">Foundations and theory</span><span class="rb-count">8 papers</span></summary>
-          <p class="rb-blurb">Why a nonlinearity is needed at all, and why that argument says nothing about which one to pick.</p>
-          <ul class="refs">
+      <dialog class="reading-list" aria-labelledby="reading-list-title">
+        <div class="rl-head">
+          <div><p class="rl-kicker">References</p><p class="rl-title" id="reading-list-title">The full reading list</p><p class="rl-sub">58 papers, grouped by topic. Every title links to the primary source.</p></div>
+          <button type="button" class="rl-close" data-close-reading-list aria-label="Close the reading list">&times;</button>
+        </div>
+        <div class="rl-body">
+          <section class="rl-group">
+            <p class="rl-topic">Foundations and theory <span>8 papers</span></p>
+            <p class="rl-blurb">Why a nonlinearity is needed at all, and why that argument says nothing about which one to pick.</p>
+            <ul class="refs">
           <li><span class="yr">1980</span><a href="https://doi.org/10.1007/BF00344251" target="_blank" rel="noopener">Neocognitron: a self-organizing neural network model for a mechanism of pattern recognition unaffected by shift in position</a> <span class="ref-who">Fukushima · Biological Cybernetics</span><span class="ref-act">rectifier, avant la lettre</span></li>
           <li><span class="yr">1986</span><a href="https://www.nature.com/articles/323533a0" target="_blank" rel="noopener">Learning representations by back-propagating errors</a> <span class="ref-who">Rumelhart, Hinton &amp; Williams · Nature</span><span class="ref-act">sigmoid</span></li>
           <li><span class="yr">1989</span><a href="https://link.springer.com/article/10.1007/BF02551274" target="_blank" rel="noopener">Approximation by superpositions of a sigmoidal function</a> <span class="ref-who">Cybenko · Mathematics of Control, Signals and Systems</span><span class="ref-act">universal approximation</span></li>
@@ -900,20 +935,22 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           <li><span class="yr">1993</span><a href="https://doi.org/10.1016/S0893-6080(05)80131-5" target="_blank" rel="noopener">Multilayer feedforward networks with a non-polynomial activation function can approximate any function</a> <span class="ref-who">Leshno, Lin, Pinkus &amp; Schocken · Neural Networks</span><span class="ref-act">non-polynomial suffices</span></li>
           <li><span class="yr">1994</span><a href="https://doi.org/10.1109/72.279181" target="_blank" rel="noopener">Learning long-term dependencies with gradient descent is difficult</a> <span class="ref-who">Bengio, Simard &amp; Frasconi · IEEE Trans. Neural Networks</span><span class="ref-act">gradient decay</span></li>
           <li><span class="yr">1998</span><a href="http://yann.lecun.com/exdb/publis/pdf/lecun-98b.pdf" target="_blank" rel="noopener">Efficient BackProp</a> <span class="ref-who">LeCun, Bottou, Orr &amp; Müller · Neural Networks: Tricks of the Trade</span><span class="ref-act">tanh over sigmoid</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">The saturating era and the other fixes</span><span class="rb-count">4 papers</span></summary>
-          <p class="rb-blurb">Initialisation, normalisation and residuals attacked the same problem from different directions: which is why the activation stopped being the binding constraint.</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">The saturating era and the other fixes <span>4 papers</span></p>
+            <p class="rl-blurb">Initialisation, normalisation and residuals attacked the same problem from different directions: which is why the activation stopped being the binding constraint.</p>
+            <ul class="refs">
           <li><span class="yr">2010</span><a href="https://proceedings.mlr.press/v9/glorot10a.html" target="_blank" rel="noopener">Understanding the difficulty of training deep feedforward neural networks</a> <span class="ref-who">Glorot &amp; Bengio · AISTATS</span><span class="ref-act">Xavier init</span></li>
           <li><span class="yr">2015</span><a href="https://arxiv.org/abs/1502.03167" target="_blank" rel="noopener">Batch normalization: accelerating deep network training by reducing internal covariate shift</a> <span class="ref-who">Ioffe &amp; Szegedy · ICML</span><span class="ref-act">context</span></li>
           <li><span class="yr">2015</span><a href="https://arxiv.org/abs/1512.03385" target="_blank" rel="noopener">Deep residual learning for image recognition</a> <span class="ref-who">He, Zhang, Ren &amp; Sun · CVPR</span><span class="ref-act">context</span></li>
           <li><span class="yr">2016</span><a href="https://arxiv.org/abs/1607.06450" target="_blank" rel="noopener">Layer normalization</a> <span class="ref-who">Ba, Kiros &amp; Hinton</span><span class="ref-act">context</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">The rectifier family</span><span class="rb-count">8 papers</span></summary>
-          <p class="rb-blurb">Hard gates: the positive half-line identity, and thirty years of arguing about the negative half.</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">The rectifier family <span>8 papers</span></p>
+            <p class="rl-blurb">Hard gates: the positive half-line identity, and thirty years of arguing about the negative half.</p>
+            <ul class="refs">
           <li><span class="yr">2010</span><a href="https://www.cs.toronto.edu/~hinton/absps/reluICML.pdf" target="_blank" rel="noopener">Rectified linear units improve restricted Boltzmann machines</a> <span class="ref-who">Nair &amp; Hinton · ICML</span><span class="ref-act">ReLU</span></li>
           <li><span class="yr">2011</span><a href="https://proceedings.mlr.press/v15/glorot11a.html" target="_blank" rel="noopener">Deep sparse rectifier neural networks</a> <span class="ref-who">Glorot, Bordes &amp; Bengio · AISTATS</span><span class="ref-act">ReLU</span></li>
           <li><span class="yr">2012</span><a href="https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html" target="_blank" rel="noopener">ImageNet classification with deep convolutional neural networks</a> <span class="ref-who">Krizhevsky, Sutskever &amp; Hinton · NeurIPS</span><span class="ref-act">ReLU, 6× speedup</span></li>
@@ -922,38 +959,42 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           <li><span class="yr">2015</span><a href="https://arxiv.org/abs/1511.07289" target="_blank" rel="noopener">Fast and accurate deep network learning by exponential linear units (ELUs)</a> <span class="ref-who">Clevert, Unterthiner &amp; Hochreiter · ICLR</span><span class="ref-act">ELU</span></li>
           <li><span class="yr">2015</span><a href="https://arxiv.org/abs/1505.00853" target="_blank" rel="noopener">Empirical evaluation of rectified activations in convolutional network</a> <span class="ref-who">Xu, Wang, Chen &amp; Li</span><span class="ref-act">RReLU</span></li>
           <li><span class="yr">2017</span><a href="https://arxiv.org/abs/1706.02515" target="_blank" rel="noopener">Self-normalizing neural networks</a> <span class="ref-who">Klambauer, Unterthiner, Mayr &amp; Hochreiter · NeurIPS</span><span class="ref-act">SELU</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">Smooth self-gating</span><span class="rb-count">6 papers</span></summary>
-          <p class="rb-blurb">Replace the hard indicator with a soft, input-dependent multiplier in [0, 1].</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">Smooth self-gating <span>6 papers</span></p>
+            <p class="rl-blurb">Replace the hard indicator with a soft, input-dependent multiplier in [0, 1].</p>
+            <ul class="refs">
           <li><span class="yr">2001</span><a href="https://papers.nips.cc/paper_files/paper/2000/hash/44968aece94f667e4095002d140b5896-Abstract.html" target="_blank" rel="noopener">Incorporating second-order functional knowledge for better option pricing</a> <span class="ref-who">Dugas, Bengio, Bélisle, Nadeau &amp; Garcia · NeurIPS</span><span class="ref-act">softplus</span></li>
           <li><span class="yr">2016</span><a href="https://arxiv.org/abs/1606.08415" target="_blank" rel="noopener">Gaussian error linear units (GELUs)</a> <span class="ref-who">Hendrycks &amp; Gimpel</span><span class="ref-act">GELU</span></li>
           <li><span class="yr">2017</span><a href="https://arxiv.org/abs/1702.03118" target="_blank" rel="noopener">Sigmoid-weighted linear units for neural network function approximation in reinforcement learning</a> <span class="ref-who">Elfwing, Uchibe &amp; Doya</span><span class="ref-act">SiLU</span></li>
           <li><span class="yr">2017</span><a href="https://arxiv.org/abs/1710.05941" target="_blank" rel="noopener">Searching for activation functions</a> <span class="ref-who">Ramachandran, Zoph &amp; Le</span><span class="ref-act">Swish</span></li>
           <li><span class="yr">2019</span><a href="https://arxiv.org/abs/1908.08681" target="_blank" rel="noopener">Mish: a self regularized non-monotonic activation function</a> <span class="ref-who">Misra · BMVC</span><span class="ref-act">Mish</span></li>
           <li><span class="yr">2019</span><a href="https://arxiv.org/abs/1905.02244" target="_blank" rel="noopener">Searching for MobileNetV3</a> <span class="ref-who">Howard et al. · ICCV</span><span class="ref-act">hard-swish</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">Gated linear units</span><span class="rb-count">3 papers</span></summary>
-          <p class="rb-blurb">Two projections, one multiplied into the other. The current frontier default, still without a satisfying theory.</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">Gated linear units <span>3 papers</span></p>
+            <p class="rl-blurb">Two projections, one multiplied into the other. The current frontier default, still without a satisfying theory.</p>
+            <ul class="refs">
           <li><span class="yr">2016</span><a href="https://arxiv.org/abs/1612.08083" target="_blank" rel="noopener">Language modeling with gated convolutional networks</a> <span class="ref-who">Dauphin, Fan, Auli &amp; Grangier · ICML</span><span class="ref-act">GLU</span></li>
           <li><span class="yr">2019</span><a href="https://arxiv.org/abs/1910.10683" target="_blank" rel="noopener">Exploring the limits of transfer learning with a unified text-to-text transformer</a> <span class="ref-who">Raffel et al. · JMLR (T5; v1.1 switched to GEGLU)</span><span class="ref-act">ReLU → GEGLU</span></li>
           <li><span class="yr">2020</span><a href="https://arxiv.org/abs/2002.05202" target="_blank" rel="noopener">GLU variants improve transformer</a> <span class="ref-who">Shazeer</span><span class="ref-act">GEGLU, SwiGLU</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">Sparsity and the squared rectifier</span><span class="rb-count">3 papers</span></summary>
-          <p class="rb-blurb">The counter-move: give up smoothness, get exact zeros a kernel can skip.</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">Sparsity and the squared rectifier <span>3 papers</span></p>
+            <p class="rl-blurb">The counter-move: give up smoothness, get exact zeros a kernel can skip.</p>
+            <ul class="refs">
           <li><span class="yr">2021</span><a href="https://arxiv.org/abs/2109.08668" target="_blank" rel="noopener">Primer: searching for efficient transformers for language modeling</a> <span class="ref-who">So, Mańke, Liu, Dai, Shazeer &amp; Le</span><span class="ref-act">squared ReLU</span></li>
           <li><span class="yr">2023</span><a href="https://arxiv.org/abs/2310.04564" target="_blank" rel="noopener">ReLU strikes back: exploiting activation sparsity in large language models</a> <span class="ref-who">Mirzadeh et al. · Apple</span><span class="ref-act">ReLU</span></li>
           <li><span class="yr">2024</span><a href="https://arxiv.org/abs/2402.13516" target="_blank" rel="noopener">ProSparse: introducing and enhancing intrinsic activation sparsity within large language models</a> <span class="ref-who">Song et al.</span><span class="ref-act">ReLU</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">What ships: language models</span><span class="rb-count">12 papers</span></summary>
-          <p class="rb-blurb">Papers whose configs pin down a choice. These are the primary sources behind the adoption matrix above.</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">What ships: language models <span>12 papers</span></p>
+            <p class="rl-blurb">Papers whose configs pin down a choice. These are the primary sources behind the adoption matrix above.</p>
+            <ul class="refs">
           <li><span class="yr">2018</span><a href="https://arxiv.org/abs/1810.04805" target="_blank" rel="noopener">BERT: pre-training of deep bidirectional transformers for language understanding</a> <span class="ref-who">Devlin, Chang, Lee &amp; Toutanova · NAACL</span><span class="ref-act">GELU</span></li>
           <li><span class="yr">2020</span><a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">Language models are few-shot learners</a> <span class="ref-who">Brown et al. · NeurIPS (GPT-3)</span><span class="ref-act">GELU</span></li>
           <li><span class="yr">2022</span><a href="https://arxiv.org/abs/2205.01068" target="_blank" rel="noopener">OPT: open pre-trained transformer language models</a> <span class="ref-who">Zhang et al. · Meta</span><span class="ref-act">ReLU</span></li>
@@ -966,11 +1007,12 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           <li><span class="yr">2024</span><a href="https://arxiv.org/abs/2406.11704" target="_blank" rel="noopener">Nemotron-4 340B</a> <span class="ref-who">NVIDIA</span><span class="ref-act">squared ReLU</span></li>
           <li><span class="yr">2024</span><a href="https://arxiv.org/abs/2412.19437" target="_blank" rel="noopener">DeepSeek-V3 technical report</a> <span class="ref-who">DeepSeek-AI</span><span class="ref-act">SwiGLU</span></li>
           <li><span class="yr">2025</span><a href="https://arxiv.org/abs/2501.00656" target="_blank" rel="noopener">2 OLMo 2 Furious</a> <span class="ref-who">OLMo Team · Ai2</span><span class="ref-act">SwiGLU</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">What ships: vision and vision-language</span><span class="rb-count">9 papers</span></summary>
-          <p class="rb-blurb">Where the mismatches hide. If you are debugging a VLM tower, start here.</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">What ships: vision and vision-language <span>9 papers</span></p>
+            <p class="rl-blurb">Where the mismatches hide. If you are debugging a VLM tower, start here.</p>
+            <ul class="refs">
           <li><span class="yr">2020</span><a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noopener">An image is worth 16×16 words: transformers for image recognition at scale</a> <span class="ref-who">Dosovitskiy et al. · ICLR (ViT)</span><span class="ref-act">GELU</span></li>
           <li><span class="yr">2021</span><a href="https://arxiv.org/abs/2103.00020" target="_blank" rel="noopener">Learning transferable visual models from natural language supervision</a> <span class="ref-who">Radford et al. · ICML (CLIP)</span><span class="ref-act">QuickGELU</span></li>
           <li><span class="yr">—</span><a href="https://github.com/mlfoundations/open_clip" target="_blank" rel="noopener">open_clip — reference implementation and the -quickgelu model suffix</a> <span class="ref-who">Ilharco et al. · GitHub</span><span class="ref-act">the footgun, in code</span></li>
@@ -980,33 +1022,39 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
           <li><span class="yr">2024</span><a href="https://arxiv.org/abs/2409.17146" target="_blank" rel="noopener">Molmo and PixMo: open weights and open data for state-of-the-art vision-language models</a> <span class="ref-who">Deitke et al. · Ai2</span><span class="ref-act">QuickGELU + SwiGLU</span></li>
           <li><span class="yr">2025</span><a href="https://arxiv.org/abs/2502.13923" target="_blank" rel="noopener">Qwen2.5-VL technical report</a> <span class="ref-who">Qwen Team · Alibaba</span><span class="ref-act">SwiGLU in the ViT too</span></li>
           <li><span class="yr">2025</span><a href="https://arxiv.org/abs/2502.14786" target="_blank" rel="noopener">SigLIP 2: multilingual vision-language encoders with improved semantic understanding, localization, and dense features</a> <span class="ref-who">Tschannen et al. · Google DeepMind</span><span class="ref-act">GELU (tanh)</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">Learned and searched activations</span><span class="rb-count">2 papers</span></summary>
-          <p class="rb-blurb">Let the network pick the shape. Helps small models; mostly washes out at scale.</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">Learned and searched activations <span>2 papers</span></p>
+            <p class="rl-blurb">Let the network pick the shape. Helps small models; mostly washes out at scale.</p>
+            <ul class="refs">
           <li><span class="yr">2014</span><a href="https://arxiv.org/abs/1412.6830" target="_blank" rel="noopener">Learning activation functions to improve deep neural networks</a> <span class="ref-who">Agostinelli, Hoffman, Sadowski &amp; Baldi (APL)</span><span class="ref-act">piecewise-linear, learned</span></li>
           <li><span class="yr">2024</span><a href="https://arxiv.org/abs/2404.19756" target="_blank" rel="noopener">KAN: Kolmogorov–Arnold networks</a> <span class="ref-who">Liu et al.</span><span class="ref-act">learned splines on edges</span></li>
-          </ul>
-        </details>
-        <details class="ref-bucket"><summary><span class="rb-title">Systems consequences</span><span class="rb-count">3 papers</span></summary>
-          <p class="rb-blurb">Why the gated product's fat tail is an inference problem, not just a curiosity.</p>
-          <ul class="refs">
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">Systems consequences <span>3 papers</span></p>
+            <p class="rl-blurb">Why the gated product's fat tail is an inference problem, not just a curiosity.</p>
+            <ul class="refs">
           <li><span class="yr">2022</span><a href="https://arxiv.org/abs/2208.07339" target="_blank" rel="noopener">LLM.int8(): 8-bit matrix multiplication for transformers at scale</a> <span class="ref-who">Dettmers, Lewis, Belkada &amp; Zettlemoyer · NeurIPS</span><span class="ref-act">activation outliers</span></li>
           <li><span class="yr">2022</span><a href="https://arxiv.org/abs/2211.10438" target="_blank" rel="noopener">SmoothQuant: accurate and efficient post-training quantization for large language models</a> <span class="ref-who">Xiao, Lin, Seznec, Wu, Demouth &amp; Han · ICML</span><span class="ref-act">FFN down-proj inputs</span></li>
           <li><span class="yr">2024</span><a href="https://arxiv.org/abs/2402.17762" target="_blank" rel="noopener">Massive activations in large language models</a> <span class="ref-who">Sun, Chen, Kolter &amp; Liu</span><span class="ref-act">where the outliers live</span></li>
-          </ul>
-        </details>
-      </div>
+            </ul>
+          </section>
+          <p class="rl-note">Model-to-activation mappings above were read from public configuration files and reference implementations where available. Closed models are marked undisclosed rather than guessed.</p>
+        </div>
+      </dialog>
 
-      <p class="fig-note" style="color: var(--muted);">Model-to-activation mappings above were read from public configuration files and reference implementations where available. Closed models are marked undisclosed rather than guessed.</p>
     </main>
 
-    <aside class="article-citation" aria-labelledby="cite-this-article">
-      <p class="article-citation-kicker">Use and attribution</p>
+    <aside class="article-citation cite-quiet" aria-labelledby="cite-this-article">
       <h2 id="cite-this-article">Cite this article</h2>
       <p class="article-citation-reference">Srinivasan, A. (2024, June 16). <cite>Why Neural Networks Need Nonlinearity</cite> [Blog post]. <a href="https://srini-anirudh.github.io/blogs/why-neural-networks-need-nonlinearity/">https://srini-anirudh.github.io/blogs/why-neural-networks-need-nonlinearity/</a></p>
-      <div class="article-citation-code">
+      <div class="cite-actions">
+        <button class="citation-copy" type="button" data-copy-citation>Copy BibTeX</button>
+        <span class="citation-status" aria-live="polite"></span>
+      </div>
+      <details class="cite-bibtex"><summary>Show BibTeX</summary>
         <pre><code>@misc{srinivasan2024activationatlas,
   author       = {Srinivasan, Anirudh},
   title        = {Why Neural Networks Need Nonlinearity},
@@ -1014,18 +1062,11 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
   month        = {Jun},
   howpublished = {Blog post},
   url          = {https://srini-anirudh.github.io/blogs/why-neural-networks-need-nonlinearity/},
-  note         = {Published June 16, 2024; updated November 7, 2026}
+  note         = {Published June 16, 2024; updated December 10, 2026}
 }</code></pre>
-        <button class="citation-copy" type="button" data-copy-citation><i class="fas fa-copy" aria-hidden="true"></i>Copy BibTeX</button>
-        <span class="citation-status" aria-live="polite"></span>
-      </div>
+      </details>
     </aside>
 
-    <footer class="article-footer">
-      <div class="article-wrap">
-        <p>Anirudh Srinivasan &middot; Why Neural Networks Need Nonlinearity</p>
-      </div>
-    </footer>
     <footer class="site-footer" aria-label="Contact links">
       <span>Anirudh Srinivasan</span>
       <a href="mailto:anirudhsrinivasan.tms@gmail.com" title="Email"><i class="fas fa-envelope"></i>Email</a>
@@ -2082,6 +2123,15 @@ GELU / SiLU     →  He is close enough           effective gain ≈ 1.4–1.9, 
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
       mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
+    })();
+    </script>
+    <script>
+    (() => {
+      const dlg = document.querySelector("dialog.reading-list");
+      if (!dlg) return;
+      document.querySelectorAll("[data-open-reading-list]").forEach((b) => b.addEventListener("click", () => dlg.showModal()));
+      dlg.querySelector("[data-close-reading-list]").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     })();
     </script>
   </body>
