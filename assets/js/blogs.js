@@ -28,6 +28,7 @@ function syncBlogTheme(enabled) {
   document.body.classList.toggle("dark-mode", enabled);
   blogSun?.classList.toggle("visible", !enabled);
   blogMoon?.classList.toggle("visible", enabled);
+  if (typeof refreshThemedPreviews === "function") refreshThemedPreviews();
 }
 
 syncBlogTheme(localStorage.getItem("darkMode") === "enabled");
@@ -323,12 +324,29 @@ const animatedPreviewCards = [...document.querySelectorAll(".blog-card")]
 const previewMotionAllowed = window.matchMedia("(prefers-reduced-motion: no-preference)");
 const hoverPreviewAvailable = window.matchMedia("(hover: hover) and (pointer: fine)");
 
+/* Previews marked data-theme-previews have a dark pair next to them
+   (preview-dark.png / preview-dark.gif) and follow the site theme. */
+function themedPreviewSource(preview, source) {
+  if (!source || !("themePreviews" in preview.dataset)) return source;
+  const dark = document.documentElement.classList.contains("dark-mode");
+  return dark ? source.replace(/preview\.(png|gif)(\?.*)?$/, "preview-dark.$1$2") : source;
+}
+
+function refreshThemedPreviews() {
+  document.querySelectorAll("img[data-theme-previews]").forEach((preview) => {
+    const card = preview.closest(".blog-card");
+    const animating = card?.classList.contains("is-animating-preview");
+    const next = themedPreviewSource(preview, animating ? preview.dataset.animatedSrc : preview.dataset.stillSrc);
+    if (next && preview.getAttribute("src") !== next) preview.setAttribute("src", next);
+  });
+}
+
 function setPreviewMotion(card, animate) {
   const preview = card.querySelector("[data-animated-src]");
   if (!preview) return;
-  const nextSource = animate && previewMotionAllowed.matches
+  const nextSource = themedPreviewSource(preview, animate && previewMotionAllowed.matches
     ? preview.dataset.animatedSrc
-    : preview.dataset.stillSrc;
+    : preview.dataset.stillSrc);
   card.classList.toggle("is-animating-preview", Boolean(animate && previewMotionAllowed.matches));
   if (nextSource && preview.getAttribute("src") !== nextSource) preview.setAttribute("src", nextSource);
 }
@@ -1785,3 +1803,5 @@ function initializeDistillSideToc() {
 }
 
 initializeDistillSideToc();
+
+refreshThemedPreviews();
