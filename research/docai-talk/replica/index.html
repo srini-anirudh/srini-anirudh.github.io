@@ -22,6 +22,8 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
+  <script src="../theme-sync.js"></script>
+  <script>try { if (DocaiTheme.dark) document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}</script>
   <style>
     /* ============================================================
        THEME TOKENS  —  edit --accent to recolor the whole site
@@ -51,16 +53,17 @@
       --radius-sm: 10px;
       --maxw: 1120px;
     }
+    /* dark tokens match the main site's dark palette (assets/css/stylesheet.css) */
     :root[data-theme="dark"] {
-      --bg: #0c0d10;
-      --bg-alt: #111318;
-      --bg-elev: #16181e;
-      --card: #16181e;
-      --border: #24272f;
-      --border-strong: #333844;
-      --text: #f0f2f5;
-      --text-2: #b3b9c6;
-      --text-3: #7b8291;
+      --bg: #0e1014;
+      --bg-alt: #15181d;
+      --bg-elev: #15181d;
+      --card: #15181d;
+      --border: #2a2f37;
+      --border-strong: #3d434d;
+      --text: #eef0f4;
+      --text-2: #c2c7cf;
+      --text-3: #969ca6;
       --accent-soft: rgba(99, 102, 241, 0.16);
       --accent-soft-2: rgba(99, 102, 241, 0.26);
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -4894,10 +4897,13 @@
     swapThemedImages();
   }
   function initTheme() {
-    // Default to light mode regardless of OS preference; the toggle still switches to dark.
-    const initial = "light";
+    // Follow the site theme (the embedding page, ?theme=, or the site's saved
+    // choice; see ../theme-sync.js), default light; the toggle still switches.
+    const sync = window.DocaiTheme;
+    const initial = sync && sync.dark ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", initial);
     applyThemeIcon();
+    if (sync) sync.on(d => { if (currentTheme() !== (d ? "dark" : "light")) setTheme(d ? "dark" : "light"); });
     $("#themeToggle").addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark"));
   }
 

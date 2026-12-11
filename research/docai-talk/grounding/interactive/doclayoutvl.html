@@ -136,6 +136,16 @@
     .module,.wire,.arrowhead,.tok,.acell,.maskblob,.tline,.tnode,.tedge,#caption{transition:none !important; animation:none !important;}
   }
 </style>
+<!-- dark theme: follows the embedding page (see ../../theme-sync.js). Light is untouched. -->
+<style data-theme-skip>
+  html.theme-dark{--paper:#0e1014; --ink:#eef0f4; --muted:#969ca6;}
+  html.theme-dark #topbar{background:rgba(14,16,20,.94); border-bottom-color:#2a2f37;}
+  html.theme-dark #legend{background:rgba(21,24,29,.94); border-color:#2a2f37;}
+  html.theme-dark .btn{background:#15181d; border-color:#3d434d;}
+  html.theme-dark .btn:hover{background:#1c2026;}
+  html.theme-dark .stage-chip{background:#15181d; border-color:#2a2f37;}
+</style>
+<script src="../../theme-sync.js"></script>
 </head>
 <body class="nocap">
 
@@ -279,14 +289,15 @@ function moduleGroup(id,hot){const g=svgEl('g',{id:'m_'+id,class:'module'},gMods
   const g=moduleGroup('inputs',C.outDeep);
   /* d : stylized factsheet thumbnail */
   const d=R.dCard;
-  roundRect(g,d,{class:'mod-box',fill:'#fff',stroke:'#b8c0c8','stroke-width':1.6});
-  svgEl('rect',{x:rx(d)+8,y:ry(d)+8,width:rw(d)-16,height:26,rx:4,fill:C.gLite,stroke:C.grn,'stroke-width':.8},g);
-  label(g,rx(d)+rw(d)/2,ry(d)+25,'FACTSHEET',{'font-size':9.5,'text-anchor':'middle',fill:C.gDeep,'font-weight':800});
-  for(let i=0;i<6;i++)svgEl('rect',{x:rx(d)+8,y:ry(d)+44+i*13,width:52,height:5,rx:2.5,fill:'#d5d9de'},g);
-  svgEl('path',{d:`M${rx(d)+70} ${ry(d)+68} l10,-9 l8,5 l12,-12 l14,7`,stroke:C.rDark,'stroke-width':2,fill:'none'},g);
-  svgEl('path',{d:`M${rx(d)+70} ${ry(d)+92} l9,-5 l9,2 l12,-10 l14,4`,stroke:C.red,'stroke-width':2,fill:'none'},g);
-  svgEl('circle',{cx:rx(d)+96,cy:ry(d)+124,r:13,fill:'none',stroke:C.red,'stroke-width':6,'stroke-dasharray':'14 7'},g);
-  svgEl('rect',{x:rx(d)+8,y:ry(d)+rh(d)-16,width:rw(d)-16,height:8,rx:3,fill:C.pLite},g);
+  const dp=svgEl('g',{'data-paper':''},g); /* the drawn page: never re-themed */
+  roundRect(dp,d,{class:'mod-box',fill:'#fff',stroke:'#b8c0c8','stroke-width':1.6});
+  svgEl('rect',{x:rx(d)+8,y:ry(d)+8,width:rw(d)-16,height:26,rx:4,fill:C.gLite,stroke:C.grn,'stroke-width':.8},dp);
+  label(dp,rx(d)+rw(d)/2,ry(d)+25,'FACTSHEET',{'font-size':9.5,'text-anchor':'middle',fill:C.gDeep,'font-weight':800});
+  for(let i=0;i<6;i++)svgEl('rect',{x:rx(d)+8,y:ry(d)+44+i*13,width:52,height:5,rx:2.5,fill:'#d5d9de'},dp);
+  svgEl('path',{d:`M${rx(d)+70} ${ry(d)+68} l10,-9 l8,5 l12,-12 l14,7`,stroke:C.rDark,'stroke-width':2,fill:'none'},dp);
+  svgEl('path',{d:`M${rx(d)+70} ${ry(d)+92} l9,-5 l9,2 l12,-10 l14,4`,stroke:C.red,'stroke-width':2,fill:'none'},dp);
+  svgEl('circle',{cx:rx(d)+96,cy:ry(d)+124,r:13,fill:'none',stroke:C.red,'stroke-width':6,'stroke-dasharray':'14 7'},dp);
+  svgEl('rect',{x:rx(d)+8,y:ry(d)+rh(d)-16,width:rw(d)-16,height:8,rx:3,fill:C.pLite},dp);
   label(g,rx(d)-6,ry(d)+18,'𝒅 :',{'font-size':19,'text-anchor':'end','font-style':'italic'});
   /* P : prompt card */
   const p=R.pCard;
@@ -462,21 +473,22 @@ const attCellsMeta=[]; /* {r,c,color,group} for audit + timeline */
   const D=R.doc4c;
   badge(g,rx(D)+2,ry(D)+2,'4c');
   label(g,rx(D)-6,ry(D)+22,'𝓜̂ :',{'font-size':20,'text-anchor':'end','font-style':'italic','font-weight':800});
-  roundRect(g,D,{class:'mod-box',fill:'#fff',stroke:'#8a939d','stroke-width':1.6,rx:6});
+  const dp=svgEl('g',{'data-paper':''},g); /* the drawn page and its masks: never re-themed */
+  roundRect(dp,D,{class:'mod-box',fill:'#fff',stroke:'#8a939d','stroke-width':1.6,rx:6});
   /* faint page content */
   const px=rx(D)+16, pw=rw(D)-32;
   for(let i=0;i<11;i++){
-    svgEl('rect',{x:px,y:ry(D)+96+i*20,width:120,height:6,rx:3,fill:'#e2e6ea'},g);
-    svgEl('rect',{x:px+132,y:ry(D)+96+i*20,width:96,height:6,rx:3,fill:'#eceff2'},g);
+    svgEl('rect',{x:px,y:ry(D)+96+i*20,width:120,height:6,rx:3,fill:'#e2e6ea'},dp);
+    svgEl('rect',{x:px+132,y:ry(D)+96+i*20,width:96,height:6,rx:3,fill:'#eceff2'},dp);
   }
-  svgEl('path',{d:`M${px+244} ${ry(D)+150} l14,-13 l12,6 l16,-16 l20,10 l14,-8`,stroke:C.rDark,'stroke-width':2.4,fill:'none'},g);
-  svgEl('path',{d:`M${px+244} ${ry(D)+215} l13,-7 l13,3 l15,-13 l19,6 l16,-10`,stroke:C.red,'stroke-width':2.4,fill:'none'},g);
-  svgEl('circle',{cx:px+290,cy:ry(D)+330,r:26,fill:'none',stroke:C.red,'stroke-width':13,'stroke-dasharray':'26 12 40 10'},g);
-  for(let i=0;i<4;i++)svgEl('rect',{x:px,y:ry(D)+320+i*18,width:96,height:6,rx:3,fill:'#e6e9ec'},g);
-  label(g,rx(D)+22,ry(D)+42,'Parag Parikh Dynamic',{'font-size':15,'font-weight':800,fill:C.gDeep});
-  label(g,rx(D)+22,ry(D)+62,'Asset Allocation Fund',{'font-size':15,'font-weight':800,fill:C.gDeep});
+  svgEl('path',{d:`M${px+244} ${ry(D)+150} l14,-13 l12,6 l16,-16 l20,10 l14,-8`,stroke:C.rDark,'stroke-width':2.4,fill:'none'},dp);
+  svgEl('path',{d:`M${px+244} ${ry(D)+215} l13,-7 l13,3 l15,-13 l19,6 l16,-10`,stroke:C.red,'stroke-width':2.4,fill:'none'},dp);
+  svgEl('circle',{cx:px+290,cy:ry(D)+330,r:26,fill:'none',stroke:C.red,'stroke-width':13,'stroke-dasharray':'26 12 40 10'},dp);
+  for(let i=0;i<4;i++)svgEl('rect',{x:px,y:ry(D)+320+i*18,width:96,height:6,rx:3,fill:'#e6e9ec'},dp);
+  label(dp,rx(D)+22,ry(D)+42,'Parag Parikh Dynamic',{'font-size':15,'font-weight':800,fill:C.gDeep});
+  label(dp,rx(D)+22,ry(D)+62,'Asset Allocation Fund',{'font-size':15,'font-weight':800,fill:C.gDeep});
   /* mask blobs (revealed in scene 9) */
-  const blob=(id,x,y,w,h,fill)=>svgEl('rect',{x,y,width:w,height:h,rx:8,class:'maskblob',id,fill,stroke:fill,'stroke-width':2},g);
+  const blob=(id,x,y,w,h,fill)=>svgEl('rect',{x,y,width:w,height:h,rx:8,class:'maskblob',id,fill,stroke:fill,'stroke-width':2},dp);
   blob('mk_header', rx(D)+6,  ry(D)+6,  rw(D)-12, 72, C.grn);
   blob('mk_body',   rx(D)+6,  ry(D)+84, rw(D)-12, rh(D)-116, C.rLite);
   blob('mk_table',  px-4,     ry(D)+90, 236, 150, C.red);
@@ -881,5 +893,6 @@ else{setTimeout(()=>{try{startClock();}catch(e){}},700);}
 window.__audit={R,WIRES,wireEls,CAM,CAPS,EVENTS:EVENTS.map(e=>[e[0],e[1]]),T_END,attCellsMeta,SEMSEQ,C,
   cam,clock,jumpTo,restart,startClock,fitTransform,OVERVIEW,travelers};
 </script>
+<script>DocaiTheme.recolor({ vars: { "--tint": "fill", "--edge": "stroke" } });</script>
 </body>
 </html>

@@ -39,6 +39,14 @@ html,body{margin:0;height:100%;background:#fff;font-family:'Avenir Next',Avenir,
 .qd-reset-btn{background:#f6f8fa;color:#5b6b7a;border:1.5px solid #e3e9ef;border-radius:100px;padding:.35rem .9rem;font-size:.82rem;font-weight:600;font-family:inherit;cursor:pointer;transition:color .18s,border-color .18s}
 .qd-reset-btn:hover{color:#7C3AED;border-color:#7C3AED}
 </style>
+<!-- dark theme: follows the embedding page (see ../../theme-sync.js). Light is untouched. -->
+<style data-theme-skip>
+html.theme-dark,html.theme-dark body,html.theme-dark .qual-demo{background:#0e1014}
+html.theme-dark .qd-toolbar,html.theme-dark .qd-img-panel{background:#15181d}
+html.theme-dark .qd-tab:hover,html.theme-dark .qd-tab.on{background:#0e1014}
+html.theme-dark .qd-tab.on{color:#b69cff;border-bottom-color:#9b7bf7}
+</style>
+<script src="../../theme-sync.js"></script>
 </head>
 <body>
 <div class="qual-demo" id="qualDemo">
@@ -831,7 +839,7 @@ const DOCOG_EXAMPLES = [
 
         function stepAnim(now) {
           if (myMaskGen !== maskGenId) return;
-          const t      = Math.min((now - t0) / duration, 1);
+          const t      = Math.max(0, Math.min((now - t0) / duration, 1)); // rAF time can precede t0
           const eased  = t * (2 - t); // ease-out quadratic
           rect.setAttribute('width', (eased * targetW).toFixed(3));
           if (t < 1) requestAnimationFrame(stepAnim);
@@ -884,7 +892,7 @@ const DOCOG_EXAMPLES = [
 
       function stepAnim(now) {
         if (myMaskGen !== maskGenId) return; // Cancelled by clearAllMasks
-        const t     = Math.min((now - t0) / duration, 1);
+        const t     = Math.max(0, Math.min((now - t0) / duration, 1)); // rAF time can precede t0
         const eased = t * (2 - t);
         rect.setAttribute('width', (eased * targetW).toFixed(3));
         if (t < 1) requestAnimationFrame(stepAnim);
@@ -1161,5 +1169,6 @@ window.addEventListener('load', function(){
 });
 
 </script>
+<script>DocaiTheme.recolor({ skip: ".qd-img-wrap" });</script>
 </body>
 </html>

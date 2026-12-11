@@ -116,6 +116,15 @@ footer{flex:0 0 var(--footH);display:flex;align-items:center;gap:14px;padding:0 
   .wire.alive{animation:none!important;stroke-dasharray:none!important}
 }
 </style>
+<!-- dark theme: follows the embedding page (see ../../theme-sync.js). Light is untouched. -->
+<style data-theme-skip>
+html.theme-dark{--bg:#0e1014;--ink:#eef0f4;--mut:#969ca6;--line:#2a2f37;--panel:#15181d}
+html.theme-dark #stagewrap{background:radial-gradient(1200px 600px at 50% 0%,#15181d 0%,#0e1014 60%)}
+html.theme-dark header{box-shadow:none}
+html.theme-dark .tbtn{background:#15181df2;box-shadow:none}
+html.theme-dark .tbtn.act,html.theme-dark .pbtn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+</style>
+<script src="../../theme-sync.js"></script>
 </head>
 <body>
 <div id="app">
@@ -476,50 +485,51 @@ T(gIn, 52, 167, "Provide the answer with grounding", {fs:19.5, fw:800, fill:"#24
 
 reg("doc", 30, 200, 572, 762);
 boxRect(gIn, "doc", {fill:C.docFill, stroke:C.docStroke, rx:10, sw:2.6, shadow:1});
-el("rect", {x:40, y:210, width:552, height:742, fill:"#ffffff", stroke:"#cbd5e1"}, gIn);
+const gPaper = el("g", {"data-paper":""}, gIn);   /* the drawn page itself: never re-themed */
+el("rect", {x:40, y:210, width:552, height:742, fill:"#ffffff", stroke:"#cbd5e1"}, gPaper);
 /* — page header — */
-T(gIn, 54, 240, "Mr. Saubhik Bhaumik", {fs:14, fw:800});
+T(gPaper, 54, 240, "Mr. Saubhik Bhaumik", {fs:14, fw:800});
 [["Age / Sex","; 27YRS / M",256],["Referred by",": Self",270],["Reg. no.",": 1001",284]].forEach(r=>{
-  T(gIn, 54, r[2], r[0], {fs:9, fw:600, fill:"#475569"});
-  T(gIn, 118, r[2], r[1].replace(";",":"), {fs:9, fw:r[0]==="Reg. no."?800:600});
+  T(gPaper, 54, r[2], r[0], {fs:9, fw:600, fill:"#475569"});
+  T(gPaper, 118, r[2], r[1].replace(";",":"), {fs:9, fw:r[0]==="Reg. no."?800:600});
 });
 for (let i=0;i<34;i++)
-  el("rect", {x:252+i*2.4, y:222, width:(i%3?1:1.7), height:22, fill:"#111827"}, gIn);
-T(gIn, 346, 240, "1001", {fs:8, fw:700, fill:"#475569"});
+  el("rect", {x:252+i*2.4, y:222, width:(i%3?1:1.7), height:22, fill:"#111827"}, gPaper);
+T(gPaper, 346, 240, "1001", {fs:8, fw:700, fill:"#475569"});
 [["Registered  on","17/10/2024 04:55 PM",258],["Collected     on","17/10/2024",270],
  ["Received      on","17/10/2024",282],["Reported on","17/10/2024 04:55 PM",294]].forEach(r=>{
-  T(gIn, 252, r[2], r[0], {fs:8, fw:600, fill:"#475569"});
-  T(gIn, 336, r[2], ":  "+r[1], {fs:8, fw:600, fill:"#334155"});
+  T(gPaper, 252, r[2], r[0], {fs:8, fw:600, fill:"#475569"});
+  T(gPaper, 336, r[2], ":  "+r[1], {fs:8, fw:600, fill:"#334155"});
 });
-T(gIn, 496, 216, "Scan to download", {fs:5.5, fw:600, fill:"#64748b", ta:"middle"});
+T(gPaper, 496, 216, "Scan to download", {fs:5.5, fw:600, fill:"#64748b", ta:"middle"});
 for (let r=0;r<9;r++) for (let c=0;c<9;c++)
   if ((r*7+c*11+((r*c)%5)) % 3 !== 1)
-    el("rect", {x:470+c*5.6, y:220+r*5.6, width:5.2, height:5.2, fill:"#111827"}, gIn);
-el("line", {x1:48, y1:302, x2:584, y2:302, stroke:"#334155", "stroke-width":1.4}, gIn);
-T(gIn, 316, 320, "HAEMATOLOGY", {fs:12, fw:800, ta:"middle"});
-T(gIn, 316, 336, "COMPLETE BLOOD COUNT (CBC)", {fs:10, fw:800, ta:"middle"});
-const docCbc = drawCbc(gIn, {x:48, y:346, w:536, headerH:18, rowH:19, fs:8});
+    el("rect", {x:470+c*5.6, y:220+r*5.6, width:5.2, height:5.2, fill:"#111827"}, gPaper);
+el("line", {x1:48, y1:302, x2:584, y2:302, stroke:"#334155", "stroke-width":1.4}, gPaper);
+T(gPaper, 316, 320, "HAEMATOLOGY", {fs:12, fw:800, ta:"middle"});
+T(gPaper, 316, 336, "COMPLETE BLOOD COUNT (CBC)", {fs:10, fw:800, ta:"middle"});
+const docCbc = drawCbc(gPaper, {x:48, y:346, w:536, headerH:18, rowH:19, fs:8});
 /* — clinical notes — */
-el("rect", {x:48, y:644, width:536, height:192, fill:"#eef4fb", stroke:"#dbe6f3"}, gIn);
-T(gIn, 56, 660, "Clinical Notes:", {fs:9, fw:800});
+el("rect", {x:48, y:644, width:536, height:192, fill:"#eef4fb", stroke:"#dbe6f3"}, gPaper);
+T(gPaper, 56, 660, "Clinical Notes:", {fs:9, fw:800});
 ["A complete blood count (CBC) is used to evaluate overall health and detect a wide range of disorders, including anemia,",
  "infection, and leukemia. There have been some reports of WBC and platelet counts being lower in venous blood than in",
  "capillary blood samples, although still within these reference ranges."]
- .forEach((s,i)=>T(gIn, 56, 674+i*11, s, {fs:8, fw:600, fill:"#1f2937"}));
-T(gIn, 56, 716, "Possible causes of abnormal parameters:", {fs:9, fw:800});
-const docCauses = drawCauses(gIn, {x:56, y:724, w:520, headerH:15, rowH:15, fs:7.0});
+ .forEach((s,i)=>T(gPaper, 56, 674+i*11, s, {fs:8, fw:600, fill:"#1f2937"}));
+T(gPaper, 56, 716, "Possible causes of abnormal parameters:", {fs:9, fw:800});
+const docCauses = drawCauses(gPaper, {x:56, y:724, w:520, headerH:15, rowH:15, fs:7.0});
 /* — page footer — */
-el("path", {d:"M62 852 q14 -16 26 -2 q10 12 22 -4 q9 -12 20 2", fill:"none", stroke:"#334155", "stroke-width":1.6}, gIn);
-el("path", {d:"M462 852 q16 -18 28 -2 q11 13 24 -5 q10 -13 22 3", fill:"none", stroke:"#334155", "stroke-width":1.6}, gIn);
-T(gIn, 60, 872, "Mr. Sachin Sharma", {fs:7.5, fw:800});
-T(gIn, 60, 881, "DMLT, Lab Incharge", {fs:7, fw:600, fill:"#475569"});
-T(gIn, 462, 872, "Dr. A. K. Asthana", {fs:7.5, fw:800});
-T(gIn, 462, 881, "MBBS, MD Pathologist", {fs:7, fw:600, fill:"#475569"});
-T(gIn, 316, 898, "NOT VALID FOR MEDICO LEGAL PURPOSE", {fs:8, fw:800, ta:"middle"});
-T(gIn, 316, 911, "Work timings: Monday to Sunday, 8 am to 8 pm", {fs:7.5, fw:600, fill:"#334155", ta:"middle"});
-T(gIn, 316, 924, "Please correlate clinically. Although the test results are checked thoroughly, in case of any unexpected test results which", {fs:6.6, fw:600, fill:"#475569", ta:"middle"});
-T(gIn, 316, 933, "could be due to machine error or typing error or any other reason please contact the lab immediately for a free evaluation.", {fs:6.6, fw:600, fill:"#475569", ta:"middle"});
-el("rect", {x:40, y:938, width:552, height:14, fill:"#1f4e79"}, gIn);
+el("path", {d:"M62 852 q14 -16 26 -2 q10 12 22 -4 q9 -12 20 2", fill:"none", stroke:"#334155", "stroke-width":1.6}, gPaper);
+el("path", {d:"M462 852 q16 -18 28 -2 q11 13 24 -5 q10 -13 22 3", fill:"none", stroke:"#334155", "stroke-width":1.6}, gPaper);
+T(gPaper, 60, 872, "Mr. Sachin Sharma", {fs:7.5, fw:800});
+T(gPaper, 60, 881, "DMLT, Lab Incharge", {fs:7, fw:600, fill:"#475569"});
+T(gPaper, 462, 872, "Dr. A. K. Asthana", {fs:7.5, fw:800});
+T(gPaper, 462, 881, "MBBS, MD Pathologist", {fs:7, fw:600, fill:"#475569"});
+T(gPaper, 316, 898, "NOT VALID FOR MEDICO LEGAL PURPOSE", {fs:8, fw:800, ta:"middle"});
+T(gPaper, 316, 911, "Work timings: Monday to Sunday, 8 am to 8 pm", {fs:7.5, fw:600, fill:"#334155", ta:"middle"});
+T(gPaper, 316, 924, "Please correlate clinically. Although the test results are checked thoroughly, in case of any unexpected test results which", {fs:6.6, fw:600, fill:"#475569", ta:"middle"});
+T(gPaper, 316, 933, "could be due to machine error or typing error or any other reason please contact the lab immediately for a free evaluation.", {fs:6.6, fw:600, fill:"#475569", ta:"middle"});
+el("rect", {x:40, y:938, width:552, height:14, fill:"#1f4e79"}, gPaper);
 T(gIn, 316, 996, "Document Image  x", {fs:26, fw:800, ta:"middle"});
 
 /* ------------------------------ ① VLM ------------------------------------ */
@@ -712,12 +722,18 @@ function evidencePanel(o){
   const g = mod(o.mod);
   reg(o.panelId, o.px, o.py, o.pw, o.ph);
   boxRect(g, o.panelId, {fill:"#ffffff", stroke:"#cbd5e1", rx:16, shadow:1});
+  /* the table is a crop of the document, so in dark mode it keeps a white sheet
+     of paper under it (never re-themed); in light mode that sheet is white on the
+     white panel, i.e. invisible. It sits under the badge and title. */
+  const sheet = el("g", {"data-paper":""}, g);
   badge(g, o.px+34, o.py+34, o.badge, 16);
   T(g, o.px+62, o.py+42, o.title, {fs:21, fw:800, fill:"#334155"});
 
   /* highlights sit UNDER the table text so the numbers stay readable */
-  const hg = el("g", null, g);
-  const table = o.draw(g, hg);
+  const pg = el("g", {"data-paper":""}, g);
+  const hg = el("g", null, pg);
+  const table = o.draw(pg, hg);
+  el("rect", {x:table.x-14, y:table.y-1, width:table.w+28, height:table.h+15, rx:6, fill:"#ffffff"}, sheet);
   const panelEdges = {left:o.px + (o.mLeft||100), right:o.px + o.pw - (o.mRight||150)};
 
   o.marks.forEach(m=>{
@@ -1554,5 +1570,6 @@ window.__m3 = (function(){
   };
 })();
 </script>
+<script>DocaiTheme.recolor();</script>
 </body>
 </html>
