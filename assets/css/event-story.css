@@ -85,3 +85,56 @@
 #background { max-width: 680px; }
 @media (max-width: 720px) { .story .qa-body .ev-inl-2 { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .story .qa-body table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; } }
+
+/* ---- Talks and moving diagrams ---- */
+.story .talk { padding-top: 34px; margin-top: 64px; border-top: 1px solid var(--s-hairline); }
+.story .talk h2 { margin-top: 0; margin-bottom: 14px; }
+.story .talk-by { margin-bottom: 8px; color: var(--s-muted); font-size: 15px; }
+.story .talk-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 22px 0 0; font-size: 15px; }
+.story code { padding: 1px 5px; border-radius: 3px; background: var(--s-fill); color: var(--s-ink); font: 400 .86em/1.4 var(--font-mono); }
+.story .qa-body pre code { padding: 0; background: none; }
+.story { --d-vi: #6d4fd1; --d-te: #0d8f83; --d-co: #d94a35; --d-am: #c98608; --d-bl: #2f6fe0; }
+html.dark-mode .story { --d-vi: #a893ff; --d-te: #3fd0c0; --d-co: #ff8468; --d-am: #f5c451; --d-bl: #7fabff; }
+.story figure.dia { max-width: 560px; margin: 30px auto 34px; }
+.dia svg { display: block; width: 100%; height: auto; overflow: visible; }
+.story .dia figcaption { max-width: none; margin-top: 14px; }
+.dia text { fill: var(--s-ink-soft); font: 400 12.5px var(--font-sans); }
+.dia text.b { fill: var(--s-ink); font-weight: 500; font-size: 13px; } .dia text.h { fill: var(--s-ink); font-weight: 600; font-size: 14px; } .dia text.m { fill: var(--s-ink-soft); font-size: 12.5px; }
+.dia text.or { fill: var(--d-am); font-weight: 500; } .dia text.blu { fill: var(--d-bl); font-weight: 500; } .dia text.rd { fill: var(--d-co); font-weight: 600; }
+.dia .ln { fill: none; stroke: var(--s-hairline-dark, #9a9fa7); stroke-width: 1.6; } .dia .ds { stroke-dasharray: 4 4; }
+.dia .bx { --c: var(--s-muted); fill: color-mix(in srgb, var(--c) 14%, var(--s-page)); stroke: var(--c); stroke-width: 1.4; }
+.dia .vi { --c: var(--d-vi); } .dia .te { --c: var(--d-te); } .dia .am { --c: var(--d-am); } .dia .bl { --c: var(--d-bl); } .dia .bad { --c: var(--d-co); } .dia .gone { stroke-dasharray: 4 4; fill: var(--s-page); }
+.dia .lane { fill: var(--s-fill-2, #e9ebf0); } .dia .cpu { fill: var(--d-bl); } .dia .gpu { fill: var(--d-te); }
+.dia .tk.pre { fill: var(--d-vi); } .dia .tk.kv { fill: color-mix(in srgb, var(--d-vi) 35%, var(--s-page)); } .dia .tk.nw { fill: color-mix(in srgb, var(--d-am) 28%, var(--s-page)); stroke: var(--d-am); stroke-width: 1.4; }
+.dia .scan { fill: none; stroke: var(--d-am); stroke-width: 2; }
+.dia .grp { fill: none; stroke-width: 2.6; } .dia .row { stroke: var(--d-am); } .dia .col { stroke: var(--d-bl); stroke-dasharray: 7 5; }
+.dia .dot { fill: var(--c); opacity: 0; } .dia .pk { fill: var(--d-vi); stroke: var(--s-page); stroke-width: 2; }
+.dia .slow { transform: translateX(375px); } .dia .fast { transform: translateX(375px); }
+/* motion: runs only with .play, and every diagram is complete without it */
+.dia.play .grow { transform-box: fill-box; transform-origin: 0 50%; animation: dia-grow 6s calc(var(--i) * .42s) both infinite; }
+.dia.play .long { transform-box: fill-box; transform-origin: 0 50%; animation: dia-long 6s both infinite; }
+@keyframes dia-grow { 0% { transform: scaleX(0); } 6%, 52% { transform: none; opacity: 1; } 57% { opacity: 0; transform: none; } 58%, 100% { opacity: 0; transform: scaleX(0); } }
+@keyframes dia-long { 0%, 5% { transform: scaleX(0); } 55%, 88% { transform: none; opacity: 1; } 94%, 100% { opacity: 0; } }
+.dia.play .pre { animation: dia-pulse 4.8s infinite; } @keyframes dia-pulse { 0%, 14% { opacity: .3; } 20%, 100% { opacity: 1; } }
+.dia.play .new { animation: dia-new 4.8s infinite; } .dia.play .new:nth-of-type(1) { animation-name: dia-n1; } .dia.play .new:nth-of-type(2) { animation-name: dia-n2; } .dia.play .new:nth-of-type(3) { animation-name: dia-n3; } .dia.play .new:nth-of-type(4) { animation-name: dia-n4; }
+@keyframes dia-n1 { 0%, 18% { opacity: .15; } 22%, 96% { opacity: 1; } 100% { opacity: .15; } } @keyframes dia-n2 { 0%, 36% { opacity: .15; } 40%, 96% { opacity: 1; } 100% { opacity: .15; } }
+@keyframes dia-n3 { 0%, 54% { opacity: .15; } 58%, 96% { opacity: 1; } 100% { opacity: .15; } } @keyframes dia-n4 { 0%, 72% { opacity: .15; } 76%, 96% { opacity: 1; } 100% { opacity: .15; } }
+.dia.play .scan { animation: dia-scan 4.8s infinite; } @keyframes dia-scan { 0%, 10%, 24%, 28%, 42%, 46%, 60%, 64%, 78%, 100% { opacity: .15; } 17%, 35%, 53%, 71% { opacity: 1; } }
+.dia.play .evict { animation: dia-evict 4s infinite; } @keyframes dia-evict { 0%, 45% { opacity: 1; } 65%, 88% { opacity: .18; } 100% { opacity: 1; } }
+.dia.play .dot { animation: dia-go var(--d) var(--w, 0s) linear infinite; } @keyframes dia-go { 0% { offset-distance: 0%; opacity: 0; } 6%, 90% { opacity: 1; } 96%, 100% { offset-distance: 100%; opacity: 0; } }
+.dia.play .seq { animation: dia-seq 6s calc(var(--i) * 1.2s) linear infinite backwards; } @keyframes dia-seq { 0% { offset-distance: 0%; opacity: 0; } 2%, 17% { opacity: 1; } 20%, 100% { offset-distance: 100%; opacity: 0; } }
+.dia.play .row { animation: dia-row 8s infinite; } @keyframes dia-row { 0%, 20% { transform: none; } 25%, 45% { transform: translateY(54px); } 50%, 70% { transform: translateY(108px); } 75%, 95% { transform: translateY(162px); } 100% { transform: none; } }
+.dia.play .col { animation: dia-col 8s infinite; } @keyframes dia-col { 0%, 45% { transform: none; } 50%, 95% { transform: translateX(88px); } 100% { transform: none; } }
+.dia.play .slow { animation: dia-slow 6s infinite; } @keyframes dia-slow { 0% { transform: translateX(25px); } 12%, 26% { transform: translateX(95px); } 34% { transform: translateX(165px); } 48% { transform: translateX(235px); } 56%, 70% { transform: translateX(305px); } 82%, 100% { transform: translateX(375px); } }
+.dia.play .fast { animation: dia-fast 6s infinite; } @keyframes dia-fast { 0% { transform: translateX(25px); } 14% { transform: translateX(165px); } 28% { transform: translateX(235px); } 42%, 100% { transform: translateX(375px); } }
+/* bars */
+.story .db-t { margin-bottom: 12px; color: var(--s-ink); font-size: 15px; font-weight: 500; }
+.db-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 96px; align-items: center; gap: 12px; margin: 8px 0; color: var(--s-ink-soft); font: 400 14px/1.3 var(--font-sans); }
+.db-row em { position: relative; display: block; height: 14px; border-radius: 3px; background: var(--s-fill-2, #e9ebf0); overflow: hidden; }
+.db-row i { display: block; width: var(--w); height: 100%; min-width: 4px; background: var(--d-te); transform-origin: 0 50%; } .db-row i.bl { background: var(--d-bl); } .db-row i.am { background: var(--d-am); } .db-row i.co { background: var(--d-co); }
+.db-row u { position: absolute; z-index: 1; top: 0; left: var(--w); width: 2px; height: 100%; background: var(--s-ink); }
+.db-row b { color: var(--s-ink); font-weight: 500; white-space: nowrap; }
+.dia.play .db-row i { animation: db-in 1.1s calc(var(--k) * .12s) cubic-bezier(.2,.7,.2,1) backwards; } @keyframes db-in { from { transform: scaleX(0); } }
+@media (max-width: 720px) { .db-row { grid-template-columns: 92px minmax(0, 1fr) 92px; gap: 9px; font-size: 13px; } .dia text.m, .dia text { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .dia * { animation: none !important; } }
+.dia .ah { fill: var(--s-hairline-dark, #9a9fa7); }
