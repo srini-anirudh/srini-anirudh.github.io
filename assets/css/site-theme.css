@@ -496,3 +496,59 @@ html.dark-mode img.thumb-dark { display: block !important; }
 .studio-abstract .studio-chips, .studio-abstract .usecases, .studio-abstract .lego { margin-top: 8px; }
 .ev-card-poster, .ev-card-poster img { aspect-ratio: 16 / 10; }
 .ev-card-poster img { object-fit: cover; }
+
+/* ---------- home: colour lives in the animations, the page around them stays neutral ---------- */
+.about-visual { --hx-violet: #6d4fd1; --hx-teal: #0d8f83; --hx-coral: #e0533d; --hx-amber: #d99a12; --hx-blue: #2f6fe0; --hx-green: #2f9e5b; --hx-pink: #cf3f7f; }
+html.dark-mode .about-visual, body.dark-mode .about-visual { --hx-violet: #a893ff; --hx-teal: #3fd0c0; --hx-coral: #ff8468; --hx-amber: #f5c451; --hx-blue: #7fabff; --hx-green: #62d38c; --hx-pink: #ff82b4; }
+@keyframes wl-blink { 50% { opacity: .68; } }
+
+/* 01 scaling law */
+body .about-visual .wl-art .area { fill: color-mix(in srgb, var(--hx-violet) 16%, transparent); }
+body .about-visual .wl-art .curve { stroke: var(--hx-violet); }
+body .about-visual .wl-art .dot { fill: var(--hx-coral); }
+body .about-visual .wl-art .dot.d2 { fill: var(--hx-amber); }
+body .about-visual .wl-art .dot.d3 { fill: var(--hx-teal); }
+/* 02 page to structure: each region shares its colour with its output */
+body .about-visual .wl-art .box { fill: color-mix(in srgb, var(--hx-coral) 16%, transparent); stroke: var(--hx-coral); }
+body .about-visual .wl-art .box.b2 { fill: color-mix(in srgb, var(--hx-teal) 16%, transparent); stroke: var(--hx-teal); }
+body .about-visual .wl-art .scan { fill: var(--hx-violet); opacity: .9; }
+body .about-visual .wl-art .link { stroke: var(--hx-coral); }
+body .about-visual .wl-art .link ~ .link { stroke: var(--hx-teal); }
+body .about-visual .wl-art .link ~ .chip { stroke: var(--hx-coral); fill: color-mix(in srgb, var(--hx-coral) 12%, var(--s-page)); }
+body .about-visual .wl-art .chip ~ .chip { stroke: var(--hx-teal); fill: color-mix(in srgb, var(--hx-teal) 12%, var(--s-page)); }
+/* 03 data, GPUs, eval */
+body .about-visual .wl-art .store { stroke: var(--hx-blue); fill: color-mix(in srgb, var(--hx-blue) 18%, transparent); }
+body .about-visual .wl-art .flow { stroke: var(--hx-amber); }
+body .about-visual .wl-art .gpu.g0 { fill: var(--hx-violet); }
+body .about-visual .wl-art .gpu.g1 { fill: var(--hx-teal); }
+body .about-visual .wl-art .gpu.g2 { fill: var(--hx-blue); }
+body .about-visual .wl-art .store ~ .chip { stroke: var(--hx-green); fill: color-mix(in srgb, var(--hx-green) 12%, var(--s-page)); }
+body .about-visual .wl-art .bars { stroke: var(--hx-green); }
+
+/* Patram map: one colour per branch, on its icon, node and spoke */
+.about-visual .vertex-task { --v: var(--hx-violet); }
+.about-visual .vertex-foundation { --v: var(--hx-coral); }
+.about-visual .vertex-evals { --v: var(--hx-green); }
+.about-visual .vertex-infra { --v: var(--hx-blue); }
+.about-visual .vertex-agents { --v: var(--hx-amber); }
+body .about-visual .patram-vertex .branch-label i { color: var(--v); }
+body .about-visual .patram-vertex::after { border-color: var(--v); }
+body .about-visual .patram-pentagon-lines line, body .about-visual .patram-pentagon-lines circle { stroke: var(--v); }
+body .about-visual .patram-pentagon-lines line { stroke-width: 1.8; opacity: .85; }
+.about-visual .patram-pentagon-lines :is(line, circle):nth-of-type(1) { --v: var(--hx-violet); }
+.about-visual .patram-pentagon-lines :is(line, circle):nth-of-type(2) { --v: var(--hx-coral); }
+.about-visual .patram-pentagon-lines :is(line, circle):nth-of-type(3) { --v: var(--hx-green); }
+.about-visual .patram-pentagon-lines :is(line, circle):nth-of-type(4) { --v: var(--hx-blue); }
+.about-visual .patram-pentagon-lines :is(line, circle):nth-of-type(5) { --v: var(--hx-amber); }
+.about-visual #patram-field-gradient stop:nth-child(1) { stop-color: var(--hx-violet); stop-opacity: .20; }
+.about-visual #patram-field-gradient stop:nth-child(2) { stop-color: var(--hx-teal); stop-opacity: .08; }
+.about-visual #patram-field-gradient stop:nth-child(3) { stop-color: var(--hx-coral); stop-opacity: .18; }
+
+/* Explore / exploit simulation (the canvas reads these) */
+body .about-visual .ee-figure { --ee-explore: var(--hx-teal); --ee-exploit: var(--hx-violet); }
+
+/* Beyond the lab */
+body .about-visual .ctx-rest .s1 { background: var(--hx-coral); } body .about-visual .ctx-rest .s2 { background: var(--hx-blue); }
+body .about-visual .ctx-rest .s3 { background: var(--hx-green); } body .about-visual .ctx-rest .s4 { background: var(--hx-amber); }
+body .about-visual .ctx-rest .s5 { background: var(--hx-violet); } body .about-visual .ctx-rest .s6 { background: var(--hx-pink); }
+@keyframes th-sky { 0%, 100% { fill: #f4a85b; } 33% { fill: #ee6f5e; } 66% { fill: #a06bc4; } }

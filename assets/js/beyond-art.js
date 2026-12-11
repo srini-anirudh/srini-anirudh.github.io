@@ -16,8 +16,8 @@
     var dark = document.body.classList.contains("dark-mode");
     return {
       dark: dark,
-      orange: css("--orange-dark", "#c96a00"),
-      blue: dark ? "#6fb4f0" : css("--blue-dark", "#0b5ea8"),
+      orange: dark ? "#ff9d5c" : "#e0661f",
+      blue: dark ? "#6fb4f0" : "#1f6fd1",
       soft: css("--text-soft", "#6b7378"),
       text: css("--text", "#1b1f23"),
       land: dark ? "rgba(190, 215, 240, " : "rgba(11, 94, 168, "
