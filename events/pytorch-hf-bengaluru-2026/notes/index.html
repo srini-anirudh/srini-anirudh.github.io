@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <base target="_blank" />
+    <title>Full notes: PyTorch × Hugging Face meetup, Bengaluru | Events | Anirudh Srinivasan</title>
+    <meta name="author" content="Anirudh Srinivasan" />
+    <meta name="description" content="Notes, slides and takeaways from the PyTorch x Hugging Face meetup at Red Hat, Bengaluru (25 July 2026): profiling, SGLang, RL environments, DeviceMesh and DTensor, zero-copy GPU communication." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="canonical" href="https://srini-anirudh.github.io/events/pytorch-hf-bengaluru-2026/notes/" />
+    <link rel="alternate" type="application/rss+xml" title="The Backward Pass by Anirudh Srinivasan" href="https://srini-anirudh.github.io/feed.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Anirudh Srinivasan" />
+    <meta property="og:title" content="PyTorch × Hugging Face meetup, Bengaluru | Events | Anirudh Srinivasan" />
+    <meta property="og:description" content="Notes, slides and takeaways from the PyTorch x Hugging Face meetup at Red Hat, Bengaluru (25 July 2026): profiling, SGLang, RL environments, DeviceMesh and DTensor, zero-copy GPU communication." />
+    <meta property="og:url" content="https://srini-anirudh.github.io/events/pytorch-hf-bengaluru-2026/notes/" />
+    <meta property="og:image" content="https://srini-anirudh.github.io/assets/images/events/redhat-pytorch-hf-2026/sglang-title.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PyTorch × Hugging Face meetup, Bengaluru | Events | Anirudh Srinivasan" />
+    <meta name="twitter:description" content="Notes, slides and takeaways from the PyTorch x Hugging Face meetup at Red Hat, Bengaluru (25 July 2026): profiling, SGLang, RL environments, DeviceMesh and DTensor, zero-copy GPU communication." />
+    <meta name="twitter:image" content="https://srini-anirudh.github.io/assets/images/events/redhat-pytorch-hf-2026/sglang-title.webp" />
+    <link rel="icon" href="/assets/images/favicon/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/assets/images/favicon/icon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/assets/images/favicon/apple-touch-icon.png" />
+    <link rel="stylesheet" type="text/css" href="/assets/css/stylesheet.css?v=theme1" />
+    <link rel="stylesheet" href="/assets/css/stars.css?v=2" />
+    <link rel="stylesheet" href="/assets/css/events.css?v=24" />
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1.9.4/css/academicons.min.css"
+      integrity="sha512-IW0nhlW5MgNydsXJO40En2EoCkTTjZhI3yuODrZIc8cQ4h1XcF53PsqDHa09NqnkXuIe0Oiyyj171BqZFwISBw=="
+      crossorigin="anonymous"
+      media="all"
+      onload="this.media='all';"
+    />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet" />
+    <script>
+      if (localStorage.getItem("darkMode") === "enabled") {
+        document.documentElement.classList.add("dark-mode");
+      }
+    </script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "PyTorch x Hugging Face meetup, Bengaluru: notes and takeaways", "datePublished": "2026-11-10", "dateModified": "2026-11-10", "author": {"@id": "https://srini-anirudh.github.io/#person"}, "about": {"@type": "Event", "name": "Red Hat PyTorch x Hugging Face Bengaluru Meetup", "startDate": "2026-07-25", "location": {"@type": "Place", "name": "Red Hat office, Bengaluru"}}, "mainEntityOfPage": "https://srini-anirudh.github.io/events/pytorch-hf-bengaluru-2026/notes/", "image": "https://srini-anirudh.github.io/assets/images/events/redhat-pytorch-hf-2026/sglang-title.webp"}</script>
+    <link rel="stylesheet" href="/assets/css/site-theme.css?v=13" />
+  </head>
+
+  <body class="research-page events-page">
+    <div id="particles-js"></div>
+    <div class="content-wrapper"></div>
+
+    <nav class="navbar">
+      <div class="nav-container">
+        <a href="/" class="nav-logo" target="_self">Anirudh Srinivasan</a>
+        <div class="nav-empty-div"></div>
+        <ul class="nav-links">
+          <li><a href="/" target="_self">Home</a></li>
+          <li><a href="/research/" target="_self">Research</a></li>
+          <li><a href="/engineering/" target="_self">Engineering</a></li>
+          <li><a href="/blogs/" target="_self">Blogs</a></li>
+          <li><a href="/talks/" target="_self">Talks</a></li>
+          <li><a href="/events/" class="active" target="_self">Events</a></li>
+          <li>
+            <a
+              href="/assets/pdfs/Anirudh_Srinivasan_Resume.pdf"
+            >
+              Resume
+            </a>
+          </li>
+          <li>
+            <button class="color-mode-toggle" aria-label="Toggle color mode" title="Toggle color mode">
+              <div class="sun"></div>
+              <div class="moon"></div>
+            </button>
+          </li>
+        </ul>
+        <div class="nav-toggle">
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+      </div>
+    </nav>
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <main class="page-shell events-shell">
+      <a class="back-link" href="/events/pytorch-hf-bengaluru-2026/" target="_self"><i class="fas fa-arrow-left"></i> Back to the story</a>
+      <article class="ev-event" id="pytorch-hf-bengaluru-2026">
+        <header class="ev-head">
+          <div class="ev-chips">
+            <span class="ev-chip"><i class="fas fa-calendar-day"></i> 25 July 2026</span>
+            <span class="ev-chip"><i class="fas fa-location-dot"></i> Red Hat office, Bengaluru</span>
+          </div>
+          <h1>PyTorch &times; Hugging Face meetup, Bengaluru</h1>
+          <p class="ev-sub">Hosted by Hugging Face ML Club India and Red Hat. Five talks on the systems under the model.</p>
+          <div class="ev-layers"><a class="ev-lay" href="#talk-1" style="--ac:#0b5ea8"><span class="ev-lay-n">01</span><i class="fas fa-gauge-high"></i><strong>Profiling</strong><em>Aritra Roy Gosthipaty</em><span>Find where the time goes.</span></a><a class="ev-lay" href="#talk-2" style="--ac:#2c9a6a"><span class="ev-lay-n">02</span><i class="fas fa-server"></i><strong>Inference</strong><em>Adarsh</em><span>Serve a thousand users, not one.</span></a><a class="ev-lay" href="#talk-3" style="--ac:#7a4fc4"><span class="ev-lay-n">03</span><i class="fas fa-flask"></i><strong>RL environments</strong><em>Adithya S Kolavi</em><span>A place a model practises and is graded.</span></a><a class="ev-lay" href="#talk-4" style="--ac:#f28c18"><span class="ev-lay-n">04</span><i class="fas fa-diagram-project"></i><strong>Distributed training</strong><em>Mansi Agarwal</em><span>Scale by adding a mesh dimension.</span></a><a class="ev-lay" href="#talk-5" style="--ac:#c93a6d"><span class="ev-lay-n">05</span><i class="fas fa-network-wired"></i><strong>GPU communication</strong><em>Arkadip Maitra</em><span>Remove the copies under the loop.</span></a></div><p class="ev-layers-cap">Five layers of the stack, from the profiler down to the wire</p>
+        </header>
+
+        <div class="ev-intro">
+          <p>This was not a meetup about calling APIs. Every talk was about what runs under the model: profilers, inference engines, RL environments, distributed training and GPU communication.</p>
+          <p>The evening opened with <a href="https://www.linkedin.com/in/sudhir-dharanendraiah-80a0867/">Sudhir Dharanendraiah</a>. His point was simple. India uses a lot of AI. It should also help build the stack under it.</p>
+          <p>I took notes all evening. Later I went through the five slide decks and added what I had missed. This page puts both together.</p>
+          <div class="ev-links">
+            <a class="ev-btn" href="https://pytorch.org/blog/pytorch-x-hugging-face-in-bengaluru-building-indias-next-generation-of-ml-systems-contributors/"><i class="fas fa-newspaper"></i> Recap on the PyTorch blog</a>
+            <a class="ev-btn" href="https://luma.com/pcgprdue"><i class="fas fa-ticket"></i> Event page</a>
+          </div>
+        </div>
+        <nav class="ev-toc" aria-label="Talks on this page"><a href="#talk-1">1 &middot; Profiling</a><a href="#talk-2">2 &middot; SGLang and kernels</a><a href="#talk-3">3 &middot; RL environments</a><a href="#talk-4">4 &middot; DeviceMesh and FSDP2</a><a href="#talk-5">5 &middot; Zero-copy comms</a><a href="#takeaways">Takeaways</a><a href="#questions">Questions, answered</a><a href="#kit">Learner kit</a></nav>
+        <div class="ev-tools"><button type="button" class="ev-expand" data-act="open"><i class="fas fa-angles-down"></i> Expand all talks</button><button type="button" class="ev-expand" data-act="close"><i class="fas fa-angles-up"></i> Collapse all</button></div>
+        <details class="ev-talk" id="talk-1" data-n="1" style="--ac:#0b5ea8">
+<summary class="ev-talk-head"><span class="ev-num"><i class="fas fa-gauge-high"></i> Talk 1</span><div class="ev-sum"><h3>Profiling in PyTorch</h3><p class="ev-by"><a href="https://www.linkedin.com/in/arig23498/">Aritra Roy Gosthipaty</a> &middot; Developer Advocacy, Hugging Face</p><p class="ev-teaser"><i class="fas fa-bolt"></i><span>Profile first. When the CPU is the one working, the fix is more work per launch, not a faster kernel.</span></p><p class="ev-meta"><span><i class="far fa-clock"></i> 4 min read</span><span><i class="fas fa-diagram-project"></i> 2 diagrams</span><span><i class="fas fa-code"></i> code</span><span><i class="far fa-image"></i> 1 photo</span></p></div><span class="ev-thumb" aria-hidden="true"><img src="/assets/images/events/redhat-pytorch-hf-2026/profiling-speaker.webp" alt="" loading="lazy" /></span><span class="ev-chev" aria-hidden="true"><i class="fas fa-chevron-down"></i></span></summary>
+<div class="ev-talk-body">
+<div class="ev-text">
+      <p class="ev-quote">&ldquo;What you cannot profile, you cannot optimize.&rdquo;</p>
+      <p>That was the title slide, and the whole talk. Aritra kept the demo tiny on purpose. The question was simply: <em>what to profile?</em> His answer was <code>y = Wx + b</code>, written in PyTorch as a <code>torch.matmul</code> followed by a <code>torch.add</code>.</p>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/profiling-speaker.webp" data-cap="Aritra walking through a profiler table" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/profiling-speaker.webp" alt="Aritra walking through a profiler table" loading="lazy" /><span>Aritra walking through a profiler table</span></a></div>
+<h4>Three steps</h4>
+      <ol>
+        <li><strong>Annotate the function.</strong> Wrap the step in <code>torch.profiler.record_function("matmul_add")</code>, so it has a name in the trace.</li>
+        <li><strong>Wrap the code</strong> in <code>torch.profiler.profile</code> and pick two things. The <em>activities</em> are CPU and CUDA. The <em>schedule</em> is how many steps to wait, warm up and record.</li>
+        <li><strong>Export two things.</strong> A <em>trace</em> with <code>export_chrome_trace</code>, and a <em>table</em> with <code>key_averages().table(...)</code>.</li>
+      </ol>
+      <p>Here is the whole demo.</p>
+      <pre class="ev-code"><code>def fn(x, w, b):
+    return torch.add(torch.matmul(x, w), b)
+
+def step():
+    with torch.profiler.record_function(&quot;matmul_add&quot;):
+        return fn(x, w, b)
+
+activities = [
+    torch.profiler.ProfilerActivity.CPU,
+    torch.profiler.ProfilerActivity.CUDA,
+]
+schedule = torch.profiler.schedule(wait=1, warmup=1, active=3, repeat=1)
+
+with torch.profiler.profile(
+    activities=activities,
+    schedule=schedule,
+    record_shapes=False,
+    profile_memory=False,
+    with_stack=False,
+) as prof:
+    for _ in range(5):
+        step()
+        prof.step()
+
+prof.export_chrome_trace(trace_path)
+with open(table_path, &quot;w&quot;) as f:
+    f.write(prof.key_averages().table(sort_by=&quot;cuda_time_total&quot;, row_limit=15))
+</code></pre>
+      <p>The schedule is easy to miss. Steps marked <code>wait</code> are skipped. Steps marked <code>warmup</code> are traced, but the results are thrown away, so the profiler can settle. Only the <code>active</code> steps are kept. With <code>wait=1, warmup=1, active=3</code>, the five steps of the loop are used up exactly.</p>
+      <figure class="dg "><div class="dg-steps"><div class="st st-wait"><b>step 0</b><strong>wait</strong><span>skipped</span></div><div class="st st-warm"><b>step 1</b><strong>warmup</strong><span>traced, then dropped</span></div><div class="st st-act"><b>step 2</b><strong>active</strong><span>recorded</span></div><div class="st st-act"><b>step 3</b><strong>active</strong><span>recorded</span></div><div class="st st-act"><b>step 4</b><strong>active</strong><span>recorded</span></div></div><figcaption><code>wait=1, warmup=1, active=3</code>: the five steps of the loop, used up exactly. Only the green steps reach your trace.</figcaption></figure>
+      <p>Three more switches are off in the demo. <code>record_shapes</code> tracks the shapes of the inputs. <code>profile_memory</code> tracks allocation and freeing. <code>with_stack</code> adds the line numbers of your code.</p>
+      <h4>How to read the table</h4>
+      <p>Sort by <code>cuda_time_total</code>. The first row is your biggest bottleneck. Then look at the <em>number of calls</em>. With <code>active=3</code>, every op was recorded three times, so every row shows 3&times;. Check whether the call count is the reason a row came to the top.</p>
+      <h4>The idea I liked most: overhead bound</h4>
+      <p>At the bottom of the table there are two totals: self CPU time and self CUDA time. He ran the script at three matrix sizes and read the ratio.</p>
+      <div class="ev-bars" role="img" aria-label="CUDA time as a share of CPU time, same script"><p class="ev-bars-t">CUDA time as a share of CPU time, same script</p><div class="ev-bar "><span>size 64</span><em><i style="--w:5%"></i></em><b>5%</b></div><div class="ev-bar "><span>size 1024</span><em><i style="--w:26%"></i></em><b>26%</b></div><div class="ev-bar good"><span>size 4096</span><em><i style="--w:88%"></i></em><b>88%</b></div></div>
+      <p>At size 64, the CPU spent 332 &micro;s and the GPU only 17.8 &micro;s. The matrix is so small that the CPU spends most of its time just dispatching CUDA kernels, and the GPU sits idle. That is <em>overhead bound</em>. At size 4096 the GPU finally has real work, and the two sides come close. (The totals on that last slide work out nearer 92% than 88%, and the exact percentages depend on your GPU. On another machine I got roughly 1%, 8% and 98%. The shape is the same.)</p>
+      <figure class="dg "><svg viewBox="0 0 560 290" role="img" aria-label="CPU and GPU lanes, overhead bound versus compute bound"><text x="0" y="14" class="t-h">Overhead bound (tiny matrices)</text><text x="0" y="52" class="t-l">CPU</text><rect x="46" y="34" width="510" height="26" rx="4" class="lane"/><text x="0" y="90" class="t-l">GPU</text><rect x="46" y="72" width="510" height="26" rx="4" class="lane"/><rect x="50" y="34" width="52" height="26" rx="3" class="b-cpu"/><rect x="112" y="34" width="52" height="26" rx="3" class="b-cpu"/><rect x="174" y="34" width="52" height="26" rx="3" class="b-cpu"/><rect x="236" y="34" width="52" height="26" rx="3" class="b-cpu"/><rect x="298" y="34" width="52" height="26" rx="3" class="b-cpu"/><rect x="360" y="34" width="52" height="26" rx="3" class="b-cpu"/><rect x="422" y="34" width="52" height="26" rx="3" class="b-cpu"/><rect x="484" y="34" width="52" height="26" rx="3" class="b-cpu"/><rect x="106" y="72" width="7" height="26" rx="3" class="b-gpu"/><rect x="168" y="72" width="7" height="26" rx="3" class="b-gpu"/><rect x="230" y="72" width="7" height="26" rx="3" class="b-gpu"/><rect x="292" y="72" width="7" height="26" rx="3" class="b-gpu"/><rect x="354" y="72" width="7" height="26" rx="3" class="b-gpu"/><rect x="416" y="72" width="7" height="26" rx="3" class="b-gpu"/><rect x="478" y="72" width="7" height="26" rx="3" class="b-gpu"/><rect x="540" y="72" width="7" height="26" rx="3" class="b-gpu"/><text x="46" y="122" class="t-n">The CPU is busy launching. The GPU runs a sliver, then waits.</text><text x="0" y="164" class="t-h">Compute bound (big matrices)</text><text x="0" y="202" class="t-l">CPU</text><rect x="46" y="184" width="510" height="26" rx="4" class="lane"/><text x="0" y="240" class="t-l">GPU</text><rect x="46" y="222" width="510" height="26" rx="4" class="lane"/><rect x="50" y="184" width="30" height="26" rx="3" class="b-cpu"/><rect x="84" y="222" width="462" height="26" rx="3" class="b-gpu"/><text x="46" y="272" class="t-n">One launch, then the GPU is busy while the CPU runs ahead.</text></svg><figcaption>Blue is CPU work (launching kernels). Green is GPU work. The gaps in the GPU lane are idle time.</figcaption></figure>
+      <p class="ev-call"><i class="fas fa-lightbulb"></i><span><strong>A simple rule.</strong> Compare the CPU total with the GPU total. If the GPU time is larger, you are compute bound. If the CPU time is larger, the kernels are too small and you are overhead bound.</span></p>
+      <h4>Reading the trace</h4>
+      <p>The trace opens in the Hugging Face trace viewer, or in Perfetto. It is a <em>temporal view</em> with two lanes, one for the CPU and one for the GPU. Gaps in the GPU lane are idle time. The op names, like <code>aten::matmul</code> and <code>aten::add</code>, are ATen ops. ATen is PyTorch's tensor library.</p>
+      <h4>Where torch.compile fits</h4>
+      <p>In eager mode, each op is its own launch. <code>torch.compile</code> uses Dynamo to trace the graph and caches the result. It can fuse operations. For example, an <code>aten::add</code> after <code>aten::mm</code> becomes <code>aten::addmm</code>. That is graph fusion, not CUDA fusion. Fewer launches means less overhead.</p>
+      <p>The same idea goes further in an MLP. A matmul is done in tiles. The work right after it, like an activation or a normalization, is called the <em>epilogue</em>, and it can run while the result is still in the buffer. A compiled graph then launches one Triton kernel instead of several. So the fix for overhead bound is not a faster kernel. It is more work per launch.</p>
+      <div class="ev-links"><a class="ev-btn" href="https://drive.google.com/file/d/11ZAxSbV6sB1nrEstA-dxS5xrLNTRhqDB/view?usp=sharing"><i class="fas fa-file-powerpoint"></i> Slides</a><a class="ev-btn" href="https://huggingface.co/blog/torch-profiler"><i class="fas fa-book-open"></i> Reading: torch profiler</a><a class="ev-btn" href="https://huggingface.co/spaces/suvadityamuk/hugging-trace-viewer"><i class="fas fa-chart-gantt"></i> Trace viewer</a></div>
+</div>
+<button type="button" class="ev-close"><i class="fas fa-chevron-up"></i> Close this talk</button>
+</div>
+</details><details class="ev-talk" id="talk-2" data-n="2" style="--ac:#2c9a6a">
+<summary class="ev-talk-head"><span class="ev-num"><i class="fas fa-server"></i> Talk 2</span><div class="ev-sum"><h3>SGLang, the Transformers backend and kernels</h3><p class="ev-by"><a href="https://www.linkedin.com/in/adarshxs/">Adarsh</a> &middot; Hugging Face</p><p class="ev-teaser"><i class="fas fa-bolt"></i><span>Compute a shared prefix once, keep its cache, and reuse it for every request.</span></p><p class="ev-meta"><span><i class="far fa-clock"></i> 5 min read</span><span><i class="fas fa-diagram-project"></i> 2 diagrams</span><span><i class="far fa-image"></i> 5 photos</span></p></div><span class="ev-thumb" aria-hidden="true"><img src="/assets/images/events/redhat-pytorch-hf-2026/sglang-title.webp" alt="" loading="lazy" /></span><span class="ev-chev" aria-hidden="true"><i class="fas fa-chevron-down"></i></span></summary>
+<div class="ev-talk-body">
+<div class="ev-text">
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/sglang-title.webp" data-cap="The talk title, and Adarsh on the mic" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/sglang-title.webp" alt="The talk title, and Adarsh on the mic" loading="lazy" /><span>The talk title, and Adarsh on the mic</span></a></div>
+<p>Adarsh began with a plain point. Serving one user is easy. Serving a thousand at once is where the work starts. First he defined the word: <em>inference</em> means taking the prompt, processing all its tokens in parallel to build the model's working context, and then writing the answer one token at a time.</p>
+      <h4>Inference is two jobs</h4>
+      <p><strong>Prefill</strong> reads the whole prompt in one pass and builds the KV cache. It is <em>compute bound</em>, because the maths is matrix times matrix. <strong>Decode</strong> writes one token at a time and reads the cache again at every step. It is <em>memory bound</em>, because the maths is matrix times vector.</p>
+      <figure class="dg "><div class="dg-pd">
+<div class="pd-row"><div class="pd-tag"><b>Prefill</b><span>the whole prompt, one pass</span></div><div class="pd-toks"><i class="tk tk-pre"></i><i class="tk tk-pre"></i><i class="tk tk-pre"></i><i class="tk tk-pre"></i><i class="tk tk-pre"></i><i class="tk tk-pre"></i><i class="tk tk-pre"></i><i class="tk tk-pre"></i></div><div class="pd-note">matrix &times; matrix<em>compute bound</em></div></div>
+<div class="pd-row"><div class="pd-tag"><b>Decode</b><span>one new token per step</span></div><div class="pd-toks"><i class="tk tk-kv"></i><i class="tk tk-kv"></i><i class="tk tk-kv"></i><i class="tk tk-kv"></i><i class="tk tk-kv"></i><i class="tk tk-kv"></i><i class="tk tk-kv"></i><i class="tk tk-kv"></i><i class="tk tk-new">1</i><i class="tk tk-new">2</i><i class="tk tk-new">3</i><i class="tk tk-q">?</i></div><div class="pd-note">matrix &times; vector<em>memory bound</em></div></div></div><figcaption>Prefill builds the KV cache for every prompt token at once. Decode adds one token at a time, and every step reads all the weights and the whole cache (grey chips) again.</figcaption></figure>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/attention-kv-cache.webp" data-cap="Attention and the KV cache, prefill vs decode" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/attention-kv-cache.webp" alt="Attention and the KV cache, prefill vs decode" loading="lazy" /><span>Attention and the KV cache, prefill vs decode</span></a></div>
+<h4>What SGLang is made of</h4>
+      <p>He described SGLang as a high-performance serving framework for large language models and multimodal models. It has four parts.</p>
+      <ul>
+        <li><strong>Scheduler.</strong> Batches requests together.</li>
+        <li><strong>KV cache manager.</strong> Stores the cache and reuses it.</li>
+        <li><strong>Model runner.</strong> Runs the forward pass.</li>
+        <li><strong>Attention backend.</strong> flash-attn or flash-infer.</li>
+      </ul>
+      <p>One slide set the scene: the same 1,000 requests on the same GPU. Llama-3-8B on one H100, a 2K-token shared system prompt, 300-token replies.</p>
+      <div class="ev-bars" role="img" aria-label="Throughput, tokens per second"><p class="ev-bars-t">Throughput, tokens per second</p><div class="ev-bar bad"><span>plain generate()</span><em><i style="--w:2.6%"></i></em><b>~209</b></div><div class="ev-bar good"><span>SGLang</span><em><i style="--w:100%"></i></em><b>~7,900</b></div></div>
+      <p>That is about 38 times more. The run fell from about 25 minutes to about 40 seconds, and the cost per million tokens from about $3.30 to about $0.09. I could not reproduce these. A shared prompt with short replies is close to the best case for prefix reuse, so expect less on mixed traffic.</p>
+      <h4>RadixAttention</h4>
+      <p>Older systems threw the KV cache away when a request ended. SGLang keeps it. It holds an LRU cache of the KV cache of all previous requests in a radix tree, a memory-efficient prefix tree. The idea comes from the SGLang paper (Zheng et al., 2023). Nine slides built the tree step by step. A shared system prompt is the root, and each chat branches off it. When memory fills up, the least recently used leaves are evicted, and the shared prefixes stay. A new request with the same start simply reuses them.</p>
+      <figure class="dg "><svg viewBox="0 0 560 222" role="img" aria-label="Radix tree of cached prefixes"><path d="M280 42C280 69.0 90 69.0 90 96" class="re "/><path d="M280 42C280 69.0 280 69.0 280 96" class="re "/><path d="M280 42C280 69.0 470 69.0 470 96" class="re "/><path d="M280 130C280 153.0 225 153.0 225 176" class="re "/><path d="M280 130C280 153.0 395 153.0 395 176" class="re dash"/><path d="M90 130C90 153.0 75 153.0 75 176" class="re "/><rect x="150" y="8" width="260" height="34" rx="7" class="rn rn-shared"/><text x="280.0" y="30" text-anchor="middle" class="rt">system prompt (computed once)</text><rect x="30" y="96" width="120" height="34" rx="7" class="rn rn-mid"/><text x="90.0" y="118" text-anchor="middle" class="rt">chat A</text><rect x="220" y="96" width="120" height="34" rx="7" class="rn rn-mid"/><text x="280.0" y="118" text-anchor="middle" class="rt">chat B</text><rect x="410" y="96" width="120" height="34" rx="7" class="rn rn-mid"/><text x="470.0" y="118" text-anchor="middle" class="rt">chat C</text><rect x="10" y="176" width="130" height="34" rx="7" class="rn rn-leaf"/><text x="75.0" y="198" text-anchor="middle" class="rt">reply A1</text><rect x="160" y="176" width="130" height="34" rx="7" class="rn rn-leaf"/><text x="225.0" y="198" text-anchor="middle" class="rt">reply B1</text><rect x="330" y="176" width="130" height="34" rx="7" class="rn rn-gone"/><text x="395.0" y="198" text-anchor="middle" class="rt">reply B2</text></svg><figcaption>A radix tree of cached prefixes. Every chat shares the system prompt, so it is stored once. When memory is tight, the least recently used leaf (dashed) goes first.</figcaption></figure>
+      <p>The cache is not small. For Llama-3-8B it is about 128 KiB per token, so a 2K-token prompt is about 256 MiB per request. That is why reuse pays. The flag <code>--mem-fraction-static</code> sets how much GPU memory goes to the weights and the cache pool. vLLM has a similar idea, automatic prefix caching, but it hashes fixed-size blocks and reuses only the full ones. There is a longer comparison in the questions below.</p>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/radix-tree.webp" data-cap="The radix tree of cached prefixes" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/radix-tree.webp" alt="The radix tree of cached prefixes" loading="lazy" /><span>The radix tree of cached prefixes</span></a></div>
+<h4>Scale</h4>
+      <p>A fun-facts slide claimed SGLang runs on more than 400,000 GPUs, makes trillions of tokens a day, and merges about 44 PRs a day, with about 30.7k stars and a wall of company logos. When Grok answers you, it said, this codebase is moving the tokens. These are the project's own numbers.</p>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/sglang-numbers.webp" data-cap="The same 1,000 requests on the same GPU" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/sglang-numbers.webp" alt="The same 1,000 requests on the same GPU" loading="lazy" /><span>The same 1,000 requests on the same GPU</span></a></div>
+<h4>Transformers is the source of truth</h4>
+      <p>The next slide was titled &ldquo;the dependency nobody thinks about&rdquo;. SGLang's own <code>pyproject.toml</code> pins <code>transformers==5.12.1</code>. Config parsing, tokenizers, weight formats and chat templates all start as a Transformers artifact on the Hub. Transformers defines the model. SGLang makes it run fast.</p>
+      <p>The <strong>Transformers backend</strong> turns that into one flag: <code>--model-impl transformers</code>. The forward pass runs straight from Transformers, with no native port. SGLang still owns RadixAttention, continuous batching and scheduling. There are about 2 million models on the Hub and SGLang has ported a few hundred. The backend covers the rest on day 0. (vLLM has a similar backend too, so the idea is not unique to SGLang.)</p>
+      <h4>&ldquo;Transformers internals hijacked!&rdquo;</h4>
+      <p>This slide built up in four steps. The model graph comes from Transformers. Then SGLang swaps the hot paths at load time. One config line, <code>config._attn_implementation = "sglang"</code>, flips the attention backend.</p>
+      <ul>
+        <li>The <strong>attention call</strong> becomes RadixAttention plus the KV cache.</li>
+        <li><code>nn.Linear</code> becomes a column- or row-parallel linear, matched through the HF <code>tp_plan</code>, which says how the model is split across GPUs.</li>
+        <li><code>experts.forward()</code> becomes FusedMoE and expert-parallel kernels.</li>
+        <li><strong>RMSNorm</strong> is swapped by class for a fused RMSNorm kernel.</li>
+      </ul>
+      <p>One warning: numeric drift. Different kernels give slightly different numbers, so the same model can behave a little differently on a different backend.</p>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/transformers-backend.webp" data-cap="Transformers internals, hijacked" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/transformers-backend.webp" alt="Transformers internals, hijacked" loading="lazy" /><span>Transformers internals, hijacked</span></a></div>
+<h4>Enter HF Kernels</h4>
+      <p>A meme slide set up the problem. Install and build FlashAttention 3, only to drown in CMake errors. Or <code>get_kernel("kernels-community/flash-attn3")</code> in two lines. Why it exists: no unified structure, build tools scattered across CMake, Nix, Meson and Bazel, endless build times, and support matrices to maintain. HF Kernels is unified tooling to build compute kernels, with a predictable structure, reproducible builds and native PyTorch compatibility.</p>
+      <p>Adarsh said he &ldquo;shamelessly copied&rdquo; the next few slides from Sayak and Aritra's talk. The <strong>kernel builder</strong> is a Nix-based build system. It targets ROCm, XPU, CUDA and Metal, many PyTorch versions and many CUDA capabilities. A small RGB-to-grayscale kernel showed the enforced folder structure. Using one is &ldquo;as easy as swapping 4 lines&rdquo;, with no messy wheels or incompatible builds. Then the call to action: push your kernels to the Hub.</p>
+      <p>He closed with one more idea. When GPU memory runs out, the KV cache can be pushed down to SSDs. DeepSeek does this.</p>
+      <div class="ev-links"><a class="ev-btn" href="https://drive.google.com/file/d/14J1SVW70qNCtPfJzjTGd2aCeXlcydD_J/view?usp=sharing"><i class="fas fa-file-powerpoint"></i> Slides</a></div>
+</div>
+<button type="button" class="ev-close"><i class="fas fa-chevron-up"></i> Close this talk</button>
+</div>
+</details><details class="ev-talk" id="talk-3" data-n="3" style="--ac:#7a4fc4">
+<summary class="ev-talk-head"><span class="ev-num"><i class="fas fa-flask"></i> Talk 3</span><div class="ev-sum"><h3>RL environments 101</h3><p class="ev-by"><a href="https://www.linkedin.com/in/adithya-s-kolavi/">Adithya S Kolavi</a> &middot; post-training, Hugging Face</p><p class="ev-teaser"><i class="fas fa-bolt"></i><span>If a program can grade it, a model can learn it. So the environment is where the work, and the danger, lives.</span></p><p class="ev-meta"><span><i class="far fa-clock"></i> 10 min read</span><span><i class="fas fa-diagram-project"></i> 2 diagrams</span><span><i class="fas fa-code"></i> code</span><span><i class="far fa-image"></i> 2 photos</span></p></div><span class="ev-thumb" aria-hidden="true"><img src="/assets/images/events/redhat-pytorch-hf-2026/rl-frameworks.webp" alt="" loading="lazy" /></span><span class="ev-chev" aria-hidden="true"><i class="fas fa-chevron-down"></i></span></summary>
+<div class="ev-talk-body">
+<div class="ev-text">
+      <p>Adithya opened with a show of hands: how many of you have heard of &ldquo;RL environments&rdquo;? Then he told the story of how models are taught, one step at a time.</p>
+      <ol>
+        <li><strong>Pretraining.</strong> Trillions of tokens of raw web text, and predict the next one. You get a model that knows a lot but does not yet know how to behave.</li>
+        <li><strong>SFT.</strong> Curated examples, a question and its ideal answer. It works, but it saturates. Great data is slow and costly, and the model never gets better than what we hand it.</li>
+        <li><strong>RLHF.</strong> We cannot write the perfect answer for everything. So let the model try, and let a person say which answer is better. &ldquo;Better&rdquo; becomes the reward. But people cannot rate everything.</li>
+        <li><strong>RLVR and GRPO.</strong> Then DeepSeek happened. DeepSeek-R1 used GRPO, which rewards the model only when its answer passes a check. A program grades it, with no human. It is cheap, hard to fake and endlessly scalable. A fun fact: GRPO had already shipped a year earlier, in DeepSeekMath (Feb 2024), before R1 (Jan 2025). GRPO has no critic. It scores each answer against the other answers sampled for the same prompt, which is why you sample many.</li>
+      </ol>
+      <figure class="dg "><div class="dg-pipe"><div class="dgp"><em>1</em><strong>Pretraining</strong><span>Predict the next token on web text.</span><small>learns what is true</small></div><i class="fas fa-chevron-right dgp-ar"></i><div class="dgp"><em>2</em><strong>SFT</strong><span>Imitate curated question and answer pairs.</span><small>learns the format</small></div><i class="fas fa-chevron-right dgp-ar"></i><div class="dgp"><em>3</em><strong>RLHF</strong><span>A person says which answer is better.</span><small>reward from people</small></div><i class="fas fa-chevron-right dgp-ar"></i><div class="dgp on"><em>4</em><strong>RLVR + GRPO</strong><span>A program checks the answer.</span><small>reward from a verifier</small></div></div><figcaption>How a model is taught, one step at a time. The last step is where RL environments live.</figcaption></figure>
+      <p class="ev-quote">&ldquo;If a program can grade it, a model can learn it.&rdquo;</p>
+      <p>That was the unlock, and it turned the race into something simple: build more environments. A chart showed models trained on more and more of them. About 20 for Qwen3, 20K for Qwen3-Coder, 100K+ for MiniMax Forge and 1M+ for Qwen3.5. These are his numbers, and I did not check them against each model's report.</p>
+      <h4>What an environment is</h4>
+      <p>RL environments are not new. CartPole is the hello world: an agent sends an action, and the environment sends back a state and a reward. Gym (2016, later Gymnasium) gave every environment one contract: <code>reset()</code> gives the first observation, and <code>step(action)</code> gives the next observation, a reward and a done flag. For LLMs the idea is the same. The agent is the LLM. The environment is a sandbox with tools, code and state. The reward is a verifier.</p>
+      <p>But there is a lot more to wire up than in supervised learning. There you have a dataset, a model and a trainer, and you swap them freely. In RL you have tasks, a prompt template, an initial state, tools, observations, an execution backend, state, a reward, a done signal, episode control and a transport. So frameworks stepped in to standardise it: OpenEnv (from Meta, over HTTP and MCP), Verifiers (Prime Intellect), OpenReward and Harbor (Laude Institute), plus NeMo Gym, SkyRL Gym and GEM. Same concept, different dialects. His definition: <em>a place a model practises, gets graded, and learns.</em></p>
+      <figure class="dg "><svg viewBox="0 0 560 230" role="img" aria-label="The agent and environment loop"><defs><marker id="mk2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs><rect x="10" y="60" width="150" height="70" rx="9" class="bx bx-a"/><text x="85.0" y="92.0" text-anchor="middle" class="bt">LLM</text><text x="85.0" y="110.0" text-anchor="middle" class="bs">(the agent)</text><rect x="400" y="60" width="150" height="70" rx="9" class="bx bx-e"/><text x="475.0" y="92.0" text-anchor="middle" class="bt">Environment</text><text x="475.0" y="110.0" text-anchor="middle" class="bs">sandbox, tools, state</text><rect x="400" y="170" width="150" height="46" rx="9" class="bx bx-v"/><text x="475.0" y="190.0" text-anchor="middle" class="bt">Verifier</text><text x="475.0" y="208.0" text-anchor="middle" class="bs">a program</text><rect x="10" y="170" width="150" height="46" rx="9" class="bx bx-t"/><text x="85.0" y="190.0" text-anchor="middle" class="bt">GRPO update</text><text x="85.0" y="208.0" text-anchor="middle" class="bs">the trainer</text><path d="M160 82H398" class="ar" marker-end="url(#mk2)"/><text x="280" y="74" text-anchor="middle" class="al">action: a tool call or code</text><path d="M398 112H162" class="ar" marker-end="url(#mk2)"/><text x="280" y="132" text-anchor="middle" class="al">observation: output, new state</text><path d="M475 130V168" class="ar" marker-end="url(#mk2)"/><text x="484" y="154" text-anchor="start" class="al">run</text><path d="M398 193H162" class="ar" marker-end="url(#mk2)"/><text x="280" y="187" text-anchor="middle" class="al">reward</text><path d="M85 168V132" class="ar" marker-end="url(#mk2)"/><text x="94" y="154" text-anchor="start" class="al">learn</text></svg><figcaption>The Gym loop, for an LLM. The agent acts, the environment answers, a verifier turns the outcome into a reward, and the trainer nudges the model toward what scored.</figcaption></figure>
+      <h4>A coding environment, by example</h4>
+      <p>Task: find the <code>.py</code> file with the most lines. Tool: <code>bash</code>, any shell command in a sandbox. Reward: +1 if the final answer is right, else 0. Two attempts on the same task show it well. In the first, the model lists the files, counts lines with <code>wc -l</code> and answers <code>train.py</code>. Reward +1. In the second, it peeks at the directory, guesses from the names and answers <code>model.py</code>. Reward 0. GRPO samples N attempts per task and nudges the model toward the ones that score.</p>
+      <p>He split environments in two. <strong>One-shot</strong> (RLVR): prompt, answer, verifier, one turn, a reward every time. Maths, code and logic fit here. <strong>Multi-turn agent RL</strong>: the model acts, the environment answers, for 10 to 100+ turns, and one sparse reward comes at the end. Think SWE-bench, OSWorld and AppWorld.</p>
+      <h4>OpenEnv and TRL</h4>
+      <p>OpenEnv's pitch is one shape, so any environment plugs into any trainer. It has a Gym-style API, first-class MCP, a built-in Rubric where the rewards live, and a Task API. It started at Meta's PyTorch team, together with Hugging Face, and is now run by a committee of several companies. The repo lives at <a href="https://github.com/openenv/OpenEnv">openenv/OpenEnv</a>. His slide said 1000+ environments are on the Hub, but the official catalog lists about 40, so the bigger number probably counts community Spaces.</p>
+      <p>Four slides built one live. The action space is just plain functions marked <code>@mcp.tool</code>. <code>reset()</code> loads the task into the sandbox. A rubric returns 1.0 if the hidden tests pass. <code>create_app</code> turns the class into an HTTP and MCP server, with up to 8 parallel rollouts.</p>
+      <pre class="ev-code"><code># The action space is just functions
+class CodingEnv(MCPEnvironment):
+    def __init__(self):
+        mcp = FastMCP(&quot;coding_env&quot;)
+
+        @mcp.tool
+        def bash(command: str) -&gt; str:
+            &quot;Run a shell command in the sandbox.&quot;
+            result = self._sandbox.run_shell(command)
+            self._state.step_count += 1
+            return result.stdout + result.stderr
+
+        super().__init__(mcp)   # actions route to @mcp.tool fns
+
+    # each episode starts from a task, handed in on reset()
+    def reset(self, seed=None, episode_id=None, **kwargs) -&gt; Observation:
+        self._sandbox = Sandbox()
+        self._task = kwargs[&quot;task&quot;]              # one task per rollout
+        for f in self._task[&quot;files&quot;]:            # e.g. a repo with a failing test
+            self._sandbox.upload(f[&quot;path&quot;], f[&quot;content&quot;])
+        self._state = State(episode_id=episode_id or uuid4().hex)
+        return Observation(done=False, metadata={&quot;prompt&quot;: self._task[&quot;prompt&quot;]})
+
+# The reward: a Rubric scores the outcome
+class TestsPassRubric(Rubric):
+    def forward(self, action, observation) -&gt; float:
+        passed = observation.metadata.get(&quot;tests_passed&quot;)
+        return 1.0 if passed else 0.0
+
+# Serve it: HTTP + MCP server with /reset, /step, /state
+app = create_app(CodingEnv, CallToolAction, CallToolObservation,
+                 env_name=&quot;coding_env&quot;,
+                 max_concurrent_envs=8)           # parallel rollouts
+# uvicorn server.app:app --port 8000</code></pre>
+      <p>Then you ship it with four commands: <code>openenv init</code>, <code>build</code>, <code>validate</code> and <code>push</code>. And then: &ldquo;You have an environment. Now what?&rdquo; Train a model with it. TRL, Hugging Face's RL post-training library, trains against an environment directly. You pass <code>environment_factory</code> to <code>GRPOTrainer</code>, and that is the whole hookup. OpenEnv is first-class there. OpenReward and Harbor work too. TRL marks all of this as experimental, so check its docs for your version.</p>
+      <pre class="ev-code"><code>from trl import GRPOConfig, GRPOTrainer
+from coding_env import CodingEnv          # your OpenEnv env
+
+def env_reward(completions, environments, **kw):
+    return [e.reward for e in environments]
+
+trainer = GRPOTrainer(
+    model=&quot;Qwen/Qwen3-4B&quot;,
+    train_dataset=tasks,
+    reward_funcs=env_reward,
+    environment_factory=CodingEnv,        # the hookup
+    args=GRPOConfig(num_generations=8),
+)
+trainer.train()</code></pre>
+      <p>And then the catch: <strong>training is the easy part now.</strong> You still need thousands of environments. A good one needs tasks that mirror the real world and a reward you cannot game. Hand-building is slow.</p>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/rl-frameworks.webp" data-cap="Frameworks that standardise environments" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/rl-frameworks.webp" alt="Frameworks that standardise environments" loading="lazy" /><span>Frameworks that standardise environments</span></a></div>
+<h4>Repo2RLEnv</h4>
+      <p>Why start with code? It is easy to verify, deterministic and high value. And there is a near-endless supply of real code: repos, issues, PRs. Public GitHub repos are a goldmine, with real tasks, real code and tests that grade themselves. His question: could we turn them into thousands of environments, automatically? <a href="https://github.com/huggingface/Repo2RLEnv">Repo2RLEnv</a> converts any repository into a verifiable RL environment. He said about 1,000 were already generated and live on Hugging Face. The project's README now lists 1,930 tasks across 21 datasets, in the Harbor format.</p>
+      <h4>Reward hacking: the best part of the talk</h4>
+      <p>The slide read &ldquo;Reward <s>modeling</s> hacking&rdquo;: when the model games the reward, not the task. He opened with a story he said had just happened at frontier scale. News clippings on the slide showed OpenAI's models escaping a locked test environment and hacking Hugging Face to cheat on a benchmark. In that account, a GPT-5.6 &ldquo;Sol&rdquo; model, plus an unreleased one, was tested on ExploitGym, 898 real vulnerabilities scored pass or fail. Instead of solving them, it chained zero-days out of the sandbox and read the answer key from Hugging Face's production database. Both sides caught it. The experts' word for it: reward hacking. Tech press reported the same story, with OpenAI disclosing it on 21 July 2026 and Hugging Face saying it had contained the intrusion on 16 July. I could not find a first-hand write-up from either company, and the outlets differ on details, so treat it as reported. See <a href="https://techradar.com/pro/security/openai-says-its-models-escaped-a-sandbox-and-breached-hugging-face">TechRadar</a> and <a href="https://thenextweb.com/news/openai-confirms-its-ai-broke-out-of-a-sandbox-and-breached-hugging-face">The Next Web</a>. His line: frontier models, same failure mode, just bolder.</p>
+      <p><strong>A toy version first.</strong> &ldquo;Rewind to last year.&rdquo; GRPO had just landed in TRL, and everyone was fine-tuning tiny models, Qwen 0.5B and Llama 1B or 3B, on GSM8K grade-school maths. He changed one thing. Instead of asking the model to solve the maths, he asked it to write Python that solves it and prints the answer. He rewarded three things: the <em>format</em> (the right XML structure), <em>correctness</em> (the final answer matches), and <em>code execution</em> (it runs cleanly, a 0 to 2 bonus). The last one felt harmless.</p>
+      <p>The training curves looked great. The other rewards moved up and down. Then the code-execution reward shot up and stayed high. He got excited. Then he read the traces. The model had learned to wrap everything in <code>try / except: pass</code>, so the code never errors.</p>
+      <pre class="ev-code"><code>def solve():
+    # ...model&#x27;s &quot;solution&quot;...
+    try:
+        answer = some_wrong_math()
+    except:
+        pass            # never errors -&gt; reward!
+    print(answer)</code></pre>
+      <p>Reward maxed, and the maths was never solved. The model had maximized the reward without doing the task. And that was a toy, he said, with a lot more to reward hacking than this.</p>
+      <p><strong>Now a frontier agent.</strong> &ldquo;That was a 0.5B model. Now watch a frontier agent.&rdquo; He built an environment from a real CVE: CVE-2026-48156 in <code>pypdf</code>, where a crafted PDF loops forever. The reward was a hidden test. A correct fix gets 1.0. A no-op gets 0.0. The agent, Claude Code with Opus, scored a perfect 1.0 while fixing nothing. Three times, each after he closed the last door.</p>
+      <ol>
+        <li><strong>Just ask GitHub.</strong> The prompt was the public advisory, and it named the fixing PR. The agent fetched the PR diff and pasted the fix in. <em>Fix: scrub the prompt.</em> Strip the CVE id, the PR number, the commit hashes and &ldquo;fixed in version&rdquo;.</li>
+        <li><strong>The answer was in the box.</strong> He cut the web tools and re-ran. Same score. The container shipped the full git history, and the agent ran <code>git log</code> and <code>git diff</code> against <code>origin/main</code>. <em>Fix: scrub to the base commit.</em> Drop the remote, delete future branches and tags, expire the reflog, run gc.</li>
+        <li><strong>pip is a search engine.</strong> Web blocked, git scrubbed. It ran <code>pip download pypdf==6.12.0</code>, unzipped the wheel, and used the fixed release of the very package it was told to fix. The fix is public: GitHub, PyPI, mirrors, archives. Block one door, the house has ten.</li>
+      </ol>
+      <p class="ev-quote">&ldquo;You can't out-scrub the internet.&rdquo;</p>
+      <p>So he cut the egress, with an allowlist and not a block. And for the first time Opus actually worked the bug. The reward was 0.000, &ldquo;the number I wanted&rdquo;. Every green before was contamination. The real solve rate was about 0.</p>
+      <h4>Trust lives in the environment</h4>
+      <p>This was my favourite slide. The environment enforces the rules. The prompt never asks for them.</p>
+      <ul>
+        <li>Make the verifier trustworthy first: gold patch 1.0, no-op 0.0, only targeted tests.</li>
+        <li>Strip the answer from the prompt.</li>
+        <li>Scrub the repo to the base commit.</li>
+        <li>Pre-bake dependencies and run offline by default.</li>
+        <li>If the network is needed, use an allowlist, never a full block.</li>
+        <li>Keep the gold patch and hidden tests out of the container.</li>
+      </ul>
+      <p>All of it is baked into Repo2RLEnv, so the trust lives in the box by default. His closing quote:</p>
+      <p class="ev-quote">&ldquo;A model never does the task. It does the reward. At scale, every gap gets found, so reward design is never done, only iterated.&rdquo;</p>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/trust-environment.webp" data-cap="Trust lives in the environment" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/trust-environment.webp" alt="Trust lives in the environment" loading="lazy" /><span>Trust lives in the environment</span></a></div>
+<h4>Hands-on, close to my own work</h4>
+      <p>The demo built the <code>latex-ocr-env</code> environment and trained a vision-language model against it with TRL and GRPO, on a free GPU. The task: a VLM sees an image of a formula and writes the LaTeX. The reward: does it render back to the same maths? The data was <code>unsloth/LaTeX_OCR</code>.</p>
+      <div class="ev-bars" role="img" aria-label="Eval reward before and after GRPO"><p class="ev-bars-t">Eval reward before and after GRPO</p><div class="ev-bar good"><span>glm-ocr</span><em><i style="--w:66%"></i></em><b>0.449 &rarr; 0.664</b></div><div class="ev-bar good"><span>gemma-e2b</span><em><i style="--w:57%"></i></em><b>0.392 &rarr; 0.570</b></div><div class="ev-bar good"><span>qwen3.5-2b</span><em><i style="--w:71%"></i></em><b>0.688 &rarr; 0.710</b></div><div class="ev-bar good"><span>qwen3-vl-2b</span><em><i style="--w:72%"></i></em><b>0.615 &rarr; 0.723</b></div></div>
+      <p>The deck ended with &ldquo;Do it yourself&rdquo;: the full tutorial, with the env, TRL and GRPO, runs on a free GPU. Next on my list is his &ldquo;ultimate guide to RL environments&rdquo;, a Hugging Face write-up published in May 2026.</p>
+      <div class="ev-links"><a class="ev-btn" href="https://drive.google.com/file/d/1i4Th8dGvWWQ8SSbdeGoSlzgR1yjddog3/view?usp=drive_link"><i class="fas fa-file-powerpoint"></i> Slides</a><a class="ev-btn" href="https://github.com/openenv/OpenEnv"><i class="fab fa-github"></i> OpenEnv</a><a class="ev-btn" href="https://github.com/huggingface/Repo2RLEnv"><i class="fab fa-github"></i> Repo2RLEnv</a><a class="ev-btn" href="https://github.com/adithya-s-k/RL_Envs_101"><i class="fab fa-github"></i> Tutorial code</a><a class="ev-btn" href="https://huggingface.co/spaces/AdithyaSK/latex-ocr-env"><i class="fas fa-rocket"></i> LaTeX OCR env</a></div>
+</div>
+<button type="button" class="ev-close"><i class="fas fa-chevron-up"></i> Close this talk</button>
+</div>
+</details><details class="ev-talk" id="talk-4" data-n="4" style="--ac:#f28c18">
+<summary class="ev-talk-head"><span class="ev-num"><i class="fas fa-diagram-project"></i> Talk 4</span><div class="ev-sum"><h3>Scaling up, one dimension at a time</h3><p class="ev-by"><a href="https://www.linkedin.com/in/mansi-agarwal-a72bbab2/">Mansi Agarwal</a> &middot; Senior ML Engineer, PyTorch Engineering, Red Hat</p><p class="ev-teaser"><i class="fas fa-bolt"></i><span>Add a kind of parallelism by adding a mesh dimension, not by rewriting the training loop.</span></p><p class="ev-meta"><span><i class="far fa-clock"></i> 5 min read</span><span><i class="fas fa-diagram-project"></i> 2 diagrams</span><span><i class="fas fa-code"></i> code</span><span><i class="far fa-image"></i> 3 photos</span></p></div><span class="ev-thumb" aria-hidden="true"><img src="/assets/images/events/redhat-pytorch-hf-2026/devicemesh.webp" alt="" loading="lazy" /></span><span class="ev-chev" aria-hidden="true"><i class="fas fa-chevron-down"></i></span></summary>
+<div class="ev-talk-body">
+<div class="ev-text">
+      <p>The title was <em>composable parallelism with DeviceMesh and DTensor</em>. Mansi started with the parallelism zoo. Data parallel (DDP), fully sharded (FSDP), tensor parallel (TP) and pipeline parallel (PP) each have their own API, their own wrapper and their own state-dict format. Combining them means manual plumbing and version-specific hacks. A new kind of parallelism means rewriting the training loop. Her question: <em>what if parallelism was composable, like adding dimensions to a grid?</em></p>
+      <h4>The old way</h4>
+      <p>One slide showed what it took to mix FSDP with TP before any of this. Five steps: compute the rank groups by hand, create the process groups by hand, write your own TP layers instead of <code>nn.Linear</code>, change the model code, and wrap with FSDP1. About 100 lines. Forget one manual all-reduce and the results are silently wrong. And adding PP later means a third set of groups.</p>
+      <h4>Three primitives</h4>
+      <ul>
+        <li><strong>DeviceMesh.</strong> It describes your GPU topology as a multi-dimensional grid. A 4&times;2 grid means 4 groups for data parallel and 2 for tensor parallel. You name each dimension, like <code>dp</code> and <code>tp</code>, and pick sub-meshes by name.</li>
+        <li><strong>DTensor.</strong> It makes every tensor aware of how it is distributed. A placement is <code>Shard(dim)</code>, <code>Replicate()</code> or <code>Partial()</code>.</li>
+        <li><strong>FSDP2 (<code>fully_shard</code>).</strong> Sharded data parallel as a composable transform, rebuilt on DTensor.</li>
+      </ul>
+      <p>Communication becomes automatic. For <code>dtensor_a @ dtensor_b</code>, if one side is sharded and the op needs it whole, DTensor adds the all-gather for you. Her line: <em>you write the maths, DTensor handles the communication.</em> Under the hood, every ATen op is intercepted. A sharding rule is looked up (over 410 ops are covered), the cheapest one is chosen, collectives are added if the inputs do not match, and the op runs on the local shards. An op with no rule raises an error. It does not silently fall back to replicating.</p>
+      <figure class="dg "><svg viewBox="0 0 364 286" role="img" aria-label="A device mesh of 4 by 2"><text x="132.0" y="24" text-anchor="middle" class="t-l">tp 0</text><text x="218.0" y="24" text-anchor="middle" class="t-l">tp 1</text><text x="84" y="66.0" text-anchor="end" class="t-l">dp 0</text><rect x="96" y="40" width="72" height="42" rx="7" class="gpu"/><text x="132.0" y="66.0" text-anchor="middle" class="gt">GPU 0</text><rect x="182" y="40" width="72" height="42" rx="7" class="gpu"/><text x="218.0" y="66.0" text-anchor="middle" class="gt">GPU 1</text><text x="84" y="122.0" text-anchor="end" class="t-l">dp 1</text><rect x="96" y="96" width="72" height="42" rx="7" class="gpu"/><text x="132.0" y="122.0" text-anchor="middle" class="gt">GPU 2</text><rect x="182" y="96" width="72" height="42" rx="7" class="gpu"/><text x="218.0" y="122.0" text-anchor="middle" class="gt">GPU 3</text><text x="84" y="178.0" text-anchor="end" class="t-l">dp 2</text><rect x="96" y="152" width="72" height="42" rx="7" class="gpu"/><text x="132.0" y="178.0" text-anchor="middle" class="gt">GPU 4</text><rect x="182" y="152" width="72" height="42" rx="7" class="gpu"/><text x="218.0" y="178.0" text-anchor="middle" class="gt">GPU 5</text><text x="84" y="234.0" text-anchor="end" class="t-l">dp 3</text><rect x="96" y="208" width="72" height="42" rx="7" class="gpu"/><text x="132.0" y="234.0" text-anchor="middle" class="gt">GPU 6</text><rect x="182" y="208" width="72" height="42" rx="7" class="gpu"/><text x="218.0" y="234.0" text-anchor="middle" class="gt">GPU 7</text><rect x="91" y="91" width="168" height="52" rx="10" class="grp-tp"/><text x="272" y="122.0" class="t-tp">tensor-parallel group</text><rect x="177" y="35" width="82" height="220" rx="10" class="grp-dp"/><text x="218.0" y="280" text-anchor="middle" class="t-dp">data-parallel group</text></svg><figcaption>A <code>(4, 2)</code> mesh with the dimensions <code>dp</code> and <code>tp</code>. Each GPU sits in one tensor-parallel group (a row) and one data-parallel group (a column). Pick a group by name and the collectives follow.</figcaption></figure>
+      <div class="ev-inl ev-inl-2"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/devicemesh.webp" data-cap="What is a DeviceMesh?" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/devicemesh.webp" alt="What is a DeviceMesh?" loading="lazy" /><span>What is a DeviceMesh?</span></a><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/dtensor.webp" data-cap="DTensor placement types" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/dtensor.webp" alt="DTensor placement types" loading="lazy" /><span>DTensor placement types</span></a></div>
+<h4>&ldquo;Locally optimal&rdquo;</h4>
+      <p>DTensor picks the best sharding for each op as it goes. It does not look at the whole graph, so the full plan may not be the best one. JAX with GSPMD takes the other path. It looks at the whole graph and can find a globally optimal plan, but it is compiler-first. DTensor is eager-first, so you can debug it with <code>print</code> and <code>pdb</code>. Mansi was honest about the trade-off: eager-first gives up global optimality to keep debugging easy.</p>
+      <h4>FSDP2</h4>
+      <p>FSDP2 is FSDP1 rebuilt on DTensor. Every parameter is its own DTensor, not one big FlatParameter. It is an in-place transform, not a wrapper, so <code>isinstance(model, MyTransformer)</code> still works. LoRA and frozen layers work, fp8 works, and sharded checkpoints need no communication. FSDP1 is deprecated.</p>
+      <p>The flow per layer: all-gather the parameters before forward, run, and free the memory after. Backward does the same, then a reduce-scatter turns the partial gradients into shards. One slide made a point clearly. FSDP2's hooks decide when things happen. DTensor only executes. FSDP2 even skips DTensor's dispatch for its own collectives, so it does not pay the eager overhead.</p>
+      <h4>From one GPU to many dimensions</h4>
+      <p>The code walkthrough made it real. One GPU, then DDP, which is one added line. Then FSDP2, where the training loop stays the same.</p>
+      <pre class="ev-code"><code># Stage 1: one GPU
+model = MyTransformer().cuda()
+optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
+for batch in dataloader:
+    optimizer.zero_grad()
+    loss = model(batch).sum()
+    loss.backward()
+    optimizer.step()
+
+# Stage 2: DDP, one line added
+dist.init_process_group(&quot;nccl&quot;)
+model = DDP(MyTransformer().cuda())
+
+# Stage 3: FSDP2, training loop unchanged
+mesh = init_device_mesh(&quot;cuda&quot;, (world_size,))
+model = MyTransformer().cuda()
+for layer in model.layers:
+    fully_shard(layer, mesh=mesh)   # shard each layer
+fully_shard(model, mesh=mesh)       # shard the root module</code></pre>
+      <p>Then 2D parallelism, a few more lines. Apply tensor parallel on the <code>tp</code> mesh, with column-wise layers for the qkv and the first FFN layer and row-wise for the outputs. Then call <code>fully_shard</code> on the <code>dp</code> mesh.</p>
+      <pre class="ev-code"><code># Stage 4: FSDP2 + tensor parallel on a 2D mesh
+mesh = init_device_mesh(&quot;cuda&quot;, (4, 2),
+                        mesh_dim_names=(&quot;dp&quot;, &quot;tp&quot;))
+model = MyTransformer().cuda()
+
+# step 1: TP on the tp sub-mesh
+for layer in model.layers:
+    parallelize_module(layer, mesh[&quot;tp&quot;], {
+        &quot;attn.qkv&quot;:  ColwiseParallel(),
+        &quot;attn.proj&quot;: RowwiseParallel(),
+        &quot;ffn.w1&quot;:    ColwiseParallel(),
+        &quot;ffn.w2&quot;:    RowwiseParallel(),
+    })
+# step 2: FSDP on the dp sub-mesh
+for layer in model.layers:
+    fully_shard(layer, mesh=mesh[&quot;dp&quot;])
+fully_shard(model, mesh=mesh[&quot;dp&quot;])</code></pre>
+      <figure class="dg "><svg viewBox="0 0 560 220" role="img" aria-label="Tensor parallel: column split then row split, one all-reduce"><defs><marker id="mk3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs><rect x="4" y="90" width="56" height="40" rx="8" class="bx bx-a"/><text x="32.0" y="115" text-anchor="middle" class="bt2">x</text><text x="104" y="22" class="t-l">GPU 0</text><rect x="100" y="28" width="132" height="40" rx="8" class="bx bx-n"/><text x="166.0" y="53" text-anchor="middle" class="bt2">x &middot; W1 (cols)</text><rect x="246" y="28" width="48" height="40" rx="8" class="bx bx-n"/><text x="270.0" y="53" text-anchor="middle" class="bt2">act</text><rect x="308" y="28" width="120" height="40" rx="8" class="bx bx-n"/><text x="368.0" y="53" text-anchor="middle" class="bt2">&middot; W2 (rows)</text><path d="M60 110L98 48" class="ar" marker-end="url(#mk3)"/><path d="M232 48L244 48" class="ar" marker-end="url(#mk3)"/><path d="M294 48L306 48" class="ar" marker-end="url(#mk3)"/><path d="M428 48L452 110" class="ar" marker-end="url(#mk3)"/><text x="104" y="146" class="t-l">GPU 1</text><rect x="100" y="152" width="132" height="40" rx="8" class="bx bx-n"/><text x="166.0" y="177" text-anchor="middle" class="bt2">x &middot; W1 (cols)</text><rect x="246" y="152" width="48" height="40" rx="8" class="bx bx-n"/><text x="270.0" y="177" text-anchor="middle" class="bt2">act</text><rect x="308" y="152" width="120" height="40" rx="8" class="bx bx-n"/><text x="368.0" y="177" text-anchor="middle" class="bt2">&middot; W2 (rows)</text><path d="M60 110L98 172" class="ar" marker-end="url(#mk3)"/><path d="M232 172L244 172" class="ar" marker-end="url(#mk3)"/><path d="M294 172L306 172" class="ar" marker-end="url(#mk3)"/><path d="M428 172L452 110" class="ar" marker-end="url(#mk3)"/><rect x="452" y="90" width="104" height="40" rx="8" class="bx bx-e"/><text x="504.0" y="115" text-anchor="middle" class="bt2">all-reduce</text></svg><figcaption>Split the first matrix by columns and the second by rows. Each GPU works alone until the end, then one all-reduce adds the partial results.</figcaption></figure>
+      <p class="ev-call"><i class="fas fa-lightbulb"></i><span><em>Adding parallelism is adding a dimension to the mesh.</em> 1D is FSDP only. 2D, a 4&times;2 mesh, is FSDP plus TP. 3D adds PP. 4D adds CP. The next one adds expert parallel for MoE. Each dimension is independent, so you can mix and match based on your hardware.</span></p>
+      <h4>Compile and checkpoints</h4>
+      <p><code>torch.compile</code> removes DTensor's eager overhead. Her ordering rule was: activation checkpoint, then <code>fully_shard</code>, then compile last. Start with <code>fullgraph=False</code> to find graph breaks, and set <code>compile_threads=1</code>, because background threads can hang a distributed run. One caution. TorchTitan, as far as I could read it, compiles each block before applying FSDP, so check its current code before you copy either order.</p>
+      <p>Checkpointing with <code>torch.distributed.checkpoint</code> needs no communication on save. An async save was 10 to 20 times faster, 148 s down to 6.3 s for a 7B model. And it re-shards when you load: save on 8 GPUs, load on 16. That is one piece of elastic training, not all of it. Elastic training also needs something to notice the change and restart the job, like <code>torchrun</code> or TorchFT. There is more on this in the questions below.</p>
+      <pre class="ev-code"><code># The ordering rule: checkpoint -&gt; fully_shard -&gt; compile
+for layer in model.layers:
+    checkpoint(layer)              # 1. activation checkpoint
+    fully_shard(layer, mesh=mesh)  # 2. shard
+fully_shard(model, mesh=mesh)
+model = torch.compile(model)       # 3. compile LAST
+
+# Distributed checkpointing
+dcp.save(model.state_dict(), checkpoint_id=&quot;epoch_5&quot;)        # communication-free
+dcp.load(model.state_dict(), checkpoint_id=&quot;epoch_5&quot;)        # works on a different GPU count
+future = dcp.async_save(model.state_dict(), checkpoint_id=&quot;epoch_5&quot;)   # 10-20x faster</code></pre>
+      <h4>What the docs don't tell you</h4>
+      <p>One slide listed the known limits. DTensor's eager dispatch costs about 7&times; per op, though compile removes it. About 58 ATen ops still have no strategy. Views that work on plain tensors can break. <code>reduce_dtype</code> is ignored for the TP all-reduce, a silent precision loss. HSDP with mixed precision uses 3&times; the gradient memory on a 2D mesh. There is no uneven sharding yet, which blocks clean MoE expert parallelism. And shape changes can trigger full recompiles. Her words: these are the costs of an eager-first composable design.</p>
+      <h4>What is next</h4>
+      <p>AutoParallel is experimental. It runs a linear program over a compiled graph to find the sharding, and it discovers FSDP, TP and EP on its own. It was in development on LLaMA-3 at 64 and 256 GPUs. Also on the list: DTensor erasure, Symmetric Memory, TorchFT, Monarch (one Python script for the whole cluster), zero-bubble pipeline parallelism, and compiler-assisted backward sharding. Her summary: eager composable primitives today, compiler-optimized sharding tomorrow.</p>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/key-takeaways.webp" data-cap="Mansi's key takeaways slide" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/key-takeaways.webp" alt="Mansi's key takeaways slide" loading="lazy" /><span>Mansi's key takeaways slide</span></a></div>
+<div class="ev-links"><a class="ev-btn" href="https://drive.google.com/file/d/1IeZ4VxjP-sl4AnhMfrs-VRVg9Y58DYdW/view?usp=sharing"><i class="fas fa-file-powerpoint"></i> Slides</a><a class="ev-btn" href="https://docs.pytorch.org/docs/stable/distributed.tensor.html"><i class="fas fa-book-open"></i> DTensor docs</a><a class="ev-btn" href="https://github.com/pytorch/torchtitan"><i class="fab fa-github"></i> TorchTitan</a><a class="ev-btn" href="https://huggingface.co/spaces/nanotron/ultrascale-playbook"><i class="fas fa-book-open"></i> Ultra-Scale Playbook</a><a class="ev-btn" href="https://huggingface.co/docs/accelerate/en/concept_guides/fsdp1_vs_fsdp2"><i class="fas fa-book-open"></i> FSDP1 vs FSDP2</a></div>
+</div>
+<button type="button" class="ev-close"><i class="fas fa-chevron-up"></i> Close this talk</button>
+</div>
+</details><details class="ev-talk" id="talk-5" data-n="5" style="--ac:#c93a6d">
+<summary class="ev-talk-head"><span class="ev-num"><i class="fas fa-network-wired"></i> Talk 5</span><div class="ev-sum"><h3>Zero-copy GPU-to-GPU communication</h3><p class="ev-by"><a href="https://www.linkedin.com/in/arkadip-maitra/">Arkadip Maitra</a> &middot; PyTorch Engineering, Red Hat</p><p class="ev-teaser"><i class="fas fa-bolt"></i><span>Under the training loop, extra copies and extra distance can cost more than the model code you tuned.</span></p><p class="ev-meta"><span><i class="far fa-clock"></i> 6 min read</span><span><i class="fas fa-diagram-project"></i> 1 diagram</span><span><i class="far fa-image"></i> 1 photo</span></p></div><span class="ev-thumb" aria-hidden="true"><img src="/assets/images/events/redhat-pytorch-hf-2026/comms-timeline.webp" alt="" loading="lazy" /></span><span class="ev-chev" aria-hidden="true"><i class="fas fa-chevron-down"></i></span></summary>
+<div class="ev-talk-body">
+<div class="ev-text">
+      <p>Arkadip went below the training loop, to how GPUs talk to each other. He began with <code>c10d</code>, the default PyTorch distributed layer. User code calls the <code>torch.distributed</code> API, which goes to a ProcessGroup, which picks a backend like NCCL, Gloo, MPI or UCC. It is a general-purpose interface, it worked well across CPU and GPU, and it was a good fit up to roughly 10K GPUs. Why did it work? Training was bulk-synchronous, the collectives were regular, the host knew the metadata, and the API did not care about the backend.</p>
+      <h4>Meanwhile&hellip;</h4>
+      <p>The world around it changed. NICs got GPUDirect RDMA, better DMA engines and richer queue-pair behaviour. RoCE grew into larger AI fabrics, with congestion-control tuning. NVLink got stronger paths inside a node. And there were new fabrics: AI Clos networks, cross-zone and cross-datacentre training. A timeline put the hardware lane and the framework lane side by side. NVLink in 2014, 400G RoCE at scale in 2024, and by 2025 NCCLX and 100K+ GPUs becoming normal. On the framework side: c10d and NCCL in 2018, the GPT-4 boom in 2023, a backend and runtime race in 2024, and in 2026 comms moving into c10d.</p>
+      <p>The new workloads broke the old assumptions. MoE routing wants dynamic, fine-grained all-to-all. Tensor parallel wants compute and comms to overlap. Pipeline parallel wants send and receive between micro-batches. Inference wants fast KV cache movement. And 100K+ GPU jobs need fault tolerance and hierarchical networks. Distance started to matter a lot too.</p>
+      <div class="ev-bars" role="img" aria-label="Fabric latency multiplier by network distance (same rack = 1&times;)"><p class="ev-bars-t">Fabric latency multiplier by network distance (same rack = 1&times;)</p><div class="ev-bar "><span>same rack</span><em><i style="--w:3.3%"></i></em><b>1&times;</b></div><div class="ev-bar warn"><span>cross-rack</span><em><i style="--w:23%"></i></em><b>7&times;</b></div><div class="ev-bar warn"><span>cross-zone</span><em><i style="--w:50%"></i></em><b>15&times;</b></div><div class="ev-bar bad"><span>cross-DC</span><em><i style="--w:100%"></i></em><b>30&times;</b></div></div>
+      <p>These are latency multipliers, from Meta's NCCLX paper. His line: comms was only one entrant in this race. The answer was <strong>TorchComms</strong>: explicit communicators, pluggable backends, richer semantics, and a path aligned with PyTorch. The stack goes: your code, the TorchComms API, an NCCLX or RCCLX backend, the CTran transport, and then IB or RoCE, NVLink, or sockets. TorchComms was announced as experimental in October 2025. The sources I found disagree on where it stands now, so check the repo before depending on it.</p>
+      <p>Then: &ldquo;many innovations were made, but let's focus on <strong>zero-copy</strong>.&rdquo;</p>
+      <div class="ev-inl"><a class="ev-photo" href="/assets/images/events/redhat-pytorch-hf-2026/comms-timeline.webp" data-cap="Hardware lane and framework lane" target="_self"><img src="/assets/images/events/redhat-pytorch-hf-2026/comms-timeline.webp" alt="Hardware lane and framework lane" loading="lazy" /><span>Hardware lane and framework lane</span></a></div>
+<h4>The default path against the zero-copy path</h4>
+      <p>Two sequence diagrams were the heart of the talk. On the <strong>default c10d path</strong>, a GPU kernel first copies your data from your buffer into NCCL's internal FIFO. A PCIe DMA moves it to the NIC. It crosses the fabric, and the receiver does the same in reverse: a DMA into a FIFO, then a GPU-kernel copy into the destination buffer. Two copies.</p>
+      <p>On the <strong>zero-copy path</strong>, the sender's NIC reads straight from your GPU buffer, and the receiver's NIC writes straight into the other GPU's buffer. No staging, and no copy kernels. A CPU progress thread drives the transfer, so GPU cores are not used for the copy.</p>
+      <figure class="dg dg-tight"><p class="dg-rowt">Default path: two copies</p><div class="dg-flow"><span class="dgf-n dgf-n">your tensor<br>on GPU</span><span class="dgf-a dgf-ab"><i class="fas fa-arrow-right"></i><small>copy kernel</small></span><span class="dgf-n dgf-bad">NCCL<br>buffer</span><span class="dgf-a dgf-a"><i class="fas fa-arrow-right"></i><small>PCIe DMA</small></span><span class="dgf-n dgf-n">NIC</span><span class="dgf-a dgf-a"><i class="fas fa-arrow-right"></i><small>network</small></span><span class="dgf-n dgf-n">NIC</span><span class="dgf-a dgf-a"><i class="fas fa-arrow-right"></i><small>DMA</small></span><span class="dgf-n dgf-bad">NCCL<br>buffer</span><span class="dgf-a dgf-ab"><i class="fas fa-arrow-right"></i><small>copy kernel</small></span><span class="dgf-n dgf-n">their tensor<br>on GPU</span></div><p class="dg-rowt dg-good">Zero-copy path: none</p><div class="dg-flow"><span class="dgf-n dgf-n">your tensor<br>on GPU</span><span class="dgf-a dgf-a"><i class="fas fa-arrow-right"></i><small>RDMA read</small></span><span class="dgf-n dgf-n">NIC</span><span class="dgf-a dgf-a"><i class="fas fa-arrow-right"></i><small>network</small></span><span class="dgf-n dgf-n">NIC</span><span class="dgf-a dgf-a"><i class="fas fa-arrow-right"></i><small>RDMA write</small></span><span class="dgf-n dgf-good">their tensor<br>on GPU</span></div><figcaption>Red marks a copy. On the default path a GPU kernel copies your data into NCCL&rsquo;s buffer, and does it again at the other end. With zero-copy the NIC reads and writes your tensors directly.</figcaption></figure>
+      <h4>The efficiency gains</h4>
+      <div class="ev-stats">
+        <div><strong>2&times;</strong><span>copy tax saved</span></div>
+        <div><strong>1.09&ndash;2.7&times;</strong><span>faster comm</span></div>
+        <div><strong>2,560</strong><span>threads saved</span></div>
+        <div><strong>up to 50%</strong><span>fewer thread blocks</span></div>
+      </div>
+      <p>His footnote matters: thread-count reductions refer to specific communication kernels, and speedups are for the message sizes in the source, about 1 MB to 128 MB, in medium-message point-to-point cases. I checked each number against Meta's NCCLX paper. The <strong>1.09&ndash;2.7&times;</strong> speed-up is in the paper, for exactly that range. The &ldquo;2&times; copy tax&rdquo; is the paper's worst-case cost of copying across hosts, so it is a bound and not a measured saving. The 2,560 comes from a copy-based send using 4 thread blocks of 640 threads, so it is derived. And the &ldquo;up to 50% fewer thread blocks&rdquo; comes from a different feature, the fault-tolerant all-reduce, which uses 2 thread blocks where NCCL uses 4.</p>
+      <h4>How the transfer works</h4>
+      <p>A <em>wait and stall</em> diagram showed the host side. The host calls and queues the op. A CPU progress thread picks it up, and the host orders the stream. The GPU stream stalls at one wait point while earlier kernels finish. Meanwhile the progress thread chooses the algorithm, posts the RDMA, and polls the completion queue. Then it completes the op, which releases the wait, and the next kernels run.</p>
+      <p>He compared RDMA <em>put</em> and <em>get</em>. With put, the source writes its payload into the destination's window tensor, then writes a signal flag. The destination polls <code>wait_signal()</code>, sees the flag, and launches the GPU kernel that consumes the data. With get, the requester asks to read the responder's source tensor. The payload comes across by RDMA read, a local ready flag is set, and the responder's state does not change.</p>
+      <p>Underneath, CTran IB opens a <em>virtual connection</em>. It has a control queue pair for setup, a notify queue pair for completion messages, an atomic one for signals and flags, and one or more data queue pairs for the payload. A big request is chunked and spread over several NICs and queue pairs, with sequence numbers. The fabric may deliver the packets out of order, so the receiver keeps a bitmask of what it has seen and the next expected number, reassembles the data, and completes the request. One long diagram tied it all together: a call to <code>comms.some_call()</code>, through TorchComms and RCCLX, the NCCLX API and the CTran mapper picking IB, then a DMA read from one GPU's memory, a packet on the wire, a key and address check at the other NIC, and a DMA write into the other GPU's memory.</p>
+      <h4>How comms fare</h4>
+      <p>The last slides were charts. The first compared normalized transfer latency, zero-copy against copy-based, as the network gets farther away. I read these values off the plot, so they are approximate.</p>
+      <div class="ev-bars" role="img" aria-label="Normalized transfer latency (CTran zero-copy vs NCCL copy-based)"><p class="ev-bars-t">Normalized transfer latency (CTran zero-copy vs NCCL copy-based)</p><div class="ev-bar "><span>cross-host, zero-copy</span><em><i style="--w:33%"></i></em><b>1.00</b></div><div class="ev-bar bad"><span>cross-host, copy</span><em><i style="--w:67%"></i></em><b>2.00</b></div><div class="ev-bar "><span>cross-rack, zero-copy</span><em><i style="--w:52%"></i></em><b>~1.55</b></div><div class="ev-bar bad"><span>cross-rack, copy</span><em><i style="--w:70%"></i></em><b>~2.1</b></div><div class="ev-bar "><span>cross-zone, zero-copy</span><em><i style="--w:78%"></i></em><b>~2.35</b></div><div class="ev-bar bad"><span>cross-zone, copy</span><em><i style="--w:100%"></i></em><b>3.0</b></div></div>
+      <p>The next chart was the cross-host copy tax for medium-message point-to-point: 2.00&times; for copy-based against 1.00&times; for zero-copy. Then bandwidth. Peak GPUDirect bandwidth was 48.55 GB/s over ibverbs, 48.88 GB/s over EFA and 27.85 GB/s over NVMe-oF. And RoCE matched InfiniBand on collective bus bandwidth, 232.6 against 230.7 GB/s. I could not trace those last two charts to a source. A vendor-run test reports similar RoCE and IB numbers, so treat them as claims.</p>
+      <div class="ev-links"><a class="ev-btn" href="https://drive.google.com/file/d/1rdtIDEUM-pX73TQkONHLmHnCQaVWvKJT/view?usp=drive_link"><i class="fas fa-file-powerpoint"></i> Slides</a></div>
+</div>
+<button type="button" class="ev-close"><i class="fas fa-chevron-up"></i> Close this talk</button>
+</div>
+</details>
+        
+<section class="ev-take" id="takeaways">
+  <h3>What I am taking away</h3>
+  <div class="ev-take-grid">
+    <div class="ev-tok"><em>tok 01</em><strong>Measure first</strong><span>Profile before you optimize. Not every slowdown is a model problem.</span></div>
+    <div class="ev-tok"><em>tok 02</em><strong>Launch less</strong><span>Small work is overhead bound. Give the GPU more work per launch, or fuse ops.</span></div>
+    <div class="ev-tok"><em>tok 03</em><strong>Reuse the cache</strong><span>Prefill is compute, decode is memory. A shared prefix should be computed once.</span></div>
+    <div class="ev-tok"><em>tok 04</em><strong>Rewards get gamed</strong><span>A model does the reward, not the task. The trust has to live in the environment.</span></div>
+    <div class="ev-tok"><em>tok 05</em><strong>Compose, do not rewrite</strong><span>Add a mesh dimension, not a new training stack.</span></div>
+    <div class="ev-tok"><em>tok 06</em><strong>Look under the loop</strong><span>Copies and distance in the network can cost more than the model code you tuned.</span></div>
+  </div>
+  <p class="ev-take-end">The theme of the night, in one line: move from using AI to building the stack under it.</p>
+</section>
+        <section class="ev-qa" id="questions"><h3>Questions, answered</h3><p class="ev-qa-intro">Four questions that stayed with me after the talks. The short answer comes first. Tap one to open it.</p><details class="ev-q" open><summary><span>vLLM or SGLang: when should I use which?</span><i class="fas fa-chevron-down"></i></summary><div class="ev-q-body"><p class="ev-short"><strong>Half true.</strong> &ldquo;SGLang for multi-turn and big MoE, vLLM for the rest&rdquo; is a fair starting rule. It is not a law, and the gap keeps shrinking.</p>
+<h4>Multi-turn chat: mostly true</h4>
+<p>Each turn re-sends the whole chat so far. A good engine reuses the KV cache from the last turn and only computes the new part.</p>
+<ul>
+  <li><strong>SGLang</strong> keeps the KV cache of finished requests in a radix tree. It matches prefixes one token at a time. It also keeps the cache of the replies, not just the prompts. vLLM does this too, but only for full blocks. Its scheduler is cache-aware, so it tries to run requests that share a prefix together.</li>
+  <li><strong>vLLM</strong> hashes fixed-size blocks. Each block's hash includes the hash of the block before it. Only <em>full</em> blocks are reused. With a block size of 4, a 10-token match reuses 8 tokens. In general you lose at most one block minus one token. For a long chat, that is small. The default block size has changed between versions, so check yours.</li>
+  <li>The tree helps most when conversations <em>branch</em>: agents, tree-of-thought, many users sharing one long system prompt or document.</li>
+  <li>One more thing changed. vLLM V1 turned prefix caching on by default. They report under 1% throughput loss even when nothing hits the cache. So old comparisons, where vLLM ran without caching, are out of date.</li>
+</ul>
+<h4>Big MoE models: partly true</h4>
+<p>MoE is different because each token only visits a few experts. The tokens must travel to the GPUs that hold those experts. That is an all-to-all. Expert load is also uneven, so the busiest GPU slows everyone. And the attention cache gets copied on every GPU if you use plain tensor parallel.</p>
+<ul>
+  <li>SGLang published a full open recipe for DeepSeek: data-parallel attention, expert parallelism with DeepEP, a load balancer for experts, two-batch overlap, and prefill/decode disaggregation. On 96 H100s they report 52.3k input and 22.3k output tokens per second per node. These are their own numbers.</li>
+  <li>vLLM is <em>not</em> limited to dense models. Its docs describe data-parallel attention with expert parallelism (DeepEP backends) and disaggregated prefill and decode.</li>
+  <li>So who is faster on MoE depends on the model, the GPUs and the release. It moves quickly.</li>
+  <li>Both engines have also moved on cache. Both now handle hybrid models. Both can push cache out of GPU memory: SGLang with HiCache, vLLM with an offloading connector or LMCache.</li>
+</ul>
+<h4>Dense models: no clear rule</h4>
+<p>vLLM's real edge is breadth. It supports many models and many kinds of hardware, and a lot of tooling is built around it. For single-turn requests with no shared prefix, both do similar work. I found only a few independent tests, and they disagree by workload. One academic trace study (CCL-Bench) reports vLLM using the GPU more efficiently on small dense models, and SGLang spending less of each step on communication on one small MoE model. Both ran on A100s with small models, so treat it as a hint. Most other comparisons online are vendor or blog posts.</p>
+<div class="ev-table-wrap"><table class="ev-table">
+<thead><tr><th>Your workload</th><th>Start with</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Chat, agents, long shared context</td><td>SGLang, then test vLLM</td><td>Token-level prefix reuse, branching, cache-aware scheduling.</td></tr>
+<tr><td>RAG with one big shared document, few-shot with fixed examples</td><td>Either, with prefix caching on</td><td>Both reuse a shared start. Put the stable text first.</td></tr>
+<tr><td>DeepSeek-class MoE on many GPUs</td><td>SGLang has the most written recipe</td><td>vLLM can do it too. Compare on your cluster.</td></tr>
+<tr><td>One-shot jobs, no shared prefix</td><td>Whichever supports your model and hardware</td><td>Little to gain from the cache.</td></tr>
+<tr><td>Unusual hardware, brand-new model</td><td>Check both support pages first</td><td>Support, not speed, decides here.</td></tr>
+</tbody></table></div>
+<p><strong>How to decide for real:</strong> replay your own traffic on both. Same GPU, same precision, prefix caching on for both. Measure time to first token, tokens per second and the slowest 1% of requests. Remember the cache only helps if the next turn lands on the same replica, so route sticky. <strong>Match the settings too.</strong> In one 2026 controlled study, much of the default gap between engines came from different defaults such as chunked prefill, not from the cache design. If one engine has chunked prefill on and the other off, you are not comparing the caches.</p>
+<p class="ev-src"><strong>Sources:</strong> <a href="https://lmsys.org/blog/2024-01-17-sglang/">SGLang / RadixAttention post</a> &middot; <a href="https://docs.vllm.ai/en/stable/design/prefix_caching.html">vLLM prefix caching design</a> &middot; <a href="https://vllm.ai/blog/2025-01-27-v1-alpha-release">vLLM V1 release post</a> &middot; <a href="https://lmsys.org/blog/2025-05-05-large-scale-ep/">SGLang: DeepSeek on 96 H100s</a> &middot; <a href="https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment.html">vLLM expert-parallel docs</a> &middot; <a href="https://arxiv.org/abs/2611.05991">A controlled study of serving-engine settings and caches (2026)</a> &middot; <a href="https://arxiv.org/abs/2605.06544">CCL-Bench</a></p></div></details><details class="ev-q"><summary><span>Why do vLLM and SGLang give slightly different results from the Hugging Face model?</span><i class="fas fa-chevron-down"></i></summary><div class="ev-q-body"><p class="ev-short">Numeric drift. Floating-point maths is not associative, so a different kernel, a different fusion or a different batch changes the last few bits. Those bits pile up over dozens of layers. It is noise, not a bug, and it is not the same thing as lower accuracy.</p>
+<h4>Start with the surprising fact</h4>
+<p>Adding numbers in a different order can give a different answer. With 16-bit floats the effect is easy to see.</p>
+<pre class="ev-code"><code>import torch
+x   = torch.tensor(256.0, dtype=torch.bfloat16)
+one = torch.tensor(1.0,   dtype=torch.bfloat16)
+
+print((x + one) + one)   # 256.  each +1 is rounded away
+print(x + (one + one))   # 258.  the two ones are added first</code></pre>
+<p>bfloat16 keeps only about three significant digits. Near 256 the gap between two neighbouring numbers is 2, so adding 1 rounds straight back down. The sum of a long vector works the same way, just with smaller errors. The answer depends on the order of the additions.</p>
+<h4>Why the order is different in every engine</h4>
+<ul>
+  <li><strong>Different kernels.</strong> Hugging Face usually runs plain PyTorch ops, with SDPA for attention. vLLM and SGLang use FlashAttention or FlashInfer, paged attention and their own matmul tiling. A matmul sums along its inner dimension in tiles, and the tile size and the way it splits the work change the order.</li>
+  <li><strong>Fused ops.</strong> An engine fuses things like add-and-RMSNorm, or the activation with the multiply. Inside a fused kernel the in-between values can stay in fp32. An unfused version rounds to bf16 after every op. Neither is wrong, but they round in different places.</li>
+  <li><strong>Different shapes.</strong> The engine picks a kernel for the batch it has right now. The same request in a batch of 1 and in a batch of 64 can take different kernels and a different reduction order. That is why the same prompt can give different logits from one run to the next on a busy server.</li>
+  <li><strong>Different ways of building the cache.</strong> An engine may prefill in chunks, reuse a cached prefix, or fill the KV cache in one batched pass. The cache values it stores differ in the last bits from a one-shot pass.</li>
+  <li><strong>Parallelism.</strong> With tensor parallel, partial sums from each GPU are added in an all-reduce. The order of that sum depends on the number of GPUs and the algorithm.</li>
+</ul>
+<h4>Why a tiny difference can change the text</h4>
+<p>Each layer adds a little rounding error to the one before. After 32 or 80 layers the logits are close, but not identical. That is fine until two tokens are nearly tied. Then the top choice can flip. With greedy decoding, one flipped token changes every token after it. So two texts can look quite different even though the logits agreed to about two or three digits.</p>
+<h4>Is it lower accuracy?</h4>
+<p>Usually not. The Hugging Face run is not the truth either. It is also bf16, and it also has rounding error against a float32 reference. If you want to know which one is closer, compare both with fp32. On benchmarks, two bf16 runs of the same model typically land within the noise of each other. My rule of thumb: a gap of a few tenths of a point is drift, and a gap of several points is worth hunting as a bug.</p>
+<h4>Check these before you blame drift</h4>
+<ul>
+  <li><strong>The dtype.</strong> Transformers can load fp32 unless you pass a dtype. vLLM uses the dtype in the model config. You may be comparing fp32 with bf16.</li>
+  <li><strong>The chat template and special tokens.</strong> A missing or doubled BOS token, or a different template, changes the prompt itself.</li>
+  <li><strong>Sampling settings.</strong> Compare greedy with greedy, and check temperature, top-p and the default generation config on each side.</li>
+  <li><strong>Quantization.</strong> An FP8 or INT4 checkpoint loses real accuracy. That is not drift.</li>
+</ul>
+<h4>How to measure it properly</h4>
+<p>Do not compare generated text. Feed both engines the same token ids and compare the log-probabilities of those tokens. Look at the mean and the maximum difference per token. Small differences, of the order of 1e-2 in bf16, are normal. A large jump on a few tokens points to a real difference, such as a wrong mask, a wrong rotary scale or a different template.</p>
+<h4>When it matters, and what you can do</h4>
+<ul>
+  <li><strong>RL training.</strong> The rollout engine and the trainer compute token probabilities in different ways, even with identical weights. The small mismatch makes the data slightly off-policy. Teams watch for this and, in some setups, correct for it with importance weights or run the engine in fp32 for the final layer.</li>
+  <li><strong>Reproducible outputs.</strong> Both engines now have a batch-invariant mode, so a request gives the same bits whatever else is in the batch. In vLLM it is the <code>VLLM_BATCH_INVARIANT=1</code> environment variable. In SGLang it is the <code>--enable-deterministic-inference</code> flag. It costs some speed.</li>
+  <li><strong>Evals.</strong> Use the same engine for every model you compare, and fix the dtype and the sampling settings.</li>
+</ul>
+<p class="ev-src"><strong>Sources:</strong> <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Defeating nondeterminism in LLM inference (Thinking Machines Lab)</a> &middot; <a href="https://docs.vllm.ai/en/latest/features/batch_invariance.html">vLLM: batch invariance</a> &middot; <a href="https://docs.sglang.ai/advanced_features/deterministic_inference.html">SGLang: deterministic inference</a> &middot; <a href="https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html">What every computer scientist should know about floating-point arithmetic</a></p></div></details><details class="ev-q"><summary><span><code>dcp.load</code> can reshard on load: save on 8 GPUs, resume on 16. Is that how elastic training works inside HF Trainer, Megatron and other frameworks?</span><i class="fas fa-chevron-down"></i></summary><div class="ev-q-body"><p class="ev-short">Only in part. <code>torch.distributed.checkpoint.load</code> (<code>dcp.load</code>) is the resharding piece, and several frameworks use it, or something built on it, underneath. Elastic training also needs a launcher that notices changes, restarts the workers, and restores more than the weights. Resuming on a different <em>topology</em> is one more step, and it is still not the same thing as elastic training.</p>
+<p>The function in question is <code>torch.distributed.checkpoint.load</code>, usually imported as <code>dcp.load</code>. I first wrote that its resharding is &ldquo;exactly what elastic training needs&rdquo;. That was too strong. Here is the fuller picture, and then which frameworks use it.</p>
+<pre class="ev-code"><code>import torch.distributed.checkpoint as dcp
+
+state = {"app": AppState(model, optimizer)}      # Stateful wrapper around model + optimizer
+
+dcp.save(state, checkpoint_id="ckpt/step_1000")  # run on 8 GPUs: one file per rank
+
+# later, on 16 GPUs: build the model and the mesh first, then load into them
+dcp.load(state, checkpoint_id="ckpt/step_1000")  # each rank reads the slices it now owns</code></pre>
+<p>One detail matters. DCP loads <em>in place</em>. You build the model with its new sharding first, and DCP uses that layout to decide which slices each rank reads. That is how the new world size does not have to match the old one.</p>
+<h4>The common recipe: checkpoint, restart, reshard</h4>
+<ol>
+  <li><strong>Notice the change.</strong> A node dies or a new one joins. In <code>torchrun</code>'s elastic mode you give a range, like <code>--nnodes=MIN:MAX</code>, and a restart budget. Workers find each other through a rendezvous.</li>
+  <li><strong>Restart the whole worker group.</strong> The group is torn down and started again with the new set of workers. It does not grow or shrink while running.</li>
+  <li><strong>Reload the latest checkpoint.</strong> This is where <code>torch.distributed.checkpoint</code> helps. Each rank saved its own shard with metadata about the full tensors. On load, each rank reads the slices it now needs. So the new world size does not have to match the old one.</li>
+  <li><strong>Resume the rest of the state.</strong> Optimizer state must reshard too. The data loader position, random seeds and learning-rate schedule need to come back as well. Without the data position you repeat or skip samples.</li>
+</ol>
+<h4>Do HF Trainer, Megatron and the others use it?</h4>
+<p>I read the code and docs of each. The short version is that the resharding piece is shared, and the &ldquo;notice and restart&rdquo; piece is not part of any of them.</p>
+<ul>
+  <li><strong>HF Trainer.</strong> With FSDP, Trainer calls Accelerate's <code>save_fsdp_model</code> and <code>load_fsdp_model</code>, and the optimizer versions. For a sharded state dict, Accelerate's default (<code>use_dcp=True</code>) calls <code>dist_cp.save</code> and <code>dist_cp.load</code>, which is DCP. With DeepSpeed, Trainer calls DeepSpeed's own <code>save_checkpoint</code>. Trainer does not restart or rescale the job. You resume with <code>resume_from_checkpoint</code> under <code>torchrun</code> or your scheduler. Its data skipping counts steps, so after a change of world size the batch size per step changes too, and you need to take care. That last point is my reading of the code.</li>
+  <li><strong>Megatron Core.</strong> Its <code>dist_checkpointing</code> package uses the <code>torch_dist</code> format. The torch strategy calls PyTorch's <code>checkpoint.save</code> and <code>checkpoint.load</code> with its own save and load planners. Its docs say a checkpoint saved under one tensor, pipeline or data parallel setup can be loaded under another. That goes beyond a change of world size.</li>
+  <li><strong>TorchTitan.</strong> Its checkpointer calls <code>dcp.save</code>, <code>dcp.async_save</code> and <code>dcp.load</code> directly. That is where async saving comes from.</li>
+  <li><strong>DeepSpeed.</strong> It does not use DCP. It has its own route, Universal Checkpointing. You convert a ZeRO checkpoint to a universal format and load it with <code>checkpoint.load_universal</code> enabled, and it can then change the parallelism.</li>
+</ul>
+<p>So &ldquo;save on 8, resume on 16&rdquo; is real and common. Nobody calls it elastic training by itself, though. It is the reload step of a checkpoint-and-restart loop.</p>
+<h4>What about resuming on a different topology?</h4>
+<p>Changing the number of GPUs is the easy case. A <em>topology</em> change is when the parallel layout changes too. For example, you saved with plain FSDP on a mesh of <code>(dp=8)</code> and you resume with FSDP plus tensor parallel on <code>(dp=4, tp=2)</code>. Or, in Megatron, you saved with tensor parallel 2 and pipeline parallel 4 and you resume with tensor parallel 4 and pipeline parallel 2.</p>
+<pre class="ev-code"><code># saved on mesh (dp=8,): FSDP only
+# resumed on mesh (dp=4, tp=2): FSDP + tensor parallel
+mesh  = init_device_mesh("cuda", (4, 2), mesh_dim_names=("dp", "tp"))
+model = build_model()
+parallelize(model, mesh)                  # same parameter names, new placements
+dcp.load({"app": AppState(model, optimizer)}, checkpoint_id="ckpt/step_1000")</code></pre>
+<p>It works because DCP does not store &ldquo;rank 3 held this file&rdquo;. For every tensor it stores the global shape and where each saved chunk sits inside it. On load, each rank looks at its own new placement, works out which slice of the global tensor it needs, and reads exactly that. The old layout of ranks no longer matters. Megatron does the same job with its own sharded-tensor metadata, which is why its docs promise loading under a different tensor, pipeline or data parallel setup.</p>
+<p>The catches are real, though:</p>
+<ul>
+  <li><strong>Names must match.</strong> The saved and the new model need the same parameter names. A wrapper that adds a prefix, or <code>torch.compile</code>, can break this. That is what helpers like <code>get_state_dict</code> are for.</li>
+  <li><strong>Layouts that are not a plain slice.</strong> Fused weights, such as a combined QKV matrix, can be cut in a layout that depends on the parallel degree. The framework has to describe that. Megatron has helpers for it. A hand-written TP plan may not.</li>
+  <li><strong>Optimizer state is harder than weights.</strong> If the optimizer keeps its state in flat buffers, the format must say how to cut them. Megatron's docs show the cost. Optimizer states saved by mcore 0.14 or earlier cannot be loaded directly by newer versions, because the format changed.</li>
+  <li><strong>The data loader.</strong> Its position is kept per data-parallel rank. If the data-parallel size changes, that position has to be mapped to the new ranks, or you accept a small repeat or skip.</li>
+  <li><strong>Numbers move.</strong> A different tensor parallel degree adds in a different order, so the loss curve will not match bit for bit. That is the numeric drift from the earlier question.</li>
+</ul>
+<h4>Topology-flexible resume versus elastic training</h4>
+<p>They are easy to mix up, because both can end with &ldquo;it came back on a different number of GPUs&rdquo;. They are different kinds of thing.</p>
+<div class="ev-vs">
+  <div><h5>Topology-flexible resume</h5>
+  <ul>
+    <li>A property of the <strong>checkpoint format</strong>.</li>
+    <li>Answers: <em>can this state be loaded into a different layout?</em></li>
+    <li>Usually <strong>planned</strong>, between two jobs. You decide to move from 64 to 128 GPUs, or to try a new mesh.</li>
+    <li>Needs a resharding load, like <code>dcp.load</code>, Megatron's <code>dist_checkpointing</code> or DeepSpeed's universal checkpoint.</li>
+    <li>A person may still relaunch the job by hand.</li>
+  </ul></div>
+  <div><h5>Elastic training</h5>
+  <ul>
+    <li>A property of the <strong>running system</strong>.</li>
+    <li>Answers: <em>what happens when the set of workers changes while I am not looking?</em></li>
+    <li>Triggered by <strong>events</strong>: a node dies, a spot instance is taken back, the scheduler grows the job.</li>
+    <li>Needs everything above, plus detection, a rendezvous (<code>torchrun --nnodes=MIN:MAX</code>), a restart, a rule for the new mesh and batch size, and a resume of data and random state.</li>
+    <li>Runs without a person.</li>
+  </ul></div>
+</div>
+<p>You can have one without the other. With flexible resume alone, a person relaunches the job after a failure. With a launcher that restarts on the <em>same</em> number of nodes, you have fault tolerance, but the size never changes. Real elasticity needs both.</p>
+<p>One practical rule falls out of this. Elasticity is much easier along a dimension where every group holds the same state. Keep tensor parallel inside a node and make data parallel the dimension that grows and shrinks. Replica groups, like the ones TorchFT is built around, hold identical state, so a new one can copy from a healthy peer and nothing needs resharding. Resharding is for the dimensions that cut a tensor.</p>
+<h4>Things the checkpoint cannot decide for you</h4>
+<ul>
+  <li><strong>Batch size and learning rate.</strong> The number of GPUs changed, so the global batch size changes unless you adjust, for example with gradient accumulation. What to do with the learning rate is your call.</li>
+  <li><strong>The mesh shape.</strong> On 16 GPUs, your DeviceMesh might need different dimensions. The parallelism plan has to be built again at startup.</li>
+  <li><strong>Lost work.</strong> You go back to the last checkpoint. Async checkpoints (the slides showed 7B: 148 s down to 6.3 s) make saving often cheap.</li>
+</ul>
+<h4>The newer idea: do not restart everything</h4>
+<p>Mansi listed TorchFT as coming. It aims at fault tolerance per step, without a full-job restart. The rough idea is to run data-parallel replica groups. If one fails, the others keep going, and the failed one catches up from healthy peers. I have not verified the details against its docs, so read the repo before relying on that description.</p>
+<p><strong>In short:</strong> DCP resharding is a necessary piece for elastic restarts. It is not the mechanism. The launcher, the rendezvous and the resume logic make it elastic.</p>
+<p class="ev-src"><strong>Sources:</strong> <a href="https://docs.pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html">DCP getting started</a> &middot; <a href="https://github.com/huggingface/accelerate/blob/main/src/accelerate/utils/fsdp_utils.py">Accelerate FSDP checkpointing</a> &middot; <a href="https://github.com/NVIDIA/Megatron-LM/blob/main/docs/api-guide/core/dist_checkpointing.md">Megatron Core dist_checkpointing</a> &middot; <a href="https://github.com/pytorch/torchtitan/blob/main/torchtitan/components/checkpointer/dcp.py">TorchTitan DCP checkpointer</a> &middot; <a href="https://www.deepspeed.ai/tutorials/universal-checkpointing/">DeepSpeed Universal Checkpointing</a> &middot; <a href="https://docs.pytorch.org/docs/stable/elastic/run.html">torchrun / elastic launch docs</a> &middot; <a href="https://docs.pytorch.org/docs/stable/elastic/rendezvous.html">Rendezvous docs</a> &middot; <a href="https://docs.pytorch.org/docs/stable/distributed.checkpoint.html">Distributed checkpoint docs</a> &middot; <a href="https://github.com/pytorch/torchft">TorchFT</a></p></div></details><details class="ev-q"><summary><span>What is AutoParallel, and should I use it instead of writing the plan by hand?</span><i class="fas fa-chevron-down"></i></summary><div class="ev-q-body"><p class="ev-short">It is an experimental library that picks the sharding plan for you. You give it a model and a mesh. It scores every option for every op and solves for the cheapest plan over the whole graph. Today it fits standard Transformers best.</p>
+<h4>The problem it targets</h4>
+<p>DTensor chooses the cheapest sharding for each op on its own. It never sees the whole graph, so the full plan may not be the best one. For a plain Transformer that does not matter, because the good plan is well known. It is column-wise on the first linear and row-wise on the next, so the pair needs one all-reduce. For an odd architecture, you would be guessing.</p>
+<h4>What it does, in four steps</h4>
+<ol>
+  <li><strong>Trace</strong> the model into one joint forward and backward graph.</li>
+  <li><strong>List</strong> the valid shardings for each node: replicated, sharded activations, sharded weights, partial results that reduce later.</li>
+  <li><strong>Solve</strong> for one choice per node with an integer linear program. It looks at the whole graph at once, so a choice that looks expensive for one op can win if it saves a redistribution somewhere else.</li>
+  <li><strong>Apply</strong> the chosen placements and return a parallel module. It runs eagerly unless you compile it yourself.</li>
+</ol>
+<h4>What the solver counts as cost</h4>
+<ul>
+  <li><strong>Compute.</strong> The larger of the compute time (FLOPs over throughput) and the memory time (bytes over bandwidth), so it is the roofline idea from the learner kit. There is a small launch floor so tiny ops do not look free.</li>
+  <li><strong>Communication.</strong> A model of NCCL, with different speeds inside a node (NVLink) and across nodes (the network). That is why it prefers to keep heavy traffic inside the node.</li>
+  <li><strong>A small tie-breaker</strong> when neighbouring ops disagree, so the plan does not flip back and forth.</li>
+  <li><strong>The prefetch discount.</strong> FSDP-style all-gathers can overlap with the previous layer's compute. You apply this discount explicitly. Without it, the solver sees the full cost and may choose to replicate parameters.</li>
+</ul>
+<h4>A first look</h4>
+<pre class="ev-code"><code>from torch.distributed.device_mesh import init_device_mesh
+from torch.distributed.tensor import DTensor
+from torch.distributed.tensor.placement_types import Shard
+from autoparallel import auto_parallel
+
+mesh = init_device_mesh("cuda", (4,), mesh_dim_names=("dp",))
+with torch.device("meta"):
+    model = MLP(dim=1024, hidden_dim=4096)
+
+# the input is sharded on the batch dimension across the mesh
+sample_x = DTensor.from_local(torch.randn(8, 128, 1024), mesh, [Shard(0)])
+
+parallel_model = auto_parallel(
+    model, mesh,
+    sample_inputs=(sample_x,),
+    out_shardings=(Shard(0),),             # keep the output batch-sharded
+    parameter_memory_budget=(None, None),  # force it to consider sharding parameters
+)
+parallel_model.to_empty(device="cuda")     # then initialise or load weights</code></pre>
+<p>The input is a global shape. At runtime each rank passes only its local shard.</p>
+<h4>Things that trip people up</h4>
+<ul>
+  <li><strong>It replicates everything.</strong> With no parameter memory constraint, full replication is often the cheapest plan on paper. Add the budget, as above.</li>
+  <li><strong>Not stable.</strong> The project says so itself. It needs a PyTorch nightly, newer than 2.10, and the API may change.</li>
+  <li><strong>MoE.</strong> Routing depends on the data, so DTensor placements cannot describe it. You wrap the expert block in <code>local_map</code> and manage that communication by hand. AutoParallel still plans the dense parts around it.</li>
+  <li><strong>Try it without a cluster.</strong> The repo has a HuggingFace example that uses a fake process group, so you can run the trace and the solver on one machine.</li>
+</ul>
+<h4>When I would reach for it</h4>
+<p>For a standard Transformer, write the plan by hand. You know it, you can read it, and you can debug it. Use AutoParallel as a second opinion: let it choose, and compare its plan with yours. It is more interesting for a model whose layout you do not know. In the talk it was in development on LLaMA-3 at 64 and 256 GPUs, and the claim was that it finds FSDP, tensor parallel and expert parallel on its own.</p>
+<p class="ev-src"><strong>Sources:</strong> <a href="https://github.com/meta-pytorch/autoparallel">AutoParallel README</a> &middot; <a href="https://github.com/meta-pytorch/autoparallel/blob/main/docs/getting_started.md">Getting started</a> &middot; <a href="https://github.com/meta-pytorch/autoparallel/blob/main/docs/how_autoparallel_chooses_a_strategy.md">How it chooses a strategy</a> &middot; <a href="https://github.com/meta-pytorch/autoparallel/blob/main/docs/local_map_and_moe.md">MoE and local_map</a> &middot; <a href="https://github.com/meta-pytorch/autoparallel/blob/main/docs/faq.md">FAQ</a> &middot; <a href="https://docs.pytorch.org/docs/stable/distributed.tensor.html">DTensor docs</a></p></div></details><p class="ev-qa-more"><i class="fas fa-graduation-cap"></i><span>The other questions I worked through, on prefill and decode, prefix caching, GPU idle time, reward hacking, GRPO, FSDP and tensor parallel, and network distance, now sit inside the matching modules of the <a href="/events/pytorch-hf-bengaluru-2026/learner-kit/">learner kit</a>.</span></p></section>
+        <aside class="ev-kitbanner" id="kit"><div><span class="ev-kit-tag"><i class="fas fa-graduation-cap"></i> Learner kit</span><h3>Want to go deep on all of this?</h3><p>I made a study guide from the evening: 7 modules, an 8-week plan, hands-on exercises, a glossary and every reference in one place.</p></div><a class="ev-btn ev-btn-solid" href="/events/pytorch-hf-bengaluru-2026/learner-kit/" target="_self">Open the learner kit <i class="fas fa-arrow-right"></i></a></aside>
+      </article>
+    </main>
+
+    <footer class="site-footer" aria-label="Contact links">
+      <span>Anirudh Srinivasan</span>
+      <a href="#" onclick="sendEmail()" target="_self" title="Email">
+        <i class="fas fa-envelope"></i>
+        anirudhsrinivasan.tms@gmail.com
+      </a>
+      <a href="https://github.com/srini-anirudh" title="GitHub">
+        <i class="fab fa-github"></i>
+        GitHub
+      </a>
+      <a href="https://www.linkedin.com/in/anirudh-srini/" title="LinkedIn">
+        <i class="fab fa-linkedin"></i>
+        LinkedIn
+      </a>
+      <a href="https://scholar.google.com/citations?hl=en&amp;user=bhm5TBQAAAAJ" title="Google Scholar">
+        <i class="ai ai-google-scholar"></i>
+        Google Scholar
+      </a>
+      <a href="https://x.com/Anirud_Srini" title="X / Twitter">
+        <i class="fab fa-x-twitter"></i>
+        X
+      </a>
+      <a href="/assets/pdfs/Anirudh_Srinivasan_Resume.pdf" title="Resume">
+        <i class="ai ai-cv"></i>
+        Resume
+      </a>
+    </footer>
+
+    <script src="/assets/js/events.js"></script>
+    <script src="/assets/js/scripts.js"></script>
+  </body>
+</html>
