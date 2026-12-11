@@ -1,1064 +1,859 @@
-/* ============================================================
-   Memory Is More Than Context — figure engine + figures 1–5
-   Pure SVG, regenerated per frame. No dependencies.
-   ============================================================ */
+/* =====================================================================
+   Figures for "Memory Is More Than Context" (engine + figures 1-5).
+   Each figure supplies frame(i, narrow, reel), which returns a complete SVG
+   frame for stage i. The shared Reel engine holds each stage, then in the last
+   30% of a stage blends to the next: marks that differ fade out during the
+   first half of the blend and the new ones fade in during the second half, so
+   text never cross-fades on top of other text. Colours are --fx-* custom
+   properties written into style="", so every figure re-themes live with the
+   site toggle. Below 640px of stage width each figure draws a narrow layout
+   (text stays at 11px or more on a 390px phone).
+   ===================================================================== */
 (function () {
-  'use strict';
-
-  /* ---------- palette + type ---------- */
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var REDUCE = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var V = function (n) { return "var(--fx-" + n + ")"; };
   var C = {
-    ink: '#e4eaee', dim: '#93a0a8', faint: '#63727c',
-    bg: '#0f1317', line: '#242c34', line2: '#39454e', wash: '#141a20',
-    green: '#3fd1a0', blue: '#5ab2e8', amber: '#e8b45a',
-    rose: '#e8746a', violet: '#b48ae8', teal: '#4fb8b0'
+    mint: V("mint"), sky: V("sky"), amber: V("amber"), rose: V("rose"), violet: V("violet"), teal: V("teal"),
+    txt: V("txt"), dim: V("dim"), faint: V("faint"), grid: V("grid"), card: V("card"), line: V("card-line"),
+    off: V("off"), track: V("track")
   };
-  var FM = "'IBM Plex Mono', ui-monospace, monospace";
-  var FD = "'Bricolage Grotesque', system-ui, sans-serif";
-
-  /* ---------- math helpers ---------- */
-  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  var DISP = "Geist, sans-serif", MONO = "Geist Mono, monospace";
+  var NARROW_AT = 640;
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
-  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  function eout(t) { return 1 - Math.pow(1 - t, 3); }
-  function ein(t) { return t * t * t; }
-  function r2(n) { return Math.round(n * 100) / 100; }
-  function seg(p, a, b) { return clamp((p - a) / (b - a), 0, 1); }
-  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function easeIO(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function n1(v) { return String(Math.round(v * 10) / 10); }
+  function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
 
-  /* ---------- svg string builders ---------- */
-  function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  /* ---------- SVG string helpers (every mark is one element) ---------- */
+  function sty(o) {
+    var s = [];
+    if (o.fill) s.push("fill:" + o.fill);
+    if (o.fo != null) s.push("fill-opacity:" + o.fo);
+    if (o.stroke) s.push("stroke:" + o.stroke);
+    if (o.so != null) s.push("stroke-opacity:" + o.so);
+    return ' style="' + s.join(";") + '"';
   }
-  function A(o) {
-    var s = '';
-    for (var k in o) {
-      if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
-      var v = o[k];
-      if (v === null || v === undefined || v === '') continue;
-      if (typeof v === 'number') {
-        if (!isFinite(v)) throw new Error('non-finite attribute ' + k + '=' + v);
-        v = r2(v);
-      }
-      s += ' ' + k + '="' + v + '"';
-    }
-    return s;
-  }
-  function el(tag, attrs, inner) {
-    if (inner === undefined || inner === null) return '<' + tag + A(attrs) + '/>';
-    return '<' + tag + A(attrs) + '>' + inner + '</' + tag + '>';
+  function opa(o) { return o.op != null && o.op < 0.999 ? ' opacity="' + Math.round(o.op * 100) / 100 + '"' : ""; }
+  function T(x, y, s, o) {
+    o = o || {};
+    if (o.op === 0 || s === "" || s == null) return "";
+    return '<text x="' + n1(x) + '" y="' + n1(y) + '" font-family="' + (o.mono ? MONO : DISP) + '" font-size="' + (o.size || 14) + '"' +
+      (o.weight ? ' font-weight="' + o.weight + '"' : "") + (o.anchor ? ' text-anchor="' + o.anchor + '"' : "") +
+      (o.ls ? ' letter-spacing="' + o.ls + '"' : "") + opa(o) + sty({ fill: o.fill || C.txt }) + ">" + esc(s) + "</text>";
   }
   function R(x, y, w, h, o) {
     o = o || {};
-    return el('rect', {
-      x: x, y: y, width: Math.max(0, w), height: Math.max(0, h), rx: o.rx || 0,
-      fill: o.fill || 'none', stroke: o.stroke || '', 'stroke-width': o.sw || (o.stroke ? 1 : ''),
-      opacity: o.op, 'stroke-dasharray': o.dash
-    });
+    if (o.op === 0) return "";
+    return '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(Math.max(0, w)) + '" height="' + n1(Math.max(0, h)) + '" rx="' + (o.rx == null ? 3 : o.rx) + '"' +
+      sty({ fill: o.fill || "none", fo: o.fo, stroke: o.stroke, so: o.so }) + (o.stroke ? ' stroke-width="' + (o.sw || 1) + '"' : "") +
+      (o.dash ? ' stroke-dasharray="' + o.dash + '"' : "") + opa(o) + "/>";
   }
   function L(x1, y1, x2, y2, o) {
     o = o || {};
-    return el('line', {
-      x1: x1, y1: y1, x2: x2, y2: y2, stroke: o.stroke || C.line2,
-      'stroke-width': o.sw || 1, opacity: o.op, 'stroke-dasharray': o.dash,
-      'stroke-linecap': o.cap
-    });
+    if (o.op === 0) return "";
+    return '<line x1="' + n1(x1) + '" y1="' + n1(y1) + '" x2="' + n1(x2) + '" y2="' + n1(y2) + '"' + sty({ stroke: o.stroke || C.faint, so: o.so }) +
+      ' stroke-width="' + (o.sw || 1.2) + '" stroke-linecap="round"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : "") + opa(o) + "/>";
   }
   function P(d, o) {
     o = o || {};
-    return el('path', {
-      d: d, fill: o.fill || 'none', stroke: o.stroke || '', 'stroke-width': o.sw || (o.stroke ? 1 : ''),
-      opacity: o.op, 'stroke-dasharray': o.dash, 'stroke-linecap': o.cap, 'stroke-linejoin': o.join,
-      'marker-end': o.marker
-    });
+    if (o.op === 0) return "";
+    return '<path d="' + d + '"' + sty({ fill: o.fill || "none", fo: o.fo, stroke: o.stroke, so: o.so }) + (o.stroke ? ' stroke-width="' + (o.sw || 1.2) + '"' : "") +
+      ' stroke-linecap="round" stroke-linejoin="round"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : "") + opa(o) + "/>";
   }
-  function CIR(cx, cy, r, o) {
+  function Ci(cx, cy, r, o) {
     o = o || {};
-    return el('circle', {
-      cx: cx, cy: cy, r: Math.max(0, r), fill: o.fill || 'none', stroke: o.stroke || '',
-      'stroke-width': o.sw || (o.stroke ? 1 : ''), opacity: o.op, 'stroke-dasharray': o.dash
-    });
+    if (o.op === 0) return "";
+    return '<circle cx="' + n1(cx) + '" cy="' + n1(cy) + '" r="' + r + '"' + sty({ fill: o.fill || "none", fo: o.fo, stroke: o.stroke }) +
+      (o.stroke ? ' stroke-width="' + (o.sw || 1.2) + '"' : "") + opa(o) + "/>";
   }
-  function T(x, y, s, o) {
-    o = o || {};
-    return el('text', {
-      x: x, y: y, fill: o.fill || C.ink,
-      'font-family': o.disp ? FD : FM,
-      'font-size': o.size || 12, 'font-weight': o.weight || 400,
-      'text-anchor': o.anchor || 'start', opacity: o.op,
-      'letter-spacing': o.ls, 'dominant-baseline': o.base
-    }, esc(s));
+  function head(x, y, a, col, o) {
+    var s = (o && o.hs) || 8;
+    return P("M" + n1(x) + " " + n1(y) + " L" + n1(x - s * Math.cos(a - 0.42)) + " " + n1(y - s * Math.sin(a - 0.42)) +
+      " L" + n1(x - s * Math.cos(a + 0.42)) + " " + n1(y - s * Math.sin(a + 0.42)) + " Z", { fill: col, op: o && o.op });
   }
-  /* arrow with a triangular head, drawn as one path so it scales cleanly */
-  function ARR(x1, y1, x2, y2, o) {
+  /* straight arrow */
+  function AL(x1, y1, x2, y2, col, o) {
     o = o || {};
-    var col = o.stroke || C.line2, sw = o.sw || 1.4, hd = o.head || 7;
-    var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
-    if (len < 0.001) return '';
-    var ux = dx / len, uy = dy / len;
-    var bx = x2 - ux * hd, by = y2 - uy * hd;
-    var px = -uy, py = ux;
-    var out = L(x1, y1, bx, by, { stroke: col, sw: sw, op: o.op, dash: o.dash, cap: 'round' });
-    out += P('M' + r2(x2) + ' ' + r2(y2) + 'L' + r2(bx + px * hd * 0.5) + ' ' + r2(by + py * hd * 0.5) +
-      'L' + r2(bx - px * hd * 0.5) + ' ' + r2(by - py * hd * 0.5) + 'Z',
-      { fill: col, op: o.op });
+    var a = Math.atan2(y2 - y1, x2 - x1);
+    return L(x1, y1, x2 - Math.cos(a) * 4, y2 - Math.sin(a) * 4, { stroke: col, sw: o.sw || 1.5, op: o.op, dash: o.dash }) + head(x2, y2, a, col, o);
+  }
+  /* polyline arrow through points [[x,y],...] */
+  function AP(pts, col, o) {
+    o = o || {};
+    var d = "M" + pts.map(function (p) { return n1(p[0]) + " " + n1(p[1]); }).join(" L");
+    var a = pts[pts.length - 1], b = pts[pts.length - 2];
+    return P(d, { stroke: col, sw: o.sw || 1.5, op: o.op, dash: o.dash }) + head(a[0], a[1], Math.atan2(a[1] - b[1], a[0] - b[0]), col, o);
+  }
+  /* word wrap by estimated pixel width */
+  function wrap(s, maxW, size, mono) {
+    var cw = (size || 14) * (mono ? 0.61 : 0.56);
+    var n = Math.max(6, Math.floor(maxW / cw));
+    var w = String(s).split(" "), out = [], cur = "";
+    for (var i = 0; i < w.length; i++) {
+      if (cur && (cur + " " + w[i]).length > n) { out.push(cur); cur = w[i]; } else cur = cur ? cur + " " + w[i] : w[i];
+    }
+    if (cur) out.push(cur);
     return out;
   }
-  /* rounded label chip */
-  function CHIP(x, y, w, h, label, o) {
+  /* wrapped text block; returns {svg, h} */
+  function TW(x, y, s, maxW, lh, o) {
     o = o || {};
-    var s = R(x, y, w, h, { rx: o.rx === undefined ? 3 : o.rx, fill: o.fill || C.wash, stroke: o.stroke || C.line2, sw: o.sw || 1, op: o.op });
-    if (label) {
-      s += T(o.center ? x + w / 2 : x + (o.pad || 10), y + h / 2 + (o.size || 11) * 0.36, label, {
-        fill: o.tx || C.ink, size: o.size || 11, weight: o.weight || 500,
-        anchor: o.center ? 'middle' : 'start', op: o.op, disp: o.disp
-      });
-    }
-    return s;
+    var lines = wrap(s, maxW, o.size || 14, o.mono);
+    var out = "";
+    for (var k = 0; k < lines.length; k++) out += T(x, y + k * lh, lines[k], o);
+    return { svg: out, h: lines.length * lh, n: lines.length };
   }
-  function title(x, y, s, o) {
+  function tw(x, y, s, maxW, lh, o) { return TW(x, y, s, maxW, lh, o).svg; }
+  /* small uppercase label */
+  function lab(x, y, s, o) {
     o = o || {};
-    return T(x, y, s, { fill: o.fill || C.dim, size: o.size || 11, weight: 600, ls: '0.14em', op: o.op, anchor: o.anchor });
+    return T(x, y, s.toUpperCase(), { size: o.size || 12, fill: o.fill || C.faint, ls: "0.08em", anchor: o.anchor, weight: 500, op: o.op, mono: true });
   }
-  /* multi-line wrapped mono text */
-  function WRAP(x, y, s, width, o) {
-    o = o || {};
-    var size = o.size || 11, cw = size * 0.6, per = Math.max(4, Math.floor(width / cw));
-    var words = String(s).split(' '), lines = [], cur = '';
-    for (var i = 0; i < words.length; i++) {
-      var t = cur ? cur + ' ' + words[i] : words[i];
-      if (t.length > per && cur) { lines.push(cur); cur = words[i]; } else { cur = t; }
-    }
-    if (cur) lines.push(cur);
-    var out = '';
-    for (var j = 0; j < lines.length; j++) {
-      out += T(x, y + j * (size * 1.42), lines[j], o);
+  var MARK = /<text\b[^>]*>[^<]*<\/text>|<(?:rect|line|path|circle)\b[^>]*\/>/g;
+
+  /* ---------- shared reel engine ---------- */
+  var reels = [];
+  window.__memReels = reels;
+  function blend(A, B, t) {
+    var cb = new Map(), ca = new Map();
+    B.forEach(function (s) { cb.set(s, (cb.get(s) || 0) + 1); });
+    A.forEach(function (s) { ca.set(s, (ca.get(s) || 0) + 1); });
+    function wrapOp(s, op) { return op <= 0.004 ? "" : '<g opacity="' + (Math.round(op * 1000) / 1000) + '">' + s + "</g>"; }
+    var out = "", used = new Map();
+    if (t < 0.5) {
+      A.forEach(function (s) { var u = used.get(s) || 0; if (u < (cb.get(s) || 0)) { used.set(s, u + 1); out += s; } else out += wrapOp(s, 1 - 2 * t); });
+    } else {
+      B.forEach(function (s) { var u = used.get(s) || 0; if (u < (ca.get(s) || 0)) { used.set(s, u + 1); out += s; } else out += wrapOp(s, 2 * t - 1); });
     }
     return out;
   }
-
-  /* ---------- registry + engine ---------- */
-  var REG = {};
-  function reg(id, def) { REG[id] = def; }
-
-  var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  function mount(id) {
-    var panel = document.querySelector('[data-fig="' + id + '"]');
-    var def = REG[id];
-    if (!panel || !def) return null;
-    var host = panel.querySelector('.fig-svg');
-    var capEl = panel.querySelector('.stage-caption');
-    var statusEl = panel.querySelector('.animation-status');
-    var total = def.stages.length;
-    var DUR = def.dur || 1500, HOLD = def.hold || 800;
-
-    var st = { i: 0, t: 0, playing: false, speed: 1, params: {}, visible: false };
-    if (def.params) for (var k in def.params) st.params[k] = def.params[k];
-
-    function progress() { return reduced ? 1 : clamp(st.t / DUR, 0, 1); }
-
-    function render() {
-      var p = ease(progress());
-      var out;
-      try { out = def.draw(st.i, p, st); }
-      catch (e) {
-        out = { svg: T(20, 40, 'figure error: ' + e.message, { fill: C.rose, size: 12 }) };
-        if (window.console) console.error('[' + id + '] stage ' + st.i, e);
-      }
-      var vb = out.view || [0, 0, def.w, def.h];
-      host.innerHTML = '<svg viewBox="' + r2(vb[0]) + ' ' + r2(vb[1]) + ' ' + r2(vb[2]) + ' ' + r2(vb[3]) +
-        '" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid meet" style="max-height:' + (def.maxh || 560) + 'px">' +
-        el('rect', { x: -4000, y: -4000, width: 12000, height: 12000, fill: C.bg }) + out.svg + '</svg>';
-      var stage = def.stages[st.i];
-      capEl.innerHTML = '<b>' + esc(stage.t) + '</b> &mdash; ' + esc(typeof stage.c === 'function' ? stage.c(st) : stage.c);
-      statusEl.textContent = 'Stage ' + (st.i < 9 ? '0' : '') + (st.i + 1) + ' / ' + total;
+  function Reel(host, spec) {
+    this.host = host; this.spec = spec; this.n = spec.stages.length;
+    this.dwell = spec.dwell || 3600; this.phase = 0; this.speed = 1; this.state = {};
+    this.wantPlay = !REDUCE; this.onScreen = false; this.tween = null; this.resumeAt = 0;
+    this.lastTxt = ""; this.lastOut = null; this.lastCap = "";
+    this.stageEl = host.querySelector(".animation-stage");
+    this.svg = document.createElementNS(NS, "svg");
+    this.svg.setAttribute("role", "img");
+    this.svg.setAttribute("aria-label", host.getAttribute("aria-label") || "");
+    this.stageEl.appendChild(this.svg);
+    this.cap = document.createElement("p");
+    this.cap.className = "stage-cap"; this.cap.setAttribute("aria-live", "polite");
+    this.stageEl.insertAdjacentElement("afterend", this.cap);
+    var after = this.cap;
+    if (spec.lab) {
+      var lb = document.createElement("div");
+      lb.className = "lab";
+      after.insertAdjacentElement("afterend", lb); after = lb;
+      spec.lab(this, lb);
     }
-
-    function go(i, keepPlay) {
-      st.i = ((i % total) + total) % total;
-      st.t = 0;
-      if (!keepPlay) { /* caller decides */ }
-      render();
-    }
-
-    /* ---- controls ---- */
-    var prevBtn = panel.querySelector('[data-action="previous"]');
-    var nextBtn = panel.querySelector('[data-action="next"]');
-    var ppBtn = panel.querySelector('[data-action="play-pause"]');
-    var speedBtns = panel.querySelectorAll('[data-speed]');
-
-    function setPlaying(v) {
-      st.playing = v && !reduced;
-      ppBtn.textContent = st.playing ? 'Pause' : 'Play';
-      ppBtn.setAttribute('aria-pressed', st.playing ? 'true' : 'false');
-      ppBtn.setAttribute('aria-label', st.playing ? 'Pause animation' : 'Play animation');
-    }
-
-    prevBtn.addEventListener('click', function () { setPlaying(false); go(st.i - 1); });
-    nextBtn.addEventListener('click', function () { setPlaying(false); go(st.i + 1); });
-    ppBtn.addEventListener('click', function () { setPlaying(!st.playing); });
-    for (var s = 0; s < speedBtns.length; s++) {
-      (function (b) {
-        b.addEventListener('click', function () {
-          st.speed = parseFloat(b.getAttribute('data-speed'));
-          for (var q = 0; q < speedBtns.length; q++) {
-            speedBtns[q].setAttribute('aria-pressed', speedBtns[q] === b ? 'true' : 'false');
-          }
-        });
-      })(speedBtns[s]);
-    }
-
-    /* ---- optional lab controls ---- */
-    if (def.controls) def.controls(panel, st, render, function () { setPlaying(false); });
-
-    /* ---- loop ---- */
-    var last = 0;
-    function tick(now) {
-      if (!last) last = now;
-      var dt = Math.min(80, now - last); last = now;
-      if (st.playing && st.visible) {
-        st.t += dt * st.speed;
-        if (st.t >= DUR + HOLD) { st.i = (st.i + 1) % total; st.t = 0; }
-        render();
-      }
-      requestAnimationFrame(tick);
-    }
-
-    if (reduced) { setPlaying(false); }
-    else { setPlaying(true); }
-    render();
-
-    if (window.IntersectionObserver) {
-      var io = new IntersectionObserver(function (ents) {
-        for (var e = 0; e < ents.length; e++) st.visible = ents[e].isIntersecting;
-      }, { threshold: 0.16 });
-      io.observe(panel);
-    } else { st.visible = true; }
-
-    requestAnimationFrame(tick);
-    return st;
+    if (spec.init) spec.init(this);
+    this.buildControls(after);
+    this.render();
+    io.observe(host);
+    reels.push(this);
   }
-
-  function boot() {
-    for (var id in REG) { if (Object.prototype.hasOwnProperty.call(REG, id)) mount(id); }
-  }
-
-  window.AGM = {
-    C: C, FM: FM, FD: FD, reg: reg, REG: REG, mount: mount, boot: boot, reduced: reduced,
-    clamp: clamp, lerp: lerp, ease: ease, eout: eout, ein: ein, r2: r2, seg: seg, fmt: fmt,
-    esc: esc, el: el, R: R, L: L, P: P, CIR: CIR, T: T, ARR: ARR, CHIP: CHIP, title: title, WRAP: WRAP
+  Reel.prototype.buildControls = function (after) {
+    var self = this;
+    var bar = document.createElement("div");
+    bar.className = "animation-controls"; bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "Animation controls");
+    function mk(label, attrs) { var b = document.createElement("button"); b.type = "button"; b.textContent = label; for (var k in attrs) b.setAttribute(k, attrs[k]); bar.appendChild(b); return b; }
+    this.prevBtn = mk("Previous", { "data-action": "previous", "aria-label": "Previous stage" });
+    this.playBtn = mk(this.wantPlay ? "Pause" : "Play", { "data-action": "play-pause", "aria-label": this.wantPlay ? "Pause animation" : "Play animation", "aria-pressed": String(this.wantPlay) });
+    this.nextBtn = mk("Next", { "data-action": "next", "aria-label": "Next stage" });
+    this.speedBtns = [0.5, 1, 2].map(function (s) { return mk(s + "x", { "data-speed": String(s), "aria-label": "Play at " + s + " times speed", "aria-pressed": String(s === 1) }); });
+    this.status = document.createElement("span");
+    this.status.className = "animation-status"; this.status.setAttribute("aria-live", "polite");
+    bar.appendChild(this.status);
+    this.prevBtn.onclick = function () { self.step(-1); };
+    this.nextBtn.onclick = function () { self.step(1); };
+    this.playBtn.onclick = function () {
+      if (!self.wantPlay) { var p = self.phase % 1; if (p > 0.7) self.phase = Math.ceil(self.phase) % self.n; }
+      self.setPlay(!self.wantPlay);
+      if (!self.wantPlay) { self.snap(); }
+    };
+    this.speedBtns.forEach(function (b) {
+      b.onclick = function () {
+        self.speed = parseFloat(b.dataset.speed);
+        self.speedBtns.forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      };
+    });
+    after.insertAdjacentElement("afterend", bar);
   };
+  Reel.prototype.setPlay = function (v) {
+    this.wantPlay = v; this.resumeAt = 0;
+    this.playBtn.textContent = v ? "Pause" : "Play";
+    this.playBtn.setAttribute("aria-pressed", String(v));
+    this.playBtn.setAttribute("aria-label", v ? "Pause animation" : "Play animation");
+  };
+  /* land on a complete frame: the nearest whole stage */
+  Reel.prototype.snap = function () {
+    var p = this.phase % 1;
+    this.phase = p > 0.7 ? Math.ceil(this.phase) % this.n : Math.floor(this.phase);
+    this.tween = null; this.render();
+  };
+  Reel.prototype.step = function (dir) {
+    var was = this.wantPlay;
+    this.setPlay(false);
+    if (was) this.resumeAt = performance.now() + 14000;
+    var cur = this.tween ? this.tween.to : this.phase;
+    var target = dir > 0 ? Math.floor(cur + 1e-6) + 1 : Math.ceil(cur - 1e-6) - 1;
+    if (REDUCE) { this.phase = ((target % this.n) + this.n) % this.n; this.tween = null; this.render(); }
+    else {
+      /* jump to the end of the current stage's hold, then blend into the target */
+      var from = dir > 0 ? target - 1 + 0.7 : target;
+      if (dir < 0) { this.phase = ((target % this.n) + this.n) % this.n; this.tween = null; this.render(); return; }
+      this.tween = { from: from, to: target, t: 0, dur: 520 };
+    }
+  };
+  Reel.prototype.advance = function (dt) {
+    if (this.tween) {
+      this.tween.t += dt;
+      var k = clamp(this.tween.t / this.tween.dur, 0, 1);
+      this.phase = lerp(this.tween.from, this.tween.to, k);
+      if (k >= 1) { this.phase = ((this.tween.to % this.n) + this.n) % this.n; this.tween = null; }
+      this.render(); return;
+    }
+    if (!(this.wantPlay && this.onScreen)) {
+      if (this.resumeAt && performance.now() > this.resumeAt && this.onScreen) this.setPlay(true);
+      return;
+    }
+    this.phase += (dt / this.dwell) * this.speed;
+    while (this.phase >= this.n) this.phase -= this.n;
+    this.render();
+  };
+  Reel.prototype.narrow = function () { return (this.stageEl.clientWidth || 900) < NARROW_AT; };
+  Reel.prototype.render = function () {
+    var p = ((this.phase % this.n) + this.n) % this.n;
+    var i = Math.min(this.n - 1, Math.floor(p + 1e-9)), u = Math.max(0, p - i);
+    var N = this.narrow();
+    var sz = this.spec.size(N);
+    var vb = "0 0 " + sz[0] + " " + sz[1];
+    if (this.svg.getAttribute("viewBox") !== vb) this.svg.setAttribute("viewBox", vb);
+    var A = this.spec.frame(i, N, this), out;
+    if (!REDUCE && u > 0.7) {
+      var t = easeIO((u - 0.7) / 0.3);
+      var B = this.spec.frame((i + 1) % this.n, N, this);
+      out = blend(A.match(MARK) || [], B.match(MARK) || [], t);
+    } else out = A;
+    if (out !== this.lastOut) { this.svg.innerHTML = out; this.lastOut = out; }
+    var txt = "Stage " + String(i + 1).padStart(2, "0") + " / " + String(this.n).padStart(2, "0");
+    if (txt !== this.lastTxt) { this.status.textContent = txt; this.lastTxt = txt; }
+    var st = this.spec.stages[i];
+    var c = typeof st.c === "function" ? st.c(this) : st.c;
+    var cap = "<b>" + esc(st.t) + ".</b> " + esc(c);
+    if (cap !== this.lastCap) { this.cap.innerHTML = cap; this.lastCap = cap; }
+  };
+  /* go straight to a stage (used by the checking scripts and sliders) */
+  Reel.prototype.go = function (ph) { this.tween = null; this.phase = ph; this.render(); };
 
-  /* =========================================================
-     FIGURE 1 — three substrates
-     ========================================================= */
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      for (var k = 0; k < reels.length; k++) if (reels[k].host === e.target) reels[k].onScreen = e.intersectionRatio > 0.2;
+    });
+  }, { threshold: [0, 0.2, 0.6] });
+  var prevT = performance.now();
+  function loop(now) { var dt = Math.min(60, now - prevT); prevT = now; for (var k = 0; k < reels.length; k++) reels[k].advance(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  /* live re-theme and responsive re-layout */
+  function rerender() { reels.forEach(function (r) { r.lastOut = null; r.render(); }); }
+  var mo = new MutationObserver(rerender);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  var rzT = null;
+  window.addEventListener("resize", function () { clearTimeout(rzT); rzT = setTimeout(rerender, 120); });
+
+  /* slider helper for lab controls */
+  function slider(box, o, onChange) {
+    var f = document.createElement("div"); f.className = "lab-field";
+    var id = o.id;
+    f.innerHTML = '<label for="' + id + '">' + o.label + '</label><input type="range" id="' + id + '" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" value="' + o.value + '" /><output for="' + id + '" id="' + id + '-out"></output>';
+    box.appendChild(f);
+    var inp = f.querySelector("input"), out = f.querySelector("output");
+    function upd() { var v = parseFloat(inp.value); out.textContent = o.fmt ? o.fmt(v) : String(v); onChange(v); }
+    inp.addEventListener("input", upd);
+    out.textContent = o.fmt ? o.fmt(o.value) : String(o.value);
+    return inp;
+  }
+  function toggles(box, o, onChange) {
+    var f = document.createElement("div"); f.className = "lab-field";
+    f.innerHTML = '<span class="lab-name" id="' + o.id + '-label">' + o.label + '</span><div class="lab-toggles" id="' + o.id + '" role="group" aria-labelledby="' + o.id + '-label"></div>';
+    box.appendChild(f);
+    var g = f.querySelector(".lab-toggles");
+    var btns = o.opts.map(function (op) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = op[1]; b.dataset.v = op[0];
+      b.setAttribute("aria-pressed", String(op[0] === o.value));
+      b.onclick = function () { btns.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); onChange(op[0]); };
+      g.appendChild(b); return b;
+    });
+  }
+
+  var MF = window.__MemFig = {
+    C: C, T: T, R: R, L: L, P: P, Ci: Ci, AL: AL, AP: AP, TW: TW, tw: tw, wrap: wrap, lab: lab, head: head,
+    clamp: clamp, lerp: lerp, fmt: fmt, esc: esc, n1: n1, slider: slider, toggles: toggles,
+    SPECS: {}, reg: function (id, spec) { MF.SPECS[id] = spec; },
+    boot: function () {
+      for (var id in MF.SPECS) {
+        var host = document.getElementById(id);
+        if (host) new Reel(host, MF.SPECS[id]);
+      }
+    }
+  };
+  var reg = MF.reg;
+
+  /* =====================================================================
+     FIG 01 - three substrates
+     ===================================================================== */
   (function () {
-    var W = 1000, H = 540;
-    var LLM = { x: 400, y: 168, w: 200, h: 132 };
-    var CTX = { x: 62, y: 168, w: 292, h: 132 };
-    var OUT = { x: 646, y: 168, w: 292, h: 132 };
-    var STORE = { x: 350, y: 392, w: 300, h: 96 };
-
-    var toks = ['system policy', 'tool schemas', 'retrieved memory', 'plan + state', 'recent turns', 'user request'];
-
-    function ctxBox(fill, op, label, active) {
-      var s = R(CTX.x, CTX.y, CTX.w, CTX.h, { rx: 3, fill: C.wash, stroke: active ? C.blue : C.line2, sw: active ? 1.6 : 1, op: op });
-      s += title(CTX.x + 12, CTX.y + 22, label, { fill: active ? C.blue : C.dim, op: op });
-      for (var i = 0; i < toks.length; i++) {
-        var yy = CTX.y + 36 + i * 15;
-        s += R(CTX.x + 12, yy, CTX.w - 24, 11, { rx: 1.5, fill: fill, op: op * (active ? 0.5 : 0.28) });
-        s += T(CTX.x + 16, yy + 9, toks[i], { size: 8.5, fill: active ? C.ink : C.faint, op: op });
-      }
-      return s;
-    }
-
-    function llmBox(op, thetaOp, zoomLabel) {
-      var s = R(LLM.x, LLM.y, LLM.w, LLM.h, { rx: 3, fill: '#131b21', stroke: C.line2, sw: 1.4, op: op });
-      s += T(LLM.x + LLM.w / 2, LLM.y + 34, 'LLM', { size: 22, weight: 700, anchor: 'middle', disp: true, op: op });
-      /* theta lattice */
-      if (thetaOp > 0.01) {
-        for (var r = 0; r < 5; r++) {
-          for (var c2 = 0; c2 < 13; c2++) {
-            var v = ((r * 13 + c2) * 37 % 11) / 11;
-            s += R(LLM.x + 20 + c2 * 12.5, LLM.y + 50 + r * 11, 9.5, 8, {
-              rx: 1, fill: C.violet, op: thetaOp * (0.16 + v * 0.5)
-            });
-          }
-        }
-        s += T(LLM.x + LLM.w / 2, LLM.y + LLM.h - 10, 'θ  frozen', { size: 9.5, fill: C.violet, anchor: 'middle', op: thetaOp });
-      }
-      if (zoomLabel > 0.01) {
-        s += T(LLM.x + LLM.w / 2, LLM.y - 12, 'parametric memory', { size: 10, fill: C.violet, anchor: 'middle', weight: 600, ls: '0.1em', op: zoomLabel });
-      }
-      return s;
-    }
-
-    function storeBox(op, active) {
-      var s = R(STORE.x, STORE.y, STORE.w, STORE.h, { rx: 3, fill: C.wash, stroke: active ? C.green : C.line2, sw: active ? 1.6 : 1, op: op });
-      s += title(STORE.x + 12, STORE.y + 21, 'EXTERNAL PERSISTENT STORE', { fill: active ? C.green : C.dim, op: op });
-      var rows = ['(user, prefers, long-form)', 'ep#41 deploy failed → scope', 'skill: rebuild_index()'];
-      for (var i = 0; i < rows.length; i++) {
-        s += R(STORE.x + 12, STORE.y + 30 + i * 19, STORE.w - 24, 15, { rx: 1.5, fill: C.green, op: op * 0.12 });
-        s += T(STORE.x + 17, STORE.y + 41 + i * 19, rows[i], { size: 8.5, fill: C.ink, op: op * 0.9 });
-      }
-      return s;
-    }
-
-    var cards = [
-      { n: 'PARAMETRIC', k: 'θ', col: C.violet, rows: [['where', 'in the weights'], ['size', 'enormous'], ['token cost', 'none'], ['editable', 'no, not precisely'], ['attributable', 'no'], ['forgettable', 'no']] },
-      { n: 'CONTEXTUAL', k: 'x₁:ₙ', col: C.blue, rows: [['where', 'this forward pass'], ['size', 'bounded by B'], ['token cost', 'the whole bill'], ['editable', 'completely'], ['attributable', 'yes'], ['forgettable', 'automatically']] },
-      { n: 'EXTERNAL', k: 'M', col: C.green, rows: [['where', 'outside the model'], ['size', 'unbounded'], ['token cost', 'only what you load'], ['editable', 'yes, per record'], ['attributable', 'yes, with provenance'], ['forgettable', 'yes — on request']] }
+    var TOKS = ["system policy", "tool schemas", "retrieved memory", "plan and state", "recent turns", "user request"];
+    var CARDS = [
+      { n: "Parametric", k: "θ", col: C.violet, rows: [["where", "in the weights"], ["size", "enormous"], ["token cost", "none"], ["editable", "not precisely"], ["attributable", "no"], ["forgettable", "no"]] },
+      { n: "Contextual", k: "x₁:ₙ", col: C.sky, rows: [["where", "this forward pass"], ["size", "bounded by B"], ["token cost", "the whole bill"], ["editable", "completely"], ["attributable", "yes"], ["forgettable", "automatically"]] },
+      { n: "External", k: "M", col: C.mint, rows: [["where", "outside the model"], ["size", "unbounded"], ["token cost", "only what you load"], ["editable", "yes, per record"], ["attributable", "yes, with provenance"], ["forgettable", "yes, on request"]] }
     ];
-
-    function cardScene(op, revealN) {
-      var s = title(62, 46, 'THREE SUBSTRATES, THREE SETS OF PROPERTIES', { op: op, size: 12 });
-      for (var i = 0; i < 3; i++) {
-        var cop = op * clamp(revealN - i, 0, 1);
-        if (cop < 0.01) continue;
-        var x = 62 + i * 300, y = 76, w = 276, h = 400;
-        s += R(x, y, w, h, { rx: 3, fill: C.wash, stroke: cards[i].col, sw: 1.3, op: cop * 0.9 });
-        s += R(x, y, w, 46, { fill: cards[i].col, op: cop * 0.14 });
-        s += T(x + 14, y + 21, cards[i].n, { size: 11, weight: 600, ls: '0.13em', fill: cards[i].col, op: cop });
-        s += T(x + 14, y + 38, cards[i].k, { size: 13, weight: 600, fill: C.ink, op: cop });
-        for (var r = 0; r < cards[i].rows.length; r++) {
-          var yy = y + 74 + r * 52;
-          s += T(x + 14, yy, cards[i].rows[r][0], { size: 9, fill: C.faint, ls: '0.1em', op: cop });
-          s += WRAP(x + 14, yy + 18, cards[i].rows[r][1], w - 28, { size: 11.5, fill: C.ink, op: cop });
-          if (r < cards[i].rows.length - 1) s += L(x + 14, yy + 32, x + w - 14, yy + 32, { stroke: C.line, op: cop * 0.8 });
+    var STORE = ["(user, prefers, long-form)", "ep 41: deploy failed, scope", "skill: rebuild_index()"];
+    function geo(N) {
+      if (!N) return { W: 960, H: 476, ctx: [20, 50, 290, 226], llm: [380, 80, 200, 170], out: [650, 80, 290, 170], st: [340, 340, 280, 112] };
+      return { W: 360, H: 712, ctx: [10, 30, 340, 212], llm: [80, 284, 200, 92], out: [10, 418, 340, 96], st: [10, 574, 340, 112] };
+    }
+    function diagram(i, N) {
+      var g = geo(N), s = "";
+      var c = g.ctx, m = g.llm, o = g.out, st = g.st;
+      var cold = i === 3 || i === 4; /* after return */
+      var cActive = i === 2 || i === 5;
+      // context window
+      s += R(c[0], c[1], c[2], c[3], { fill: C.card, stroke: cActive ? C.sky : C.line, sw: cActive ? 2 : 1 });
+      s += lab(c[0] + 14, c[1] + 24, i === 4 ? "context window, call t+1" : "context window xₜ", { fill: cActive ? C.sky : C.faint });
+      var rowH = N ? 24 : 27;
+      for (var k = 0; k < TOKS.length; k++) {
+        var yy = c[1] + 38 + k * rowH;
+        if (i === 4 && k !== 0 && k !== 1) {
+          s += R(c[0] + 14, yy, c[2] - 28, rowH - 6, { fill: "none", stroke: C.line, dash: "3 3", rx: 2 });
+          continue;
         }
+        var memRow = k === 2 && i === 5;
+        s += R(c[0] + 14, yy, c[2] - 28, rowH - 6, { fill: memRow ? C.mint : C.sky, fo: cold ? 0.06 : 0.16, rx: 2 });
+        s += T(c[0] + 22, yy + rowH - 11, TOKS[k], { size: N ? 13 : 14, fill: cold ? C.faint : C.txt });
+      }
+      if (i === 3) s += T(c[0] + c[2] / 2, c[1] + c[3] - 8, "discarded when the call returns", { size: 13, fill: C.rose, anchor: "middle" });
+      if (i === 4) s += T(c[0] + c[2] / 2, c[1] + c[3] - 8, "nothing carried over automatically", { size: 13, fill: C.amber, anchor: "middle" });
+      // LLM
+      var mA = i === 1;
+      s += R(m[0], m[1], m[2], m[3], { fill: C.card, stroke: mA ? C.violet : C.line, sw: mA ? 2 : 1 });
+      s += T(m[0] + m[2] / 2, m[1] + (N ? 34 : 44), "LLM", { size: N ? 22 : 26, weight: 600, anchor: "middle" });
+      s += T(m[0] + m[2] / 2, m[1] + (N ? 62 : 80), "weights θ, frozen", { size: 14, fill: C.violet, anchor: "middle" });
+      if (!N) for (var r = 0; r < 3; r++) for (var q = 0; q < 10; q++) {
+        var v = ((r * 10 + q) * 37 % 11) / 11;
+        s += R(m[0] + 28 + q * 15, m[1] + 98 + r * 15, 11, 10, { fill: C.violet, fo: 0.15 + v * 0.45, rx: 1 });
+      }
+      if (N) s += T(m[0] + m[2] / 2, m[1] + 82, "same input, same distribution", { size: 12, fill: C.faint, anchor: "middle" });
+      else s += T(m[0] + m[2] / 2, m[1] + m[3] - 12, "same input, same output", { size: 12, fill: C.faint, anchor: "middle" });
+      // output
+      s += R(o[0], o[1], o[2], o[3], { fill: C.card, stroke: C.line });
+      s += lab(o[0] + 14, o[1] + 24, "response yₜ");
+      s += T(o[0] + 14, o[1] + 52, 'call deploy(env="staging")', { size: 13, mono: true });
+      s += T(o[0] + 14, o[1] + 74, "401: missing scope", { size: 13, mono: true, fill: C.rose });
+      // arrows between
+      if (!N) {
+        s += AL(c[0] + c[2] + 8, m[1] + m[3] / 2, m[0] - 8, m[1] + m[3] / 2, C.sky);
+        s += T((c[0] + c[2] + m[0]) / 2, m[1] + m[3] / 2 - 12, "xₜ", { size: 15, anchor: "middle", fill: C.sky });
+        s += AL(m[0] + m[2] + 8, m[1] + m[3] / 2, o[0] - 8, m[1] + m[3] / 2, C.sky);
+        s += T((m[0] + m[2] + o[0]) / 2, m[1] + m[3] / 2 - 12, "yₜ", { size: 15, anchor: "middle", fill: C.sky });
+      } else {
+        s += AL(180, c[1] + c[3] + 6, 180, m[1] - 6, C.sky);
+        s += T(194, (c[1] + c[3] + m[1]) / 2 + 5, "xₜ", { size: 15, fill: C.sky });
+        s += AL(180, m[1] + m[3] + 6, 180, o[1] - 6, C.sky);
+        s += T(194, (m[1] + m[3] + o[1]) / 2 + 5, "yₜ", { size: 15, fill: C.sky });
+      }
+      // store
+      if (i < 5) {
+        s += R(st[0], st[1], st[2], st[3], { fill: "none", stroke: C.line, dash: "5 4" });
+        s += T(st[0] + st[2] / 2, st[1] + st[3] / 2 - 4, "no external store yet", { size: 14, anchor: "middle", fill: C.faint });
+        s += T(st[0] + st[2] / 2, st[1] + st[3] / 2 + 18, "nothing persists between calls", { size: 13, anchor: "middle", fill: C.faint });
+      }
+      if (i >= 5) {
+        s += R(st[0], st[1], st[2], st[3], { fill: C.card, stroke: C.mint, sw: 1.6 });
+        s += lab(st[0] + 14, st[1] + 24, "external persistent store", { fill: C.mint });
+        for (var z = 0; z < STORE.length; z++) {
+          s += R(st[0] + 14, st[1] + 36 + z * 23, st[2] - 28, 18, { fill: C.mint, fo: 0.12, rx: 2 });
+          s += T(st[0] + 20, st[1] + 50 + z * 23, STORE[z], { size: 12.5, mono: true });
+        }
+        if (!N) {
+          s += AP([[o[0] + o[2] / 2, o[1] + o[3] + 6], [o[0] + o[2] / 2, st[1] + st[3] / 2], [st[0] + st[2] + 8, st[1] + st[3] / 2]], C.mint);
+          s += T(o[0] + o[2] / 2 + 12, st[1] + st[3] / 2 - 12, "write", { size: 14, fill: C.mint });
+        } else {
+          s += AL(180, o[1] + o[3] + 6, 180, st[1] - 6, C.mint);
+          s += T(194, (o[1] + o[3] + st[1]) / 2 + 5, "write", { size: 14, fill: C.mint });
+        }
+      }
+      if (i >= 6) {
+        if (!N) {
+          s += AP([[st[0] - 8, st[1] + st[3] / 2], [c[0] + c[2] / 2, st[1] + st[3] / 2], [c[0] + c[2] / 2, c[1] + c[3] + 6]], C.sky);
+          s += T(c[0] + c[2] / 2 - 12, st[1] + st[3] / 2 - 12, "read", { size: 14, fill: C.sky, anchor: "end" });
+        } else {
+          s += AP([[st[0] + st[2] - 4, st[1] - 2], [st[0] + st[2] - 4, st[1] - 14], [352, st[1] - 14], [352, c[1] + c[3] / 2], [c[0] + c[2] + 4, c[1] + c[3] / 2]], C.sky, { sw: 1.4 });
+        }
+      }
+      if (i === 6) {
+        var tx = N ? "the agent decides what crosses both arrows" : "the agent is the program that decides what crosses these two arrows";
+        s += T(N ? 180 : 480, N ? 706 : 466, tx, { size: 13.5, fill: C.amber, anchor: "middle" });
       }
       return s;
     }
-
-    reg('fig-substrates', {
-      w: W, h: H, dur: 1500, hold: 850,
-      stages: [
-        { t: 'One call', c: 'Tokens in, tokens out. The primitive is a pure function: the same input gives the same distribution, and nothing survives the return.' },
-        { t: 'Parametric memory', c: 'Everything the model knows from training lives in θ. Free at inference, impossible to edit precisely, impossible to attribute or revoke.' },
-        { t: 'Contextual memory', c: 'The tokens present in this forward pass. Fresh, attributable, fully editable — and the only thing you actually pay for.' },
-        { t: 'The call returns', c: 'The context is gone. The KV cache is evicted or reused only as a latency optimisation; it is not a state channel between calls.' },
-        { t: 'Call t+1 starts empty', c: 'Nothing from the previous call carries over automatically. If it matters later, some program outside the model has to put it back as tokens.' },
-        { t: 'Write', c: 'That program is the agent. It selects from the observation stream and commits records to an external store that outlives any single call.' },
-        { t: 'Read', c: 'And on the next call it retrieves from that store into the fresh context window. The two arrows — write and read — are the whole subject.' },
-        { t: 'The loop', c: 'Parametric memory is fixed. Contextual memory is transient. Everything an agent learns during operation has to live in the third box and be ferried across.' },
-        { t: 'Compared', c: 'Laying the three substrates side by side: they differ on every property that matters operationally.' },
-        { t: 'Why the third box exists', c: 'Only external memory is simultaneously durable, editable, attributable and deletable. It exists precisely to bridge a frozen θ and a transient x.' }
-      ],
-      draw: function (i, p) {
-        var s = '';
-        var view = [0, 0, W, H];
-
-        if (i >= 8) {
-          var cardsOp = i === 8 ? eout(p) : 1;
-          var reveal = i === 8 ? p * 3.4 : 3;
-          if (i === 8 && p < 0.45) {
-            /* cross-fade out of the diagram */
-            var fo = 1 - seg(p, 0, 0.45);
-            s += ctxBox(C.blue, fo * 0.6, 'CONTEXT WINDOW', false) + llmBox(fo * 0.6, fo * 0.6, 0) + storeBox(fo * 0.6, false);
-          }
-          s += cardScene(cardsOp, reveal);
-          if (i === 9) {
-            var hl = eout(p);
-            s += R(62, 76, 876, 400, { rx: 3, stroke: C.green, sw: 1.4, op: hl * 0.35, dash: '4 5' });
-            s += R(662, 76, 276, 400, { rx: 3, fill: C.green, op: hl * 0.07 });
-            s += T(500, 508, 'durable  ·  editable  ·  attributable  ·  deletable  —  only the third box has all four',
-              { size: 12.5, anchor: 'middle', fill: C.green, weight: 600, op: hl });
-          }
-          return { svg: s, view: view };
-        }
-
-        /* ---- diagram scene ---- */
-        var thetaOp = i >= 1 ? (i === 1 ? eout(p) : 1) : 0;
-        var ctxOp = i >= 2 ? (i === 2 ? eout(p) : 1) : 0.18;
-        var ctxActive = (i === 2) || (i === 6 && p > 0.5);
-        var storeOp = i >= 5 ? (i === 5 ? eout(seg(p, 0, 0.5)) : 1) : 0;
-
-        /* camera */
-        if (i === 1) { var z = ease(p); view = [lerp(0, 360, z), lerp(0, 152, z), lerp(W, 280, z), lerp(H, 151, z)]; }
-        else if (i === 2) { var z2 = ease(p); view = [lerp(360, 30, z2), lerp(152, 138, z2), lerp(280, 360, z2), lerp(151, 194, z2)]; }
-        else if (i === 3) { var z3 = ease(p); view = [lerp(30, 0, z3), lerp(138, 0, z3), lerp(360, W, z3), lerp(194, H, z3)]; }
-        else if (i === 5) { var z5 = ease(p); view = [0, lerp(0, 60, z5), W, lerp(H, H, z5)]; }
-
-        s += title(62, 46, i >= 5 ? 'THE AGENT LOOP' : 'ONE CALL', { size: 12 });
-
-        /* context */
-        var gone = (i === 3) ? eout(seg(p, 0.35, 1)) : (i >= 4 && i < 6 ? 1 : 0);
-        s += ctxBox(C.blue, ctxOp * (1 - gone * 0.72), i === 4 ? 'CONTEXT WINDOW  t+1  (empty)' : 'CONTEXT WINDOW  x₁:ₙ', ctxActive);
-        if (i === 2) s += T(CTX.x + CTX.w / 2, CTX.y - 12, 'contextual memory', { size: 10, fill: C.blue, anchor: 'middle', weight: 600, ls: '0.1em', op: eout(p) });
-        if (i === 3 && p > 0.4) s += T(CTX.x + CTX.w / 2, CTX.y + CTX.h + 24, 'discarded', { size: 11, fill: C.rose, anchor: 'middle', weight: 600, op: eout(seg(p, 0.4, 1)) });
-        if (i === 4) s += T(CTX.x + CTX.w / 2, CTX.y + CTX.h + 24, 'nothing carried over', { size: 11, fill: C.amber, anchor: 'middle', weight: 600, op: eout(p) });
-
-        /* llm */
-        s += llmBox(1, thetaOp, i === 1 ? eout(p) : 0);
-
-        /* arrows in/out */
-        var aIn = i === 0 ? eout(seg(p, 0.1, 0.55)) : 1;
-        var aOut = i === 0 ? eout(seg(p, 0.5, 1)) : (i === 3 ? 1 : 1);
-        s += ARR(CTX.x + CTX.w + 8, LLM.y + LLM.h / 2, LLM.x - 8, LLM.y + LLM.h / 2, { stroke: C.blue, sw: 1.6, op: aIn * (1 - gone * 0.7) });
-        s += T((CTX.x + CTX.w + LLM.x) / 2, LLM.y + LLM.h / 2 - 10, 'xₜ', { size: 11, anchor: 'middle', fill: C.blue, op: aIn * (1 - gone * 0.7) });
-        s += ARR(LLM.x + LLM.w + 8, LLM.y + LLM.h / 2, OUT.x - 8, LLM.y + LLM.h / 2, { stroke: C.green, sw: 1.6, op: aOut });
-        s += T((LLM.x + LLM.w + OUT.x) / 2, LLM.y + LLM.h / 2 - 10, 'yₜ', { size: 11, anchor: 'middle', fill: C.green, op: aOut });
-
-        /* output */
-        s += R(OUT.x, OUT.y, OUT.w, OUT.h, { rx: 3, fill: C.wash, stroke: C.line2, op: aOut });
-        s += title(OUT.x + 12, OUT.y + 22, 'RESPONSE / ACTION', { op: aOut });
-        s += T(OUT.x + 12, OUT.y + 46, 'call deploy(env="staging")', { size: 10, fill: C.ink, op: aOut });
-        s += T(OUT.x + 12, OUT.y + 64, '→ 401  missing scope', { size: 10, fill: C.rose, op: aOut });
-        s += T(OUT.x + 12, OUT.y + 88, 'observation oₜ', { size: 9.5, fill: C.dim, op: aOut });
-
-        /* store + write/read */
-        if (storeOp > 0.01) {
-          s += storeBox(storeOp, i === 5 || i === 6);
-          var wOp = i === 5 ? eout(seg(p, 0.45, 1)) : 1;
-          s += ARR(OUT.x + OUT.w / 2, OUT.y + OUT.h + 8, STORE.x + STORE.w - 30, STORE.y - 8, { stroke: C.green, sw: 1.6, op: wOp });
-          s += T(OUT.x + OUT.w / 2 + 40, STORE.y - 26, 'WRITE', { size: 10, fill: C.green, weight: 600, ls: '0.12em', anchor: 'middle', op: wOp });
-          var rOp = i >= 6 ? (i === 6 ? eout(p) : 1) : 0;
-          if (rOp > 0.01) {
-            s += ARR(STORE.x + 30, STORE.y - 8, CTX.x + CTX.w / 2, CTX.y + CTX.h + 8, { stroke: C.blue, sw: 1.6, op: rOp });
-            s += T(CTX.x + CTX.w / 2 + 46, STORE.y - 26, 'READ', { size: 10, fill: C.blue, weight: 600, ls: '0.12em', anchor: 'middle', op: rOp });
+    function cards(i, N) {
+      var s = "";
+      if (!N) {
+        for (var k = 0; k < 3; k++) {
+          var x = 20 + k * 312, y = 16, w = 296, h = 396, hi = i === 8 && k === 2;
+          s += R(x, y, w, h, { fill: C.card, stroke: hi ? CARDS[k].col : C.line, sw: hi ? 2 : 1 });
+          s += T(x + 16, y + 32, CARDS[k].n + " memory", { size: 17, weight: 600, fill: CARDS[k].col });
+          s += T(x + w - 16, y + 32, CARDS[k].k, { size: 16, anchor: "end", fill: C.dim });
+          for (var r = 0; r < 6; r++) {
+            var yy = y + 70 + r * 54;
+            s += lab(x + 16, yy, CARDS[k].rows[r][0]);
+            s += T(x + 16, yy + 22, CARDS[k].rows[r][1], { size: 15 });
+            if (r < 5) s += L(x + 16, yy + 36, x + w - 16, yy + 36, { stroke: C.line });
           }
         }
-
-        if (i === 7) {
-          var f = eout(p);
-          s += T(500, 522, 'the agent is the program that decides what crosses these two arrows',
-            { size: 12.5, anchor: 'middle', fill: C.amber, weight: 600, op: f });
-        }
-        return { svg: s, view: view };
+        if (i === 8) s += T(480, 446, "durable, editable, attributable and deletable: only external memory has all four", { size: 14, fill: C.mint, anchor: "middle" });
+        return s;
       }
+      for (var k2 = 0; k2 < 3; k2++) {
+        var y2 = 8 + k2 * 214, hi2 = i === 8 && k2 === 2;
+        s += R(10, y2, 340, 200, { fill: C.card, stroke: hi2 ? CARDS[k2].col : C.line, sw: hi2 ? 2 : 1 });
+        s += T(24, y2 + 26, CARDS[k2].n + " memory  " + CARDS[k2].k, { size: 15, weight: 600, fill: CARDS[k2].col });
+        for (var r2 = 0; r2 < 6; r2++) {
+          var yy2 = y2 + 54 + r2 * 24;
+          s += T(24, yy2, CARDS[k2].rows[r2][0], { size: 12.5, fill: C.faint });
+          s += T(130, yy2, CARDS[k2].rows[r2][1], { size: 13 });
+        }
+      }
+      if (i === 8) s += T(180, 662, "only external memory has all four:", { size: 13, fill: C.mint, anchor: "middle" }) +
+        T(180, 680, "durable, editable, attributable, deletable", { size: 13, fill: C.mint, anchor: "middle" });
+      return s;
+    }
+    reg("fig-substrates", {
+      size: function (N) { var g = geo(N); return [g.W, g.H]; },
+      stages: [
+        { t: "One call", c: "Tokens in, tokens out. The primitive is a pure function: the same input gives the same output distribution, and nothing survives the return." },
+        { t: "Parametric memory", c: "Everything the model knows from training lives in θ. It is free at inference, and impossible to edit precisely, to attribute or to revoke." },
+        { t: "Contextual memory", c: "The tokens present in this forward pass. Fresh, attributable and fully editable, and the only thing you actually pay for." },
+        { t: "The call returns", c: "The context is gone. The KV cache is evicted, or reused only as a latency optimisation. It is not a state channel between calls." },
+        { t: "Call t+1 starts empty", c: "Nothing from the previous call carries over automatically. If it matters later, some program outside the model has to put it back as tokens." },
+        { t: "Write", c: "That program is the agent. It selects from the observation stream and commits records to an external store that outlives any single call." },
+        { t: "Read", c: "On the next call it retrieves from that store into the fresh context window. The two arrows, write and read, are the whole subject of this post." },
+        { t: "Compared", c: "Laid side by side, the three substrates differ on every property that matters in operation." },
+        { t: "Why the third box exists", c: "Only external memory is durable, editable, attributable and deletable at once. It exists to bridge a frozen θ and a transient x." }
+      ],
+      frame: function (i, N) { return i >= 7 ? cards(i, N) : diagram(i, N); }
     });
   })();
 
-  /* =========================================================
-     FIGURE 2 — assembling one context window
-     ========================================================= */
+  /* =====================================================================
+     FIG 02 - assembling one context window
+     ===================================================================== */
   (function () {
-    var W = 1000, H = 560;
-    var BAR = { x: 300, y: 90, w: 250, h: 420 };
     var BUDGET = 32000;
-
-    var blocks = [
-      { k: 'S', n: 'system + policy', t: 1200, col: C.violet, note: 'stable across the whole session — put it first so the prefix cache holds' },
-      { k: 'T', n: 'tool definitions', t: 2600, col: C.teal, note: 'every unused schema is rent; nine tools you never call still cost 2.6k' },
-      { k: 'F', n: 'durable facts', t: 700, col: C.green, note: 'user + project facts that rarely change; cheap and high density' },
-      { k: 'P', n: 'plan + task state', t: 900, col: C.amber, note: 'rewritten in place each step, not appended — a plan, not a log' },
-      { k: 'M', n: 'retrieved memories', t: 1800, col: C.blue, note: 'the part you control most directly; 8 of 30 candidates survived selection' },
-      { k: 'H', n: 'recent conversation', t: 5400, col: C.dim, note: 'grows without bound unless something compacts it' },
-      { k: 'O', n: 'tool observations', t: 14200, col: C.rose, note: 'the silent budget killer — one directory listing, one stack trace, one API dump' },
-      { k: 'U', n: 'current user message', t: 260, col: C.ink, note: 'the only block you did not choose' }
+    var B = [
+      { k: "S", n: "system and policy", t: 1200, col: C.violet, note: "Stable across the whole session. Put it first so the prefix cache holds." },
+      { k: "T", n: "tool definitions", t: 2600, col: C.teal, note: "Every unused schema is rent: nine tools you never call still cost 2,600 tokens." },
+      { k: "F", n: "durable facts", t: 700, col: C.mint, note: "User and project facts that rarely change. Cheap and high density." },
+      { k: "P", n: "plan and task state", t: 900, col: C.amber, note: "Rewritten in place each step, not appended: a plan, not a log." },
+      { k: "M", n: "retrieved memories", t: 1800, col: C.sky, note: "The part you control most directly. 8 of 30 candidates survived selection." },
+      { k: "H", n: "recent conversation", t: 5400, col: C.dim, note: "Grows without bound unless something compacts it." },
+      { k: "O", n: "tool observations", t: 14200, col: C.rose, note: "The silent budget killer: one directory listing, one stack trace, one API dump." },
+      { k: "U", n: "current user message", t: 260, col: C.txt, note: "The only block you did not choose." }
     ];
-
-    reg('fig-assembly', {
-      w: W, h: H, dur: 1400, hold: 700,
+    function tok(k, i) { if (i === 10) { if (k === 6) return 900; if (k === 5) return 800; } return B[k].t; }
+    reg("fig-assembly", {
+      size: function (N) { return N ? [360, 560] : [960, 430]; },
       stages: [
-        { t: 'An empty budget', c: 'One context window, 32,000 tokens wide. Every block that goes in displaces something else.' },
-        { t: 'S — system and policy', c: 'Standing instructions. Small, stable, and first: everything before the first change is a prefix-cache hit.' },
-        { t: 'T — tool definitions', c: 'Schemas for the tools currently exposed. Twice the size of the system prompt, and you pay it on every step whether or not a tool is called.' },
-        { t: 'F — durable facts', c: 'The user and project facts that rarely change. Highest density in the whole window: 700 tokens that shape every decision.' },
-        { t: 'P — plan and task state', c: 'What we are doing, what is done, what is open. Rewritten each step rather than appended.' },
-        { t: 'M — retrieved memories', c: 'Eight memories survived from thirty candidates. This is the block that memory engineering actually controls.' },
-        { t: 'H — recent conversation', c: 'Turns since the last compaction. Grows monotonically until something summarises it.' },
-        { t: 'O — tool observations', c: 'And here is where the budget goes. Raw tool output is by far the largest block, and almost none of it is load-bearing after the first read.' },
-        { t: 'U — the user message', c: 'The only block you did not choose. 260 tokens out of 27,060 — under one percent of what the model reads.' },
-        { t: 'The real ratio', c: 'Engineered context is 93% of the window. Prompt engineering optimises the last 1%; context engineering optimises the other 99%.' },
-        { t: 'Compaction changes everything', c: 'Summarise the observations and compact the history and the same step fits in 9,000 tokens — a 3× cut, entirely from the two blocks nobody writes prompts about.' }
+        { t: "An empty budget", c: "One context window, 32,000 tokens wide. Every block that goes in displaces something else." },
+        { t: "S, system and policy", c: "Standing instructions. Small, stable and first: everything before the first change is a prefix-cache hit." },
+        { t: "T, tool definitions", c: "Schemas for the tools currently exposed. Twice the size of the system prompt, and paid on every step whether or not a tool is called." },
+        { t: "F, durable facts", c: "The user and project facts that rarely change. The highest density in the window: 700 tokens that shape every decision." },
+        { t: "P, plan and task state", c: "What we are doing, what is done, what is open. Rewritten each step rather than appended." },
+        { t: "M, retrieved memories", c: "Eight memories survived from thirty candidates. This is the block that memory engineering controls." },
+        { t: "H, recent conversation", c: "Turns since the last compaction. It grows until something summarises it." },
+        { t: "O, tool observations", c: "Here is where the budget goes. Raw tool output is by far the largest block, and almost none of it matters after the first read." },
+        { t: "U, the user message", c: "The only block you did not choose: 260 of 27,060 tokens, under one percent of what the model reads." },
+        { t: "The real ratio", c: "The system chose 26,800 of the 27,060 tokens. Prompt engineering works on the last 1%; context engineering works on the rest." },
+        { t: "Compaction", c: "Summarise the observations and compact the history, and the same step fits in 9,160 tokens: a 3× cut, entirely from the two blocks nobody writes prompts about." }
       ],
-      draw: function (i, p) {
-        var s = '';
-        var view = [0, 0, W, H];
-        s += title(62, 46, 'ONE CONTEXT WINDOW  ·  BUDGET 32,000 TOKENS', { size: 12 });
-
-        var compact = i === 10 ? ease(p) : 0;
-        var scaleT = function (tk, idx) {
-          if (idx === 6) return lerp(tk, 900, compact);
-          if (idx === 5) return lerp(tk, 800, compact);
-          return tk;
-        };
-
-        var shown = i === 0 ? 0 : Math.min(blocks.length, i);
-        var partial = (i >= 1 && i <= 8) ? eout(p) : 1;
-
-        /* total for scaling the bar */
-        var totalT = 0;
-        for (var q = 0; q < blocks.length; q++) totalT += scaleT(blocks[q].t, q);
-        var px = BAR.h / BUDGET;
-
-        /* budget frame */
-        s += R(BAR.x, BAR.y, BAR.w, BAR.h, { rx: 2, fill: '#0b0f12', stroke: C.line2, sw: 1.2 });
-        for (var g = 0; g <= 8; g++) {
-          var gy = BAR.y + BAR.h * g / 8;
-          s += L(BAR.x - 6, gy, BAR.x, gy, { stroke: C.line2, op: 0.8 });
-          s += T(BAR.x - 11, gy + 3.5, fmt(BUDGET - BUDGET * g / 8), { size: 8.5, fill: C.faint, anchor: 'end' });
+      frame: function (i, N) {
+        var s = "", W = N ? 360 : 960, x0 = N ? 10 : 20, bw = W - 2 * x0;
+        var nIn = Math.min(i, 8);
+        var used = 0, kk;
+        for (kk = 0; kk < nIn; kk++) used += tok(kk, i);
+        // headline numbers
+        s += lab(x0, 22, N ? "budget 32,000 tokens" : "context window, budget 32,000 tokens");
+        s += T(x0 + bw, 24, fmt(used) + " used", { size: N ? 15 : 17, weight: 600, anchor: "end", fill: used > 20000 ? C.rose : C.txt });
+        // the bar
+        var by = 38, bh = N ? 30 : 38;
+        s += R(x0, by, bw, bh, { fill: C.track, rx: 2 });
+        var x = x0;
+        for (kk = 0; kk < nIn; kk++) {
+          var w = bw * tok(kk, i) / BUDGET;
+          s += R(x, by, Math.max(1, w - 1), bh, { fill: B[kk].col, fo: kk === i - 1 ? 0.85 : 0.5, rx: 1 });
+          if (w > 24) s += T(x + w / 2, by + bh / 2 + 5, B[kk].k, { size: 13, anchor: "middle", weight: 600, fill: C.txt });
+          x += w;
         }
-        s += T(BAR.x + BAR.w / 2, BAR.y - 12, 'tokens', { size: 9.5, fill: C.faint, anchor: 'middle' });
-
-        /* stack from the bottom */
-        var yCur = BAR.y + BAR.h;
-        var labelSlots = [];
-        for (var b = 0; b < blocks.length; b++) {
-          var vis = b < shown ? 1 : (b === shown - 0 && i >= 1 && b === i - 1 ? partial : 0);
-          if (b < i - 1) vis = 1;
-          else if (b === i - 1) vis = partial;
-          else vis = 0;
-          if (i >= 9) vis = 1;
-          if (vis <= 0.005) continue;
-          var tk = scaleT(blocks[b].t, b) * vis;
-          var hh = tk * px;
-          yCur -= hh;
-          s += R(BAR.x + 1, yCur, BAR.w - 2, hh, { fill: blocks[b].col, op: 0.30 });
-          s += R(BAR.x + 1, yCur, 3, hh, { fill: blocks[b].col, op: 0.95 });
-          s += L(BAR.x + 1, yCur, BAR.x + BAR.w - 1, yCur, { stroke: blocks[b].col, op: 0.55 });
-          if (hh > 13) {
-            s += T(BAR.x + 12, yCur + hh / 2 + 4, blocks[b].k + '  ' + blocks[b].n, { size: 10.5, fill: C.ink, weight: 500 });
-            s += T(BAR.x + BAR.w - 10, yCur + hh / 2 + 4, fmt(tk), { size: 10, fill: blocks[b].col, anchor: 'end', weight: 600 });
-          }
-          labelSlots.push({ b: b, y: yCur + hh / 2, h: hh, tk: tk });
+        // rows
+        var ry = by + bh + (N ? 30 : 34), rh = N ? 27 : 28;
+        var colW = N ? bw : 520;
+        for (kk = 0; kk < 8; kk++) {
+          var on = kk < nIn, cur = kk === i - 1 && i <= 8;
+          var y = ry + kk * rh;
+          s += R(x0, y - 15, 20, 20, { fill: B[kk].col, fo: on ? 0.6 : 0.12, rx: 2 });
+          s += T(x0 + 10, y, B[kk].k, { size: 12.5, anchor: "middle", weight: 600, fill: C.txt, op: on ? 1 : 0.5 });
+          s += T(x0 + 30, y, B[kk].n, { size: 14, fill: on ? C.txt : C.faint, weight: cur ? 600 : 400 });
+          var tv = tok(kk, i);
+          var tvs = fmt(tv) + (i === 10 && (kk === 5 || kk === 6) ? " (was " + fmt(B[kk].t) + ")" : "");
+          s += T(x0 + colW, y, on ? tvs : "", { size: 13, mono: true, anchor: "end", fill: (i === 10 && (kk === 5 || kk === 6)) ? C.mint : C.dim });
         }
-
-        /* right-hand note for the active block */
-        var act = clamp(i - 1, 0, blocks.length - 1);
+        // note area
+        var nx = N ? x0 : 580, ny = N ? ry + 8 * rh + 10 : ry - 14, nw = N ? bw : W - 600;
         if (i >= 1 && i <= 8) {
-          var bl = blocks[act], op = eout(seg(p, 0.25, 1));
-          var slot = null;
-          for (var z = 0; z < labelSlots.length; z++) if (labelSlots[z].b === act) slot = labelSlots[z];
-          var ny = slot ? clamp(slot.y - 34, 96, 430) : 200;
-          s += R(600, ny, 340, 76, { rx: 3, fill: C.wash, stroke: bl.col, sw: 1.2, op: op * 0.9 });
-          s += T(614, ny + 22, bl.k + ' · ' + bl.n, { size: 11, fill: bl.col, weight: 600, ls: '0.08em', op: op });
-          s += WRAP(614, ny + 42, bl.note, 312, { size: 10.5, fill: C.ink, op: op });
-          if (slot) s += ARR(BAR.x + BAR.w + 6, slot.y, 594, ny + 38, { stroke: bl.col, sw: 1.2, op: op * 0.7, head: 6 });
+          var b = B[i - 1];
+          s += R(nx, ny, nw, N ? 92 : 120, { fill: C.card, stroke: b.col, sw: 1.4 });
+          s += T(nx + 14, ny + 26, b.k + ": " + b.n, { size: 15, weight: 600, fill: b.col === C.txt ? C.txt : b.col });
+          s += tw(nx + 14, ny + 50, b.note, nw - 28, 20, { size: 14, fill: C.dim });
+        } else if (i === 0) {
+          s += R(nx, ny, nw, N ? 92 : 120, { fill: "none", stroke: C.line, dash: "4 4" });
+          s += tw(nx + 14, ny + 30, "Eight kinds of block compete for one budget. Only the last one is written by the user.", nw - 28, 20, { size: 14, fill: C.dim });
+        } else if (i === 9) {
+          s += R(nx, ny, nw, N ? 92 : 120, { fill: C.card, stroke: C.amber, sw: 1.4 });
+          s += lab(nx + 14, ny + 24, "chosen by the system", { fill: C.amber });
+          s += T(nx + 14, ny + 54, "26,800 tokens (99%)", { size: N ? 18 : 21, weight: 600 });
+          s += T(nx + 14, ny + 78, "the user wrote 260 (about 1%)", { size: 14, fill: C.dim });
+        } else {
+          s += R(nx, ny, nw, N ? 92 : 120, { fill: C.card, stroke: C.mint, sw: 1.4 });
+          s += lab(nx + 14, ny + 24, "after compaction", { fill: C.mint });
+          s += T(nx + 14, ny + 54, "9,160 tokens", { size: N ? 18 : 21, weight: 600 });
+          s += T(nx + 14, ny + 78, "observations extracted, history summarised", { size: 14, fill: C.dim });
         }
-
-        /* left-hand running total */
-        var used = 0;
-        for (var u = 0; u < blocks.length; u++) {
-          var vv = (u < i - 1) ? 1 : (u === i - 1 ? partial : 0);
-          if (i >= 9) vv = 1;
-          used += scaleT(blocks[u].t, u) * vv;
-        }
-        s += T(62, 110, 'USED', { size: 9.5, fill: C.faint, ls: '0.14em' });
-        s += T(62, 142, fmt(used), { size: 30, weight: 700, fill: C.ink, disp: true });
-        s += T(62, 162, 'of ' + fmt(BUDGET) + ' tokens', { size: 10, fill: C.faint });
-        s += R(62, 176, 200, 8, { fill: '#0b0f12', stroke: C.line2 });
-        s += R(63, 177, (200 - 2) * clamp(used / BUDGET, 0, 1), 6, { fill: used / BUDGET > 0.8 ? C.rose : C.green, op: 0.8 });
-
-        if (i >= 9) {
-          var f = i === 9 ? eout(p) : 1;
-          var chosen = used - blocks[7].t;
-          s += R(50, 210, 208, 118, { rx: 3, fill: C.wash, stroke: C.amber, sw: 1.2, op: f * 0.9 });
-          s += T(62, 232, 'YOU CHOSE', { size: 9.5, fill: C.amber, ls: '0.14em', op: f });
-          s += T(62, 262, fmt(chosen), { size: 24, weight: 700, fill: C.amber, disp: true, op: f });
-          s += T(62, 280, Math.round(100 * chosen / used) + '% of the window', { size: 10, fill: C.dim, op: f });
-          s += T(62, 306, 'the user wrote ' + fmt(blocks[7].t) + ' (' + (Math.round(1000 * blocks[7].t / used) / 10) + '%)', { size: 9.5, fill: C.faint, op: f });
-        }
-        if (i === 10) {
-          var f2 = eout(p);
-          s += R(600, 300, 340, 96, { rx: 3, fill: C.wash, stroke: C.green, sw: 1.3, op: f2 * 0.95 });
-          s += T(614, 324, 'AFTER COMPACTION', { size: 10, fill: C.green, weight: 600, ls: '0.12em', op: f2 });
-          s += T(614, 352, fmt(used) + ' tokens', { size: 19, weight: 700, fill: C.green, disp: true, op: f2 });
-          s += T(614, 376, 'observations extracted · history summarised', { size: 10, fill: C.dim, op: f2 });
-        }
-        return { svg: s, view: view };
+        return s;
       }
     });
   })();
 
-  /* =========================================================
-     FIGURE 3 — context budget lab (knapsack with interactions)
-     ========================================================= */
+  /* =====================================================================
+     FIG 03 - a context budget filled three ways (lab)
+     ===================================================================== */
   (function () {
-    var W = 1000, H = 600;
     var ITEMS = [
-      { id: 0, n: 'user prefers dark mode', u: 0.06, l: 20, tag: 'trivia — cheap but idle' },
-      { id: 1, n: 'project-x deploys via GitHub Actions', u: 0.85, l: 30, tag: 'key fact' },
-      { id: 2, n: 'deploys are done through GH Actions (restated)', u: 0.84, l: 34, tag: 'near-duplicate of #2' },
-      { id: 3, n: 'project-x deploys via Jenkins  [2025, stale]', u: 0.70, l: 32, tag: 'contradicts #2' },
-      { id: 4, n: 'deploy runbook §3 — full text', u: 0.95, l: 2200, tag: 'high value, awful density' },
-      { id: 5, n: 'last deploy failed: missing scope read:user', u: 0.82, l: 42, tag: 'episode' },
-      { id: 6, n: 'fix: add read:user to the staging app config', u: 0.68, l: 38, tag: 'complements #6' },
-      { id: 7, n: 'user Q2 travel plans', u: -0.15, l: 260, tag: 'distractor — negative utility' },
-      { id: 8, n: 'staging runners are on image v3', u: 0.45, l: 28, tag: 'context' }
+      { n: "user prefers dark mode", u: 0.06, l: 20, tag: "trivia: cheap but idle" },
+      { n: "project-x deploys via GitHub Actions", u: 0.85, l: 30, tag: "key fact" },
+      { n: "deploys go through GH Actions (restated)", u: 0.84, l: 34, tag: "near-duplicate of #2" },
+      { n: "project-x deploys via Jenkins (2025, stale)", u: 0.70, l: 32, tag: "contradicts #2" },
+      { n: "deploy runbook §3, full text", u: 0.95, l: 2200, tag: "high value, awful density" },
+      { n: "last deploy failed: missing scope read:user", u: 0.82, l: 42, tag: "episode" },
+      { n: "fix: add read:user to the staging config", u: 0.68, l: 38, tag: "complements #6" },
+      { n: "user Q2 travel plans", u: -0.15, l: 260, tag: "distractor: negative utility" },
+      { n: "staging runners are on image v3", u: 0.45, l: 28, tag: "context" }
     ];
-    var DUP = [1, 2], CONTRA = [1, 3], COMP = [5, 6];
-
     function utility(set) {
-      var s = 0, i;
-      for (i = 0; i < set.length; i++) s += ITEMS[set[i]].u;
-      var has = function (k) { return set.indexOf(k) >= 0; };
-      if (has(DUP[0]) && has(DUP[1])) s -= 1.02 * Math.min(ITEMS[DUP[0]].u, ITEMS[DUP[1]].u);
-      if (has(CONTRA[0]) && has(CONTRA[1])) s -= 0.95;
-      if (has(COMP[0]) && has(COMP[1])) s += 0.28;
+      var s = 0; set.forEach(function (k) { s += ITEMS[k].u; });
+      function has(k) { return set.indexOf(k) >= 0; }
+      if (has(1) && has(2)) s -= 1.02 * Math.min(ITEMS[1].u, ITEMS[2].u);
+      if (has(1) && has(3)) s -= 0.95;
+      if (has(5) && has(6)) s += 0.28;
       return s;
     }
-    function tokens(set) { var s = 0; for (var i = 0; i < set.length; i++) s += ITEMS[set[i]].l; return s; }
-
-    function selectBy(mode, B) {
-      var chosen = [], trace = [], remaining = [], i;
-      for (i = 0; i < ITEMS.length; i++) remaining.push(i);
-      if (mode === 'relevance' || mode === 'density') {
-        var order = remaining.slice().sort(function (a, b) {
-          return mode === 'relevance' ? ITEMS[b].u - ITEMS[a].u
-            : (ITEMS[b].u / ITEMS[b].l) - (ITEMS[a].u / ITEMS[a].l);
+    function tokens(set) { var s = 0; set.forEach(function (k) { s += ITEMS[k].l; }); return s; }
+    function selectBy(mode, Bd) {
+      var chosen = [], rejected = {}, i;
+      if (mode !== "marginal") {
+        var order = ITEMS.map(function (_, k) { return k; }).sort(function (a, b) {
+          return mode === "relevance" ? ITEMS[b].u - ITEMS[a].u : ITEMS[b].u / ITEMS[b].l - ITEMS[a].u / ITEMS[a].l;
         });
-        for (i = 0; i < order.length; i++) {
-          var cand = order[i];
-          if (tokens(chosen) + ITEMS[cand].l <= B) {
-            chosen.push(cand);
-            trace.push({ pick: cand, why: mode === 'relevance' ? 'highest raw utility left' : 'highest utility per token', d: ITEMS[cand].u });
-          } else {
-            trace.push({ pick: -1, skip: cand, why: 'does not fit in the remaining budget', d: 0 });
-          }
-        }
-        return { chosen: chosen, trace: trace };
+        order.forEach(function (c) { if (ITEMS[c].u > 0 && tokens(chosen) + ITEMS[c].l <= Bd) chosen.push(c); });
+        return { chosen: chosen, rejected: rejected };
       }
-      /* marginal gain per token, greedy */
-      var guard = 0;
-      while (guard++ < 24) {
-        var best = -1, bestD = 0, bestRatio = -1e9, rejected = null;
+      for (var guard = 0; guard < 24; guard++) {
+        var best = -1, bestR = -1e9;
         for (i = 0; i < ITEMS.length; i++) {
-          if (chosen.indexOf(i) >= 0) continue;
-          if (tokens(chosen) + ITEMS[i].l > B) continue;
+          if (chosen.indexOf(i) >= 0 || tokens(chosen) + ITEMS[i].l > Bd) continue;
           var d = utility(chosen.concat([i])) - utility(chosen);
-          var ratio = d / ITEMS[i].l;
-          if (d <= 0.0001) { if (!rejected) rejected = { id: i, d: d }; continue; }
-          if (ratio > bestRatio) { bestRatio = ratio; best = i; bestD = d; }
+          if (d <= 0.0001) { if (rejected[i] == null) rejected[i] = { d: d, at: chosen.length }; continue; }
+          if (d / ITEMS[i].l > bestR) { bestR = d / ITEMS[i].l; best = i; }
         }
         if (best < 0) break;
         chosen.push(best);
-        trace.push({ pick: best, why: 'best marginal gain per token (Δ=' + (Math.round(bestD * 100) / 100) + ')', d: bestD, rejected: rejected });
       }
-      return { chosen: chosen, trace: trace };
+      return { chosen: chosen, rejected: rejected };
     }
-
-    reg('fig-knapsack', {
-      w: W, h: H, dur: 1150, hold: 700,
-      params: { B: 2300, mode: 'marginal' },
+    var NAMES = { relevance: "top-k relevance", density: "density u/ℓ", marginal: "marginal gain Δ/ℓ" };
+    var pickCap = [
+      "Greedy selection begins. Watch which items are taken and which are passed over.",
+      "Each pick is scored against what is already in the set, not in isolation.",
+      "The complement pair is the interesting case: the fix is worth more once the failure episode is in.",
+      "The near-duplicate has a marginal gain of about zero once its twin is in the set, so it is never selected.",
+      "The contradicting stale fact has a negative marginal gain. Including it would make the context worse, not merely bigger."
+    ];
+    function shown(i, sel) { return i < 2 ? 0 : i >= 7 ? sel.chosen.length : Math.min(sel.chosen.length, i - 1); }
+    reg("fig-knapsack", {
+      size: function (N) { return N ? [360, 600] : [960, 400]; },
+      lab: function (r, box) {
+        r.state.B = 2300; r.state.mode = "marginal";
+        MF.slider(box, { id: "knap-budget", label: "Context budget (tokens)", min: 600, max: 4800, step: 100, value: 2300, fmt: fmt }, function (v) { r.state.B = v; r.lastOut = null; r.render(); });
+        MF.toggles(box, { id: "knap-strategy", label: "Selection strategy", value: "marginal", opts: [["relevance", "Top-k relevance"], ["density", "Density"], ["marginal", "Marginal gain"]] }, function (v) { r.state.mode = v; r.lastOut = null; r.render(); });
+      },
       stages: [
-        { t: 'Nine candidates', c: 'Everything retrieval put on the table. Each has a token cost and a utility for the current decision — and some of them interact.' },
-        { t: 'Cost against utility', c: 'Plotted, the runbook is obviously the most useful single item and obviously the worst buy: 2,200 tokens for one fact you could state in 30.' },
-        { t: 'Pick 1', c: function (st) { return 'Greedy selection under the ' + st.params.mode + ' rule begins. Watch which items get taken and which get passed over.'; } },
-        { t: 'Pick 2', c: 'Each pick is scored against what is already in the set, not in isolation.' },
-        { t: 'Pick 3', c: 'The complement pair is the interesting case: the fix is worth more once the failure episode is in.' },
-        { t: 'Pick 4', c: 'The near-duplicate has a marginal gain of essentially zero once its twin is in the set, so it is never selected.' },
-        { t: 'Pick 5', c: 'And the contradicting stale fact has a negative marginal gain — including it would make the context worse, not merely bigger.' },
-        { t: 'Budget spent', c: 'No further item has positive marginal gain per token within the remaining budget.' },
-        { t: 'The selected context', c: 'A compact, non-contradictory, non-redundant working set. Change the budget slider and watch what falls out first.' },
-        { t: 'Three rules compared', c: 'Top-k relevance grabs the runbook and starves. Density does better. Marginal gain is the only rule that sees duplication, contradiction, and complementarity at all.' }
+        { t: "Nine candidates", c: "Everything retrieval put on the table. Each has a token cost and a utility for the current decision, and some of them interact." },
+        { t: "Cost against utility", c: "Utility per token tells a different story. The runbook is the most useful single item and the worst buy: 2,200 tokens for one fact you could state in 30." },
+        { t: "Pick 1", c: function (r) { return r.state.mode === "marginal" ? pickCap[0] : "Greedy selection under the " + NAMES[r.state.mode] + " rule begins."; } },
+        { t: "Pick 2", c: function (r) { return r.state.mode === "marginal" ? pickCap[1] : "This rule scores each item on its own, ignoring what is already in the set."; } },
+        { t: "Pick 3", c: function (r) { return r.state.mode === "marginal" ? pickCap[2] : "No interaction is visible to this rule: duplicates and contradictions look like ordinary items."; } },
+        { t: "Pick 4", c: function (r) { return r.state.mode === "marginal" ? pickCap[3] : "Items keep going in in a fixed order until the budget runs out."; } },
+        { t: "Pick 5", c: function (r) { return r.state.mode === "marginal" ? pickCap[4] : "Switch to marginal gain to see the interactions change the picks."; } },
+        { t: "Budget spent", c: "No remaining item adds positive value within the budget. Change the budget slider and watch what falls out first." },
+        { t: "Three rules compared", c: "Top-k relevance grabs the runbook and starves. Density does better. Marginal gain is the only rule that sees duplication, contradiction and complementarity at all." }
       ],
-      controls: function (panel, st, render, pause) {
-        var slider = panel.querySelector('#knap-budget');
-        var out = panel.querySelector('#knap-budget-out');
-        if (slider) {
-          slider.addEventListener('input', function () {
-            st.params.B = parseInt(slider.value, 10);
-            out.textContent = fmt(st.params.B);
-            render();
+      frame: function (i, N, r) {
+        var Bd = r.state.B, mode = r.state.mode;
+        var sel = selectBy(mode, Bd), k = shown(i, sel), picked = sel.chosen.slice(0, k);
+        var s = "", x0 = N ? 10 : 20, lw = N ? 340 : 540, rh = N ? 44 : 41;
+        s += lab(x0, 20, N ? "budget " + fmt(Bd) + " · " + NAMES[mode] : "candidates, budget " + fmt(Bd) + " tokens, rule: " + NAMES[mode]);
+        for (var j = 0; j < 9; j++) {
+          var it = ITEMS[j], y = 34 + j * rh, on = picked.indexOf(j) >= 0;
+          var rej = mode === "marginal" && !!sel.rejected[j] && ((j === 2 && i >= 5) || (j === 3 && i >= 6));
+          var stroke = on ? C.mint : rej ? C.rose : C.line;
+          s += R(x0, y, lw, rh - 6, { fill: C.card, stroke: stroke, sw: on || rej ? 1.5 : 1 });
+          var nm = "#" + (j + 1) + "  " + it.n;
+          s += T(x0 + 10, y + 16, nm, { size: N ? 12.5 : 13.5, weight: on ? 600 : 400 });
+          var sub = on ? "selected" : rej ? (j === 2 ? "Δ ≈ 0, skipped" : "Δ < 0, excluded") : it.tag;
+          var meta = fmt(it.l) + " tok · u " + it.u.toFixed(2) + (i === 1 ? " · u/ℓ " + (it.u / it.l * 1000).toFixed(1) + "‰" : "");
+          if (N) {
+            s += T(x0 + 10, y + 32, meta, { size: 12, mono: true, fill: C.dim });
+            if (i !== 1) s += T(x0 + lw - 10, y + 32, sub, { size: 12, anchor: "end", fill: on ? C.mint : rej ? C.rose : C.faint });
+          } else {
+            s += T(x0 + lw - 10, y + 16, meta, { size: 12.5, mono: true, anchor: "end", fill: C.dim });
+            s += T(x0 + 10, y + 31, sub, { size: 12, fill: on ? C.mint : rej ? C.rose : C.faint });
+          }
+        }
+        // right / lower panel
+        var px = N ? x0 : 590, py = N ? 34 + 9 * rh + 8 : 34, pw = N ? 340 : 350, ph = N ? 160 : 9 * rh - 6;
+        s += R(px, py, pw, ph, { fill: "none", stroke: C.line });
+        if (i < 2) {
+          s += lab(px + 14, py + 24, i === 0 ? "the interactions" : "utility per token");
+          var lines = i === 0 ? ["#3 restates #2: a duplicate", "#4 contradicts #2: harmful together", "#7 is worth more alongside #6", "#8 has negative utility"] :
+            ["#2 key fact: 28.3‰ per token", "#6 episode: 19.5‰", "#5 runbook: 0.4‰", "#8 travel plans: below zero"];
+          lines.forEach(function (ln, q) { s += T(px + 14, py + 52 + q * (N ? 24 : 28), ln, { size: N ? 13 : 14, fill: C.dim }); });
+        } else if (i < 8) {
+          s += lab(px + 14, py + 24, "selected context");
+          var y2 = py + 46;
+          picked.forEach(function (j2, q) {
+            if (N && q > 3) return;
+            var nm2 = "#" + (j2 + 1) + " " + ITEMS[j2].n;
+            if (nm2.length > (N ? 34 : 45)) nm2 = nm2.slice(0, N ? 33 : 44) + "…";
+            s += T(px + 14, y2 + q * (N ? 20 : 26), nm2, { size: N ? 12.5 : 13.5 });
+          });
+          if (N && picked.length > 4) s += T(px + 14, y2 + 4 * 20, "+ " + (picked.length - 4) + " more", { size: 12.5, fill: C.faint });
+          s += T(px + 14, py + ph - 14, fmt(tokens(picked)) + " / " + fmt(Bd) + " tokens", { size: 13.5, mono: true, fill: C.dim });
+          s += T(px + pw - 14, py + ph - 14, "U = " + utility(picked).toFixed(2), { size: 14, weight: 600, anchor: "end", fill: C.amber });
+        } else {
+          s += lab(px + 14, py + 24, "achieved utility at this budget");
+          var modes = ["relevance", "density", "marginal"], bwid = pw - 28;
+          modes.forEach(function (m, q) {
+            var sl = selectBy(m, Bd), U = utility(sl.chosen), y3 = py + (N ? 44 : 60) + q * (N ? 38 : 78);
+            s += T(px + 14, y3, NAMES[m], { size: 13.5, fill: m === mode ? C.txt : C.dim, weight: m === mode ? 600 : 400 });
+            s += R(px + 14, y3 + 8, bwid, N ? 14 : 18, { fill: C.track, rx: 2 });
+            s += R(px + 14, y3 + 8, bwid * clamp(U / 3.4, 0.01, 1), N ? 14 : 18, { fill: m === "marginal" ? C.mint : C.sky, fo: 0.7, rx: 2 });
+            s += T(px + pw - 14, y3, "U = " + U.toFixed(2) + " · " + fmt(tokens(sl.chosen)) + " tok", { size: 12.5, mono: true, anchor: "end", fill: C.dim });
           });
         }
-        var btns = panel.querySelectorAll('#knap-strategy button');
-        for (var i = 0; i < btns.length; i++) {
-          (function (b) {
-            b.addEventListener('click', function () {
-              st.params.mode = b.getAttribute('data-strategy');
-              for (var q = 0; q < btns.length; q++) btns[q].setAttribute('aria-pressed', btns[q] === b ? 'true' : 'false');
-              render();
-            });
-          })(btns[i]);
-        }
-      },
-      draw: function (i, p, st) {
-        var s = '', B = clamp(st.params.B, 200, 200000), mode = st.params.mode;
-        var res = selectBy(mode, B);
-        var view = [0, 0, W, H];
-
-        s += title(62, 42, 'CANDIDATE POOL  ·  BUDGET ' + fmt(B) + ' TOKENS  ·  RULE: ' + mode.toUpperCase(), { size: 11.5 });
-
-        /* how many picks are revealed at this stage */
-        var picksShown = 0;
-        if (i >= 2 && i <= 6) picksShown = Math.min(res.chosen.length, (i - 1) + (p > 0.55 ? 0 : 0));
-        else if (i >= 7) picksShown = res.chosen.length;
-        var animPick = (i >= 2 && i <= 6) ? (i - 2) : -1;
-
-        /* pool list, left */
-        var lx = 62, ly = 66, rowH = 40;
-        for (var k = 0; k < ITEMS.length; k++) {
-          var it = ITEMS[k];
-          var idx = res.chosen.indexOf(k);
-          var taken = idx >= 0 && idx < picksShown;
-          var animating = (idx === animPick) && (i >= 2 && i <= 6);
-          var y = ly + k * rowH;
-          var col = taken ? C.green : C.line2;
-          var rejected = false, rejReason = '';
-          if (i >= 5 && k === DUP[1] && res.chosen.indexOf(DUP[0]) >= 0 && res.chosen.indexOf(DUP[1]) < 0) { rejected = true; rejReason = 'Δ ≈ 0'; }
-          if (i >= 6 && k === CONTRA[1] && res.chosen.indexOf(CONTRA[0]) >= 0 && res.chosen.indexOf(CONTRA[1]) < 0) { rejected = true; rejReason = 'Δ < 0'; }
-          if (rejected) col = C.rose;
-
-          var op = animating ? lerp(0.55, 1, eout(p)) : 1;
-          s += R(lx, y, 400, rowH - 6, { rx: 2, fill: taken ? 'rgba(63,209,160,0.10)' : C.wash, stroke: col, sw: taken || rejected ? 1.3 : 1, op: op });
-          s += T(lx + 10, y + 15, '#' + (k + 1) + '  ' + it.n, { size: 10.5, fill: taken ? C.ink : (rejected ? C.rose : C.dim), weight: taken ? 500 : 400, op: op });
-          s += T(lx + 10, y + 28, it.tag, { size: 8.5, fill: C.faint, op: op });
-          s += T(lx + 336, y + 15, fmt(it.l) + ' tok', { size: 9.5, fill: C.faint, anchor: 'end', op: op });
-          s += T(lx + 392, y + 15, 'u ' + it.u.toFixed(2), { size: 9.5, fill: C.amber, anchor: 'end', op: op });
-          if (rejected) s += T(lx + 392, y + 28, rejReason, { size: 9, fill: C.rose, anchor: 'end', op: op });
-          if (taken) s += T(lx + 392, y + 28, 'selected', { size: 9, fill: C.green, anchor: 'end', op: op });
-        }
-
-        /* scatter, stage 1 */
-        if (i === 1) {
-          var f = eout(p);
-          var sx = 520, sy = 90, sw = 420, sh = 300;
-          s += R(sx, sy, sw, sh, { rx: 2, fill: '#0b0f12', stroke: C.line2, op: f });
-          s += T(sx + sw / 2, sy - 10, 'utility vs. token cost  (log x)', { size: 10, fill: C.dim, anchor: 'middle', op: f });
-          s += T(sx + sw / 2, sy + sh + 22, 'tokens →', { size: 9.5, fill: C.faint, anchor: 'middle', op: f });
-          s += T(sx - 10, sy + sh / 2, 'u', { size: 10, fill: C.faint, anchor: 'end', op: f });
-          for (var q2 = 0; q2 < ITEMS.length; q2++) {
-            var lx2 = Math.log(ITEMS[q2].l) / Math.log(2400);
-            var px2 = sx + 24 + lx2 * (sw - 60);
-            var py2 = sy + sh - 60 - ITEMS[q2].u * (sh - 110);
-            s += CIR(px2, py2, 6, { fill: q2 === 4 ? C.rose : C.blue, op: f * 0.85 });
-            s += T(px2 + 10, py2 + 4, '#' + (q2 + 1), { size: 9, fill: C.dim, op: f });
-          }
-          s += T(sx + 20, sy + 26, 'density = u / ℓ  —  the isolines are diagonals here', { size: 10, fill: C.amber, op: f });
-          s += T(sx + 20, sy + 44, '#5 (runbook) is top-right: best u, worst buy;  #8 is below zero', { size: 9.5, fill: C.rose, op: f });
-        }
-
-        /* budget bar, right, stages 2+ */
-        if (i >= 2 && i < 9) {
-          var bx = 520, by = 78, bw = 420, bh = 300;
-          var used = 0;
-          s += R(bx, by, bw, bh, { rx: 2, fill: '#0b0f12', stroke: C.line2 });
-          s += T(bx, by - 10, 'SELECTED CONTEXT', { size: 10, fill: C.dim, ls: '0.14em' });
-          var yy = by + 10;
-          for (var c3 = 0; c3 < picksShown; c3++) {
-            var id = res.chosen[c3];
-            var hgt = clamp(ITEMS[id].l / B * bh, 16, bh - 20);
-            var opp = (c3 === picksShown - 1 && i <= 6) ? eout(p) : 1;
-            s += R(bx + 8, yy, bw - 16, hgt - 4, { rx: 2, fill: C.green, op: 0.14 * opp });
-            s += R(bx + 8, yy, 3, hgt - 4, { fill: C.green, op: 0.9 * opp });
-            s += T(bx + 18, yy + 14, ITEMS[id].n.slice(0, 42), { size: 10, fill: C.ink, op: opp });
-            s += T(bx + bw - 16, yy + 14, fmt(ITEMS[id].l), { size: 9.5, fill: C.green, anchor: 'end', op: opp });
-            yy += hgt;
-            used += ITEMS[id].l;
-          }
-          s += T(bx, by + bh + 22, fmt(used) + ' / ' + fmt(B) + ' tokens', { size: 11, fill: C.ink, weight: 600 });
-          s += T(bx + bw, by + bh + 22, 'U = ' + utility(res.chosen.slice(0, picksShown)).toFixed(2), { size: 11, fill: C.amber, weight: 600, anchor: 'end' });
-          if (i >= 2 && i <= 6 && res.trace[i - 2]) {
-            s += WRAP(bx, by + bh + 44, res.trace[i - 2].why, bw, { size: 10, fill: C.dim });
-          }
-          if (i === 7 || i === 8) {
-            s += WRAP(bx, by + bh + 44, i === 7 ? 'no remaining item has positive marginal gain per token inside the budget'
-              : 'compact, consistent, complementary — ' + res.chosen.length + ' of 9 candidates', bw, { size: 10, fill: C.green });
-          }
-        }
-
-        /* comparison, stage 9 */
-        if (i === 9) {
-          var f3 = eout(p);
-          var modes = ['relevance', 'density', 'marginal'];
-          var names = ['top-k relevance', 'density  u/ℓ', 'marginal gain  Δ/ℓ'];
-          var cx0 = 520, cy0 = 90, cw = 420;
-          s += T(cx0, cy0 - 10, 'ACHIEVED UTILITY AT THIS BUDGET', { size: 10, fill: C.dim, ls: '0.14em', op: f3 });
-          var maxU = 0.01;
-          var vals = [];
-          for (var m = 0; m < 3; m++) { var rr = selectBy(modes[m], B); var uu = utility(rr.chosen); vals.push({ u: uu, n: rr.chosen.length, t: tokens(rr.chosen) }); if (uu > maxU) maxU = uu; }
-          for (var m2 = 0; m2 < 3; m2++) {
-            var yb = cy0 + 24 + m2 * 86;
-            var wb = (cw - 40) * clamp(vals[m2].u / Math.max(maxU, 1), 0, 1) * f3;
-            var isCur = modes[m2] === mode;
-            s += T(cx0, yb, names[m2], { size: 11, fill: isCur ? C.green : C.dim, weight: isCur ? 600 : 400, op: f3 });
-            s += R(cx0, yb + 10, cw - 40, 24, { fill: '#0b0f12', stroke: C.line2, op: f3 });
-            s += R(cx0 + 1, yb + 11, Math.max(0, wb - 2), 22, { fill: isCur ? C.green : C.blue, op: f3 * 0.55 });
-            s += T(cx0 + 8, yb + 27, 'U = ' + vals[m2].u.toFixed(2), { size: 10.5, fill: C.ink, weight: 600, op: f3 });
-            s += T(cx0 + cw - 44, yb + 27, vals[m2].n + ' items · ' + fmt(vals[m2].t) + ' tok', { size: 9.5, fill: C.faint, anchor: 'end', op: f3 });
-            s += T(cx0, yb + 50, m2 === 0 ? 'takes the runbook first and runs out of room'
-              : (m2 === 1 ? 'good buys, but keeps the duplicate and the contradiction'
-                : 'sees the interactions: skips both, adds the complement'),
-              { size: 9.5, fill: C.faint, op: f3 });
-          }
-        }
-        return { svg: s, view: view };
+        return s;
       }
     });
   })();
 
-  /* =========================================================
-     FIGURE 4 — position effects
-     ========================================================= */
+  /* =====================================================================
+     FIG 04 - position effects (schematic U curve)
+     ===================================================================== */
   (function () {
-    var W = 1000, H = 520;
-    /* schematic utilisation: U-shape, deeper and lower as n grows */
-    function util(k, n) {
-      var x = k;                       /* 0..1 relative position */
+    function util(x, n) {
       var depth = 0.20 + 0.30 * clamp((n - 4000) / 26000, 0, 1);
       var base = 0.94 - 0.16 * clamp((n - 4000) / 26000, 0, 1);
       var bowl = 1 - Math.exp(-Math.pow((x - 0.5) / 0.30, 2) * 1.6);
-      var tailBoost = 0.05 * Math.pow(x, 6);
-      return clamp(base - depth * (1 - bowl) + tailBoost * depth, 0.05, 1);
+      return clamp(base - depth * (1 - bowl) + 0.05 * Math.pow(x, 6) * depth, 0.05, 1);
     }
     var POS = [0.02, 0.25, 0.5, 0.75, 0.98];
-
-    reg('fig-position', {
-      w: W, h: H, dur: 1400, hold: 800,
+    reg("fig-position", {
+      size: function (N) { return N ? [360, 420] : [960, 420]; },
       stages: [
-        { t: 'A short context', c: 'Four thousand tokens, one relevant fact. Wherever it sits, the model finds it. Position is not yet a variable.' },
-        { t: 'A long context, fact at the head', c: 'Thirty thousand tokens now. At the very beginning, utilisation is still high — the head of the context is well attended.' },
-        { t: 'A quarter of the way in', c: 'Already softening. Nothing changed about the fact, only where it sits relative to everything else.' },
-        { t: 'The middle', c: 'The dip. Same fact, same budget, same question — and the lowest chance of it being used. This is the effect Lost in the Middle named.' },
-        { t: 'Three quarters', c: 'Recovering as we approach the tail.' },
-        { t: 'At the very end', c: 'Back near the top. The two ends of the window are the two premium slots, and the region between them is where information goes to be ignored.' },
-        { t: 'The curve', c: 'Sweeping the position gives a U. Its exact depth and asymmetry vary by model, task and length — the shape is the robust part, not the numbers.' },
-        { t: 'Longer is worse everywhere', c: 'Growing the context does not just move the dip, it lowers the whole curve. Capacity and utilisation are different quantities.' },
-        { t: 'The consequence', c: 'Effective utility factorises into content and placement. Two contexts holding identical information are not equally good — so context construction is sequencing, not just selection.' }
+        { t: "A short context", c: "Four thousand tokens and one relevant fact. Wherever it sits, the model finds it. Position is not yet a variable." },
+        { t: "A long context, fact at the head", c: "Thirty thousand tokens now. At the very beginning, use is still high: the head of the context is well attended." },
+        { t: "A quarter of the way in", c: "Already softer. Nothing changed about the fact, only where it sits relative to everything else." },
+        { t: "The middle", c: "The dip. Same fact, same budget, same question, and the lowest chance of it being used. This is the effect Lost in the Middle named." },
+        { t: "Three quarters", c: "Recovering as we approach the tail." },
+        { t: "At the very end", c: "Back near the top. The two ends of the window are the two premium slots, and the region between them is where information is ignored." },
+        { t: "The curve", c: "Sweeping the position gives a U. Its depth and asymmetry vary by model, task and length; the shape is the robust part, not the numbers." },
+        { t: "Longer is worse everywhere", c: "Growing the context does not only move the dip, it lowers the whole curve. Capacity and use are different quantities." },
+        { t: "The consequence", c: "Effective utility factorises into content and placement. Two contexts with identical information are not equally good, so building a context is sequencing, not only selection." }
       ],
-      draw: function (i, p) {
-        var s = '', view = [0, 0, W, H];
-        var nShort = 4000, nLong = 30000;
-        var n = (i === 0) ? nShort : (i === 7 ? lerp(12000, 30000, ease(p)) : nLong);
-        if (i === 8) n = nLong;
-
-        var bx = 70, by = 92, bw = 860, bh = 54;
-        s += title(70, 44, 'CONTEXT WINDOW  ·  ' + fmt(n) + ' TOKENS', { size: 11.5 });
-
-        /* the strip */
-        s += R(bx, by, bw, bh, { rx: 2, fill: '#0b0f12', stroke: C.line2, sw: 1.2 });
-        var nBlocks = 46;
-        for (var b = 0; b < nBlocks; b++) {
-          var w1 = bw / nBlocks;
-          s += R(bx + b * w1 + 1, by + 8, w1 - 2, bh - 16, { fill: C.line2, op: 0.35 });
+      frame: function (i, N) {
+        var s = "", W = N ? 360 : 960;
+        var gx = N ? 44 : 80, gy = 124, gw = N ? 300 : 600, gh = N ? 200 : 240;
+        var n = i === 0 ? 4000 : 30000;
+        // context strip
+        s += lab(N ? 10 : 20, 22, i === 0 ? "context: 4,000 tokens" : "context: 30,000 tokens");
+        var sx = N ? 10 : 20, sw = N ? 340 : 920, sy = 34, sh = 26;
+        var len = i === 0 ? sw * 0.25 : sw;
+        s += R(sx, sy, len, sh, { fill: C.track, rx: 2 });
+        var fp = i <= 5 ? POS[Math.max(0, i - 1)] : (i === 0 ? 0.5 : -1);
+        if (i === 0) fp = 0.5;
+        if (fp >= 0) {
+          var fx = sx + fp * (len - 12);
+          s += R(fx, sy - 3, 12, sh + 6, { fill: C.amber, rx: 2 });
+          s += T(clamp(fx + 6, sx + 40, sx + sw - 40), sy + sh + 20, "the fact", { size: 13, anchor: "middle", fill: C.amber });
         }
-        s += T(bx, by - 8, 'head', { size: 9.5, fill: C.faint });
-        s += T(bx + bw, by - 8, 'tail', { size: 9.5, fill: C.faint, anchor: 'end' });
-
-        /* needle position */
-        var kFrom, kTo;
-        if (i === 0) { kFrom = 0.5; kTo = 0.5; }
-        else if (i <= 5) { kFrom = POS[Math.max(0, i - 2)]; kTo = POS[i - 1]; }
-        else { kFrom = 0.5; kTo = 0.5; }
-        var k = (i >= 1 && i <= 5) ? lerp(kFrom, kTo, ease(p)) : (i === 0 ? 0.5 : 0.5);
-
-        var sweep = (i === 6) ? ease(p) : 0;
-        if (i === 6) k = lerp(0.02, 0.98, sweep);
-
-        var nx = bx + k * (bw - 12) + 6;
-        var uu = util(k, n);
-        var showNeedle = i <= 6;
-        if (showNeedle) {
-          s += R(nx - 6, by + 4, 12, bh - 8, { rx: 1.5, fill: C.amber, op: 0.9 });
-          s += T(nx, by - 20, 'the fact', { size: 10, fill: C.amber, anchor: 'middle', weight: 600 });
-        }
-
-        /* curve axes */
-        var gx = 70, gy = 200, gw = 860, gh = 220;
-        s += R(gx, gy, gw, gh, { rx: 2, fill: '#0b0f12', stroke: C.line2 });
-        for (var g = 0; g <= 4; g++) {
-          var yy = gy + gh * g / 4;
-          s += L(gx, yy, gx + gw, yy, { stroke: C.line, op: 0.8 });
-          s += T(gx - 8, yy + 3.5, (1 - g / 4).toFixed(2), { size: 9, fill: C.faint, anchor: 'end' });
-        }
-        s += T(gx - 8, gy - 12, 'utilisation  φ(k, n)', { size: 10, fill: C.dim });
-        s += T(gx + gw / 2, gy + gh + 26, 'position of the fact within the context  →', { size: 10, fill: C.faint, anchor: 'middle' });
-
-        function curve(nn, upto) {
-          var d = '', first = true;
-          for (var t = 0; t <= 120; t++) {
-            var kk = t / 120;
-            if (kk > upto) break;
-            var px = gx + kk * gw, py = gy + gh - util(kk, nn) * gh;
-            d += (first ? 'M' : 'L') + r2(px) + ' ' + r2(py); first = false;
-          }
+        // axes
+        s += L(gx, gy, gx, gy + gh, { stroke: C.faint });
+        s += L(gx, gy + gh, gx + gw, gy + gh, { stroke: C.faint });
+        s += T(gx - 8, gy + 5, "high", { size: 12, anchor: "end", fill: C.faint });
+        s += T(gx - 8, gy + gh, "low", { size: 12, anchor: "end", fill: C.faint });
+        s += T(gx, gy + gh + 20, "start", { size: 12, fill: C.faint });
+        s += T(gx + gw / 2, gy + gh + 20, "position of the fact", { size: 12.5, fill: C.dim, anchor: "middle" });
+        s += T(gx + gw, gy + gh + 20, "end", { size: 12, anchor: "end", fill: C.faint });
+        s += T(gx, gy - 12, "chance the fact is used (schematic)", { size: 12.5, fill: C.dim });
+        function curve(nn) {
+          var d = "";
+          for (var q = 0; q <= 60; q++) { var x = q / 60; d += (q ? " L" : "M") + n1(gx + x * gw) + " " + n1(gy + gh - util(x, nn) * gh); }
           return d;
         }
-
-        if (i >= 6) {
-          var upto = i === 6 ? sweep : 1;
-          if (i >= 7) {
-            s += P(curve(12000, 1), { stroke: C.blue, sw: 1.6, op: i === 7 ? 1 - 0.4 * ease(p) : 0.45, dash: '4 4' });
-            s += T(gx + gw - 6, gy + gh - util(0.5, 12000) * gh - 12, 'n = 12k', { size: 9.5, fill: C.blue, anchor: 'end', op: 0.8 });
-          }
-          s += P(curve(n, upto), { stroke: C.amber, sw: 2.2 });
-          if (i >= 7) s += T(gx + gw - 6, gy + gh - util(0.5, 30000) * gh + 22, 'n = 30k', { size: 9.5, fill: C.amber, anchor: 'end' });
-        } else {
-          /* sampled points so far */
-          for (var q = 0; q <= Math.max(0, i - 1); q++) {
-            var kk2 = i === 0 ? 0.5 : POS[q];
-            var px2 = gx + kk2 * gw, py2 = gy + gh - util(kk2, n) * gh;
-            s += CIR(px2, py2, 5, { fill: C.amber, op: 0.85 });
-          }
-          if (i > 0) {
-            s += CIR(gx + k * gw, gy + gh - uu * gh, 7, { fill: C.amber });
-            s += CIR(gx + k * gw, gy + gh - uu * gh, 13, { stroke: C.amber, sw: 1.2, op: 0.5 });
-          } else {
-            s += CIR(gx + 0.5 * gw, gy + gh - util(0.5, nShort) * gh, 7, { fill: C.green });
-            s += P(curve(nShort, 1), { stroke: C.green, sw: 1.6, op: 0.5, dash: '3 4' });
+        if (i === 0) s += P(curve(4000), { stroke: C.mint, sw: 2.2 });
+        if (i >= 6) s += P(curve(30000), { stroke: C.sky, sw: 2.2 });
+        if (i >= 7) { s += P(curve(16000), { stroke: C.mint, sw: 1.6, dash: "5 4" }); s += P(curve(4000), { stroke: C.faint, sw: 1.4, dash: "2 4" }); }
+        // dots up to current
+        if (i >= 1 && i <= 6) {
+          for (var q = 0; q < Math.min(i, 5); q++) {
+            var x = POS[q], cur = q === i - 1 && i <= 5;
+            s += Ci(gx + x * gw, gy + gh - util(x, 30000) * gh, cur ? 7 : 5, { fill: cur ? C.amber : C.sky });
           }
         }
-
-        /* readout */
-        if (i <= 6) {
-          s += R(gx + gw - 210, gy + 14, 196, 58, { rx: 2, fill: C.wash, stroke: C.line2, op: 0.95 });
-          s += T(gx + gw - 198, gy + 34, 'utilisation here', { size: 9.5, fill: C.faint });
-          s += T(gx + gw - 198, gy + 58, (i === 0 ? util(0.5, nShort) : uu).toFixed(2), { size: 21, fill: i === 3 ? C.rose : C.amber, weight: 700, disp: true });
-        }
-
-        if (i === 8) {
-          var f = eout(p);
-          s += R(70, 452, 860, 52, { rx: 3, fill: C.wash, stroke: C.amber, sw: 1.2, op: f * 0.95 });
-          s += T(500, 476, 'u_eff(c)  =  u(c) · φ(k, n)', { size: 17, fill: C.amber, anchor: 'middle', weight: 600, op: f });
-          s += T(500, 494, 'content × placement — so the same set of memories, reordered, is a different context',
-            { size: 10.5, fill: C.dim, anchor: 'middle', op: f });
-        }
-        return { svg: s, view: view };
-      }
-    });
-  })();
-
-  /* =========================================================
-     FIGURE 5 — the agent memory loop  (preview source)
-     ========================================================= */
-  (function () {
-    var W = 1000, H = 580;
-    var CX = 500, CY = 300, RX = 336, RY = 182;
-    var NODES = [
-      { k: 'OBSERVE', d: 'tool result · user turn · env event', col: C.blue },
-      { k: 'WRITE GATE', d: 'should this be remembered?', col: C.amber },
-      { k: 'EXTRACT', d: 'fact · episode · skill · reflection', col: C.amber },
-      { k: 'STORE', d: 'episodic / semantic / procedural', col: C.green },
-      { k: 'MANAGE', d: 'merge · supersede · expire · delete', col: C.green },
-      { k: 'RETRIEVE', d: 'build the query, then search', col: C.violet },
-      { k: 'RANK', d: 'relevance · recency · importance · dedupe', col: C.violet },
-      { k: 'CONSTRUCT', d: 'order · compress · mark provenance', col: C.violet }
-    ];
-    function nodePt(idx) {
-      var a = (-90 + idx * 45) * Math.PI / 180;
-      return { x: CX + RX * Math.cos(a), y: CY + RY * Math.sin(a), a: a };
-    }
-    function ringPt(tt) { /* tt in [0,1) from top, clockwise */
-      var a = (-90 + tt * 360) * Math.PI / 180;
-      return { x: CX + RX * Math.cos(a), y: CY + RY * Math.sin(a) };
-    }
-
-    var PHASE = [
-      { lo: 0, hi: 2, name: 'WRITE' },
-      { lo: 3, hi: 4, name: 'MANAGE' },
-      { lo: 5, hi: 7, name: 'READ' }
-    ];
-
-    reg('fig-loop', {
-      w: W, h: H, dur: 1300, hold: 700, maxh: 600,
-      stages: [
-        { t: 'Three operations, not one', c: 'WRITE decides what becomes a memory. MANAGE keeps the store true over time. READ decides what comes back and how it is arranged. A vector database is a slice of the third.' },
-        { t: 'Observe', c: 'Something happens: a tool returns, the user says something, the environment changes. This is the raw material, and most of it is not worth keeping.' },
-        { t: 'Write gate', c: 'The hardest decision in the system, and the one made with the least information — you must judge future usefulness before the future query exists.' },
-        { t: 'Extract', c: 'If it survives the gate, in what form? An atomic fact, an episode with its outcome, a reusable procedure, or a reflection generalising several episodes.' },
-        { t: 'Store', c: 'Written with provenance, timestamp, confidence and scope — not as a bare string. The representation decides what will be retrievable and what will be updatable.' },
-        { t: 'Manage', c: 'The tier everyone skips. Merge duplicates, close superseded facts with an end date, expire what has gone stale, honour deletions. Without this the store rots.' },
-        { t: 'Retrieve', c: 'Not an embedding lookup: first resolve what to ask. "Can we do it like last time?" has to become a query with an entity, a filter and a time bound.' },
-        { t: 'Rank', c: 'Multiple signals combined, redundancy penalised, and a calibrated threshold so the system is allowed to come back with nothing.' },
-        { t: 'Construct', c: 'Order by volatility for the cache and by importance for attention; compress what must be compressed; label every memory with where it came from.' },
-        { t: 'Decide and act', c: 'Only now does the model see anything. Everything above determined what it is looking at.' },
-        { t: 'The loop closes', c: 'The action changes the environment, which produces the next observation. The store is downstream of the agent\u2019s own behaviour — which is what makes it able to poison itself.' },
-        { t: 'Where the vector DB sits', c: 'One box of eight, and only part of that one. Buying a vector database and calling memory solved leaves seven decisions unmade.' }
-      ],
-      draw: function (i, p) {
-        var s = '', view = [0, 0, W, H];
-
-        /* camera: gentle zoom onto the active node in stages 1..8 */
-        var focus = (i >= 1 && i <= 8) ? i - 1 : -1;
-        if (focus >= 0) {
-          /* a centred push-in: the ring fills the canvas, so panning would crop
-             node labels. Focus is carried by the highlight and the packet. */
-          var m = ease(clamp(p * 1.5, 0, 1));
-          var inset = 0.045;
-          view = [lerp(0, W * inset, m), lerp(0, H * inset, m),
-                  lerp(W, W * (1 - 2 * inset), m), lerp(H, H * (1 - 2 * inset), m)];
-        }
-
-        /* ring guide */
-        s += el('ellipse', { cx: CX, cy: CY, rx: RX, ry: RY, fill: 'none', stroke: C.line, 'stroke-width': 1.4, 'stroke-dasharray': '2 6' });
-
-        /* phase arcs + a collision-free legend on stage 0 */
-        if (i === 0) {
-          var f0 = eout(p);
-          var arcCols = [C.amber, C.green, C.violet];
-          var arcNote = ['what becomes a memory', 'keeping the store true', 'what comes back, and how'];
-          for (var ph = 0; ph < 3; ph++) {
-            var a0 = (-90 + (PHASE[ph].lo - 0.45) * 45) * Math.PI / 180;
-            var a1 = (-90 + (PHASE[ph].hi + 0.45) * 45) * Math.PI / 180;
-            var d = '';
-            for (var t2 = 0; t2 <= 40; t2++) {
-              var aa = lerp(a0, a1, t2 / 40);
-              d += (t2 ? 'L' : 'M') + r2(CX + (RX + 22) * Math.cos(aa)) + ' ' + r2(CY + (RY + 22) * Math.sin(aa));
-            }
-            s += P(d, { stroke: arcCols[ph], sw: 5, op: f0 * 0.6, cap: 'round' });
-            var ly = 470 + ph * 34;
-            s += R(48, ly - 12, 14, 14, { rx: 2, fill: arcCols[ph], op: f0 * 0.85 });
-            s += T(72, ly, PHASE[ph].name, { size: 13, fill: arcCols[ph], weight: 700, ls: '0.14em', op: f0, disp: true });
-            s += T(168, ly, arcNote[ph], { size: 10, fill: C.dim, op: f0 });
-          }
-        }
-
-        /* ring direction arrows */
-        for (var m2 = 0; m2 < 8; m2++) {
-          var tt = (m2 + 0.5) / 8;
-          var pA = ringPt(tt - 0.012), pB = ringPt(tt + 0.012);
-          s += ARR(pA.x, pA.y, pB.x, pB.y, { stroke: C.line2, sw: 1.2, head: 8, op: 0.9 });
-        }
-
-        /* nodes */
-        for (var k = 0; k < 8; k++) {
-          var np2 = nodePt(k);
-          var active = (k === focus) || (i === 0);
-          var dim = (i >= 9 && i <= 10) ? 0.55 : 1;
-          var hi = (i === 11 && (k === 3 || k === 5)) ? 1 : 0;
-          var bw = 168, bh = 58;
-          var col = NODES[k].col;
-          var bxx = np2.x - bw / 2, byy = np2.y - bh / 2;
-          s += R(bxx, byy, bw, bh, {
-            rx: 3, fill: active ? '#141d23' : C.wash,
-            stroke: active ? col : C.line2, sw: active ? 1.8 : 1, op: dim
+        if (i === 0) s += Ci(gx + 0.5 * gw, gy + gh - util(0.5, 4000) * gh, 7, { fill: C.amber });
+        // side panel
+        var tx = N ? 10 : 710, ty = N ? gy + gh + 50 : 140;
+        if (i >= 7 && i < 8) {
+          var leg = [["4,000 tokens", C.faint], ["16,000 tokens", C.mint], ["30,000 tokens", C.sky]];
+          leg.forEach(function (l2, k) {
+            var lx = N ? tx + k * 118 : tx, ly = N ? ty : ty + k * 28;
+            s += L(lx, ly - 5, lx + 22, ly - 5, { stroke: l2[1], sw: 2 });
+            s += T(lx + 28, ly, l2[0], { size: N ? 12 : 14, fill: C.dim });
           });
-          if (active) s += R(bxx, byy, 3, bh, { fill: col, op: dim });
-          s += T(np2.x, np2.y - 6, NODES[k].k, { size: 11.5, weight: 700, fill: active ? col : C.dim, anchor: 'middle', ls: '0.1em', op: dim });
-          s += T(np2.x, np2.y + 12, NODES[k].d, { size: 8.6, fill: active ? C.ink : C.faint, anchor: 'middle', op: dim });
-          if (hi) {
-            s += R(bxx - 6, byy - 6, bw + 12, bh + 12, { rx: 4, stroke: C.rose, sw: 1.6, op: eout(p), dash: '4 4' });
-            s += T(np2.x, byy + bh + 26, k === 3 ? 'the index lives here' : 'and the search here', { size: 11, fill: C.rose, anchor: 'middle', weight: 600, op: eout(p) });
-            s += T(np2.x, byy + bh + 42, 'part of one box', { size: 9.5, fill: C.rose, anchor: 'middle', op: eout(p) });
-          }
+        } else if (i === 8) {
+          s += T(N ? 180 : tx, ty, "u_eff(c) = u(c) · φ(k, n)", { size: 15, mono: true, anchor: N ? "middle" : null });
+          if (!N) s += tw(tx, ty + 34, "content times placement: the same item is worth less in the middle of a long context", 220, 20, { size: 14, fill: C.dim });
+        } else if (!N && i >= 1 && i <= 5) {
+          s += lab(tx, ty, "use at this position");
+          s += T(tx, ty + 34, Math.round(util(POS[i - 1], 30000) * 100) + " in 100", { size: 22, weight: 600, fill: C.amber });
+          s += T(tx, ty + 58, "schematic, not measured", { size: 12.5, fill: C.faint });
+        } else if (!N && i === 0) {
+          s += lab(tx, ty, "short context");
+          s += tw(tx, ty + 28, "use is high at every position", 220, 20, { size: 14, fill: C.dim });
         }
-
-        /* centre: model + action + environment */
-        var cActive = (i === 9 || i === 10);
-        s += R(CX - 116, CY - 52, 232, 104, { rx: 3, fill: cActive ? '#141d23' : C.wash, stroke: cActive ? C.blue : C.line2, sw: cActive ? 1.8 : 1 });
-        s += T(CX, CY - 26, 'LLM', { size: 20, weight: 700, anchor: 'middle', disp: true, fill: cActive ? C.blue : C.dim });
-        s += T(CX, CY - 6, 'decide', { size: 9.5, anchor: 'middle', fill: C.faint });
-        s += L(CX - 96, CY + 4, CX + 96, CY + 4, { stroke: C.line, op: 0.9 });
-        s += T(CX, CY + 22, 'action  →  environment', { size: 11, anchor: 'middle', fill: cActive ? C.ink : C.dim, weight: 500 });
-        s += T(CX, CY + 40, 'which produces the next observation', { size: 8.6, anchor: 'middle', fill: C.faint });
-
-        /* construct -> llm arrow */
-        var n7 = nodePt(7);
-        var arrIn = (i >= 8) ? (i === 8 ? eout(seg(p, 0.5, 1)) : 1) : 0.25;
-        s += ARR(n7.x + 44, n7.y + 30, CX - 92, CY - 34, { stroke: C.violet, sw: 1.5, op: arrIn });
-        /* llm -> observe arrow */
-        var n0 = nodePt(0);
-        var arrOut = (i === 10) ? eout(p) : (i === 11 ? 1 : 0.25);
-        s += ARR(CX + 60, CY - 52, n0.x + 30, n0.y + 32, { stroke: C.blue, sw: 1.5, op: arrOut });
-
-        /* travelling packet */
-        if (i >= 1 && i <= 8) {
-          var from = (i - 1) / 8, to = i / 8;
-          var tt2 = lerp(from, to, ease(p));
-          var pp = ringPt(tt2);
-          s += CIR(pp.x, pp.y, 9, { fill: C.ink, op: 0.95 });
-          s += CIR(pp.x, pp.y, 15, { stroke: C.ink, sw: 1.2, op: 0.4 });
-        }
-
-        /* header */
-        s += title(48, 40, 'WRITE  →  MANAGE  →  READ', { size: 13 });
-        s += T(48, 60, 'one closed loop, eight decision points', { size: 10, fill: C.faint });
-        return { svg: s, view: view };
+        return s;
       }
     });
   })();
 
+  /* =====================================================================
+     FIG 05 - the agent memory loop
+     ===================================================================== */
+  (function () {
+    var NODES = [
+      { k: "Observe", d: "tool result, user turn, env event", ph: 0 },
+      { k: "Write gate", d: "should this be remembered?", ph: 1 },
+      { k: "Extract", d: "fact, episode, skill, reflection", ph: 1 },
+      { k: "Store", d: "episodic, semantic, procedural", ph: 2 },
+      { k: "Manage", d: "merge, supersede, expire, delete", ph: 2 },
+      { k: "Retrieve", d: "build the query, then search", ph: 3 },
+      { k: "Rank", d: "relevance, recency, importance, dedupe", ph: 3 },
+      { k: "Construct", d: "order, compress, mark provenance", ph: 3 }
+    ];
+    var PHC = [C.sky, C.amber, C.mint, C.violet];
+    function nodeBox(N, k) {
+      if (N) return [40, 34 + k * 62, 310, 50];
+      var a = (-90 + k * 45) * Math.PI / 180, cx = 480 + 330 * Math.cos(a), cy = 236 + 172 * Math.sin(a);
+      return [cx - 105, cy - 29, 210, 58];
+    }
+    reg("fig-loop", {
+      size: function (N) { return N ? [360, 640] : [960, 480]; },
+      stages: [
+        { t: "Three operations, not one", c: "Write decides what becomes a memory. Manage keeps the store true over time. Read decides what comes back and how it is arranged. A vector database is a slice of the third." },
+        { t: "Observe", c: "Something happens: a tool returns, the user says something, the environment changes. This is the raw material, and most of it is not worth keeping." },
+        { t: "Write gate", c: "The hardest decision in the system, made with the least information: you must judge future usefulness before the future query exists." },
+        { t: "Extract", c: "If it survives the gate, in what form? An atomic fact, an episode with its outcome, a reusable procedure, or a reflection over several episodes." },
+        { t: "Store", c: "Written with provenance, timestamp, confidence and scope, not as a bare string. The representation decides what will be retrievable and updatable." },
+        { t: "Manage", c: "The tier everyone skips. Merge duplicates, close superseded facts with an end date, expire what has gone stale, honour deletions. Without this the store rots." },
+        { t: "Retrieve", c: "Not an embedding lookup. First resolve what to ask: “can we do it like last time?” has to become a query with an entity, a filter and a time bound." },
+        { t: "Rank", c: "Several signals combined, redundancy penalised, and a calibrated threshold so the system may come back with nothing." },
+        { t: "Construct", c: "Order by volatility for the cache and by importance for attention, compress what must be compressed, and label every memory with where it came from." },
+        { t: "Decide and act", c: "Only now does the model see anything. Everything above determined what it is looking at." },
+        { t: "The loop closes", c: "The action changes the environment, which produces the next observation. The store is downstream of the agent’s own behaviour, which is what lets it poison itself." },
+        { t: "Where the vector database sits", c: "Part of one box out of eight. Buying a vector database and calling memory solved leaves seven decisions unmade." }
+      ],
+      frame: function (i, N) {
+        var s = "";
+        var act = i >= 1 && i <= 8 ? i - 1 : -1;
+        // legend of phases
+        var leg = [["write", C.amber], ["manage", C.mint], ["read", C.violet]];
+        leg.forEach(function (l2, k) {
+          var lx = (N ? 40 : 20) + k * (N ? 92 : 96), ly = N ? 16 : 22;
+          s += R(lx, ly - 10, 12, 12, { fill: l2[1], fo: i === 0 ? 0.9 : 0.5, rx: 2 });
+          s += T(lx + 18, ly, l2[0], { size: 13, fill: i === 0 ? C.txt : C.dim, weight: i === 0 ? 600 : 400 });
+        });
+        // connections
+        for (var k = 0; k < 8; k++) {
+          var a = nodeBox(N, k), b = nodeBox(N, (k + 1) % 8);
+          if (N) { if (k < 7) s += AL(a[0] + 30, a[1] + a[3] + 2, a[0] + 30, b[1] - 2, C.faint, { sw: 1.3, hs: 6 }); }
+          else if (k < 7) {
+            var ax = a[0] + a[2] / 2, ay = a[1] + a[3] / 2, bx = b[0] + b[2] / 2, by = b[1] + b[3] / 2;
+            var dx = bx - ax, dy = by - ay, d = Math.sqrt(dx * dx + dy * dy);
+            // shorten to box edges (approx)
+            var t0 = Math.min(Math.abs(a[2] / 2 / (dx || 1e-6)), Math.abs(a[3] / 2 / (dy || 1e-6))), t1 = Math.min(Math.abs(b[2] / 2 / (dx || 1e-6)), Math.abs(b[3] / 2 / (dy || 1e-6)));
+            s += AL(ax + dx * t0 + dx / d * 4, ay + dy * t0 + dy / d * 4, bx - dx * t1 - dx / d * 4, by - dy * t1 - dy / d * 4, C.faint, { sw: 1.3, hs: 6 });
+          }
+        }
+        // nodes
+        for (k = 0; k < 8; k++) {
+          var nb = nodeBox(N, k), nd = NODES[k], col = PHC[nd.ph], on = act === k || (i === 0 && nd.ph > 0);
+          var vdb = i === 11 && k === 5;
+          s += R(nb[0], nb[1], nb[2], nb[3], { fill: C.card, stroke: vdb ? C.amber : on ? col : C.line, sw: on || vdb ? 1.8 : 1, dash: vdb ? "5 3" : null });
+          s += R(nb[0], nb[1], 6, nb[3], { fill: col, fo: on || i === 0 ? 0.85 : 0.35, rx: 2 });
+          s += T(nb[0] + 16, nb[1] + 21, (k + 1) + "  " + nd.k, { size: 14.5, weight: 600, fill: act === k ? col : C.txt });
+          s += T(nb[0] + 16, nb[1] + 42, nd.d, { size: N ? 12.5 : 12.5, fill: C.dim });
+        }
+        // center model
+        var mx = N ? 40 : 380, my = N ? 34 + 8 * 62 + 6 : 206, mw = N ? 310 : 200, mh = N ? 46 : 60;
+        var mOn = i === 9 || i === 10;
+        s += R(mx, my, mw, mh, { fill: C.card, stroke: mOn ? C.sky : C.line, sw: mOn ? 2 : 1 });
+        s += T(mx + mw / 2, my + (N ? 28 : 26), "LLM decides and acts", { size: 15, weight: 600, anchor: "middle", fill: mOn ? C.sky : C.txt });
+        if (!N) s += T(mx + mw / 2, my + 46, "sees only what Construct built", { size: 12, anchor: "middle", fill: C.faint });
+        if (N) {
+          var c7 = nodeBox(N, 7);
+          s += AL(70, c7[1] + c7[3] + 2, 70, my - 2, mOn ? C.sky : C.faint, { sw: 1.3, hs: 6 });
+          if (i >= 10) s += AP([[mx, my + mh / 2], [20, my + mh / 2], [20, 59], [36, 59]], C.amber, { sw: 1.8 });
+        } else {
+          var c8 = nodeBox(N, 7);
+          s += AL(c8[0] + c8[2] / 2 + 40, c8[1] + c8[3] + 4, mx + 30, my - 4, mOn ? C.sky : C.faint, { sw: 1.3, hs: 6 });
+          var o0 = nodeBox(N, 0);
+          if (i >= 10) s += AP([[mx + mw / 2, my - 2], [mx + mw / 2, o0[1] + o0[3] + 30], [o0[0] + o0[2] / 2, o0[1] + o0[3] + 30], [o0[0] + o0[2] / 2, o0[1] + o0[3] + 4]], C.amber, { sw: 1.8 });
+          if (i >= 10) s += T(mx + mw / 2 + 10, o0[1] + o0[3] + 46, "action → next observation", { size: 12.5, fill: C.amber });
+        }
+        if (i === 11) {
+          var vb = nodeBox(N, 5);
+          if (N) s += T(vb[0] + vb[2] - 10, vb[1] + 21, "vector DB", { size: 12.5, anchor: "end", fill: C.amber });
+          else s += T(vb[0] + vb[2] / 2, vb[1] + vb[3] + 18, "a vector database: part of this box", { size: 12.5, anchor: "middle", fill: C.amber });
+        }
+        return s;
+      }
+    });
+  })();
 })();
