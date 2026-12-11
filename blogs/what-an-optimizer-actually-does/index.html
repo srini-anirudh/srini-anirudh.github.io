@@ -1593,17 +1593,40 @@ extra traffic ≈ 2 bytes/param over the hidden weights ≈ <b>10–13 GB per st
         s.x0 = L.cx - span / 2; s.x1 = L.cx + span / 2;
         var ys = span * asp;
         s.y0 = L.cy - ys / 2; s.y1 = L.cy + ys / 2;
-        s.fw = 520; s.fh = Math.round(520 * asp);
-        s.fv = fieldValues(L, s.fw, s.fh, s.x0, s.x1, s.y0, s.y1);
+        /* the painted field is larger than the 1x view, so the camera can pull back to fit every pen */
+        var mx = 1.7, my = 2.2;
+        s.ix0 = L.cx - span * mx / 2; s.ix1 = L.cx + span * mx / 2;
+        s.iy0 = L.cy - ys * my / 2; s.iy1 = L.cy + ys * my / 2;
+        s.fw = Math.round(520 * mx); s.fh = Math.round(520 * asp * my);
+        s.fv = fieldValues(L, s.fw, s.fh, s.ix0, s.ix1, s.iy0, s.iy1);
         tint(s);
       }
 
       /* Per-stage camera keyframes and pen reveal targets. */
-      function camFor(L, st) {
+      function camFor(L, st, s, pw, ph) {
         var mid = { z: 1, cx: L.cx, cy: L.cy };
         var mn = { z: 2.1, cx: L.min[0], cy: L.min[1] };
         var start = { z: 1.55, cx: (L.start[0] + L.min[0]) / 2, cy: (L.start[1] + L.min[1]) / 2 };
-        return [mid, start, start, mid, mid, mn, mid][st] || mid;
+        var key = [mid, start, start, mid, mid, mn, mid][st] || mid;
+        if (st === 5) return key;
+        /* Fit the camera to every pen shown in this stage, so no line leaves the plot.
+           The zoom stops at 0.6, the widest view the painted field covers. */
+        var rev = revealFor(st), bx0 = L.start[0], bx1 = L.start[0], by0 = L.start[1], by1 = L.start[1];
+        function inc(x, y) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); }
+        inc(L.min[0], L.min[1]);
+        RUNNERS.forEach(function (R) { if (rev[R.k]) s.runs[R.k].pts.forEach(function (pt) { inc(pt[0], pt[1]); }); });
+        var base = pw / (s.x1 - s.x0), m = 16, mTop = 30; /* room for the "start" label */
+        var zFit = Math.min((pw - 2 * m) / ((bx1 - bx0) * base), (ph - m - mTop) / ((by1 - by0) * base));
+        var z = Math.max(0.6, Math.min(key.z, zFit));
+        var hw = (pw / 2 - m) / (base * z), hhTop = (ph / 2 - mTop) / (base * z), hhBot = (ph / 2 - m) / (base * z);
+        var cx = key.cx, cy = key.cy;
+        if (bx1 - bx0 <= 2 * hw) cx = F.clamp(cx, bx1 - hw, bx0 + hw); else cx = (bx0 + bx1) / 2;
+        if (by1 - by0 <= hhTop + hhBot) cy = F.clamp(cy, by1 - hhTop, by0 + hhBot); else cy = (by0 + by1) / 2;
+        /* keep the view on the painted field */
+        var vw = pw / (base * z), vh = ph / (base * z);
+        cx = F.clamp(cx, s.ix0 + vw / 2, s.ix1 - vw / 2);
+        cy = F.clamp(cy, s.iy0 + vh / 2, s.iy1 - vh / 2);
+        return { z: z, cx: cx, cy: cy };
       }
       function revealFor(st) {
         var z = { sgd: 0, momentum: 0, nesterov: 0, rmsprop: 0, adam: 0, muon: 0 };
@@ -1646,8 +1669,9 @@ extra traffic ≈ 2 bytes/param over the hidden weights ≈ <b>10–13 GB per st
           var px = pad, pw = W - pad * 2, ph = plotH;
 
           /* --- camera interpolation --- */
-          var prev = camFor(L, Math.max(0, g.stage - 1)), cur = camFor(L, g.stage);
-          var k = g.reduced ? 1 : F.easeInOut(F.seg(g.u, 0, 0.4));
+          var prev = camFor(L, Math.max(0, g.stage - 1), s, pw, ph), cur = camFor(L, g.stage, s, pw, ph);
+          /* new pens wait until the camera has arrived */
+          var k = g.reduced ? 1 : F.easeInOut(F.seg(g.u, 0, g.stage >= 1 && g.stage <= 4 ? 0.2 : 0.4));
           var cam = { z: F.lerp(prev.z, cur.z, k), cx: F.lerp(prev.cx, cur.cx, k), cy: F.lerp(prev.cy, cur.cy, k) };
           var sc = (pw / (s.x1 - s.x0)) * cam.z;
           function X(x) { return px + pw / 2 + (x - cam.cx) * sc; }
@@ -1656,8 +1680,8 @@ extra traffic ≈ 2 bytes/param over the hidden weights ≈ <b>10–13 GB per st
           c.save();
           F.rr(c, px, py, pw, ph, 6); c.clip();
           c.imageSmoothingEnabled = true;
-          var dw = (s.x1 - s.x0) * sc, dh = (s.y1 - s.y0) * sc;
-          c.drawImage(s.img, X(s.x0), Y(s.y1), dw, dh);
+          var dw = (s.ix1 - s.ix0) * sc, dh = (s.iy1 - s.iy0) * sc;
+          c.drawImage(s.img, X(s.ix0), Y(s.iy1), dw, dh);
 
           /* progressive contour reveal while stage 0 opens */
           if (g.stage === 0 && !g.reduced && g.u < 1) {
@@ -1678,8 +1702,12 @@ extra traffic ≈ 2 bytes/param over the hidden weights ≈ <b>10–13 GB per st
 
           /* --- trajectories --- */
           var revPrev = revealFor(Math.max(0, g.stage - 1)), revCur = revealFor(g.stage);
-          var drawFrac = g.stage === 0 ? 0 : (g.stage >= 5 ? 1 : F.easeInOut(F.clamp(g.u * 1.25, 0, 1)));
+          var drawFrac = g.stage === 0 ? 0 : (g.stage >= 5 ? 1 : F.easeInOut(F.clamp((g.u - 0.2) * 1.6, 0, 1)));
           var focus = [null, "sgd", "momentum", "adam", "muon", null, null][g.stage];
+          function inView(pt, mg) { var x = X(pt[0]), y = Y(pt[1]); return x >= px + mg && x <= px + pw - mg && y >= py + mg && y <= py + ph - mg; }
+          /* While zoomed on the minimum, each pen shows only its tail inside the plot,
+             so no line runs off the frame. */
+          var trim = g.stage === 5 || (g.stage === 6 && cam.z > cur.z + 0.01);
 
           for (var r = 0; r < RUNNERS.length; r++) {
             var R = RUNNERS[r], run = s.runs[R.k], pen = P[R.pen];
@@ -1689,6 +1717,9 @@ extra traffic ≈ 2 bytes/param over the hidden weights ≈ <b>10–13 GB per st
             var isNew = revPrev[R.k] < 0.5 && revCur[R.k] > 0.5;
             var frac = isNew ? drawFrac : 1;
             var n = Math.max(2, Math.round(frac * (run.pts.length - 1)));
+            var i0 = 0;
+            if (trim) for (var b = n; b >= 0; b--) if (!inView(run.pts[b], narrow ? 22 : 34)) { i0 = b + 1; break; }
+            if (i0 >= n) continue;
             var dim = (focus && focus !== R.k && g.stage < 5) ? 0.34 : 1;
             c.save();
             c.globalAlpha = on * dim;
@@ -1696,10 +1727,18 @@ extra traffic ≈ 2 bytes/param over the hidden weights ≈ <b>10–13 GB per st
             c.lineWidth = (focus === R.k ? 2.6 : 1.9) / Math.sqrt(cam.z);
             c.lineJoin = "round"; c.lineCap = "round";
             if (F.DARK) { c.shadowColor = pen; c.shadowBlur = focus === R.k ? 9 : 4; }
+            /* a trimmed tail fades in over its first steps instead of starting abruptly */
+            var ramp = i0 > 0 ? Math.min(12, n - i0) : 0;
+            for (var j = 0; j < ramp; j++) {
+              var pa = run.pts[i0 + j], pb = run.pts[i0 + j + 1];
+              c.globalAlpha = on * dim * (j + 1) / (ramp + 1);
+              c.beginPath(); c.moveTo(X(pa[0]), Y(pa[1])); c.lineTo(X(pb[0]), Y(pb[1])); c.stroke();
+            }
+            c.globalAlpha = on * dim;
             c.beginPath();
-            for (var i = 0; i <= n; i++) {
+            for (var i = i0 + ramp; i <= n; i++) {
               var pt = run.pts[i];
-              if (i === 0) c.moveTo(X(pt[0]), Y(pt[1])); else c.lineTo(X(pt[0]), Y(pt[1]));
+              if (i === i0 + ramp) c.moveTo(X(pt[0]), Y(pt[1])); else c.lineTo(X(pt[0]), Y(pt[1]));
             }
             c.stroke();
             c.shadowBlur = 0;
@@ -1710,9 +1749,11 @@ extra traffic ≈ 2 bytes/param over the hidden weights ≈ <b>10–13 GB per st
           }
 
           /* start marker */
-          c.fillStyle = F.alpha(F.INK, 0.85);
-          c.beginPath(); c.arc(X(L.start[0]), Y(L.start[1]), 3.4, 0, 6.284); c.fill();
-          F.txt(c, "start", X(L.start[0]) + 9, Y(L.start[1]) - 7, { size: 10, color: F.DIM });
+          if (inView(L.start, 4)) {
+            c.fillStyle = F.alpha(F.INK, 0.85);
+            c.beginPath(); c.arc(X(L.start[0]), Y(L.start[1]), 3.4, 0, 6.284); c.fill();
+            F.txt(c, "start", X(L.start[0]) + 9, Y(L.start[1]) - 7, { size: 10, color: F.DIM });
+          }
           c.restore();
 
 
