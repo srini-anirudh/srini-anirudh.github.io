@@ -53,7 +53,7 @@ end to end before converting any post, and copy its markup patterns rather than 
 
 ## 3. Page skeleton (copy the reference post)
 
-- `<body class="blog-article ... premium">`, and link `../../assets/css/blog-premium.css?v=5` immediately after
+- `<body class="blog-article ... premium">`, and link `../../assets/css/blog-premium.css?v=6` immediately after
   the inline `</style>`. Load `assets/js/blogs.js` with the same version string as the reference post.
 - **Header:** eyebrow = series link + "Part N of M" (take N and M from the post's series navigator, then delete
   the `ml-series-nav` block); title; one-sentence subtitle (no em dash); the `article-meta-band` exactly as in
