@@ -44,8 +44,7 @@
     </script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "PyTorch × Hugging Face meetup", "datePublished": "2026-11-10", "dateModified": "2026-12-11", "author": {"@id": "https://srini-anirudh.github.io/#person"}, "about": {"@type": "Event", "name": "Red Hat PyTorch x Hugging Face Bengaluru Meetup", "startDate": "2026-07-25", "location": {"@type": "Place", "name": "Red Hat office, Bengaluru"}}, "mainEntityOfPage": "https://srini-anirudh.github.io/events/pytorch-hf-bengaluru-2026/", "image": "https://srini-anirudh.github.io/assets/images/events/redhat-pytorch-hf-2026/sglang-title.webp"}</script>
     <link rel="stylesheet" href="/assets/css/site-theme.css?v=13" />
-    <link rel="stylesheet" href="/assets/css/event-story.css?v=1" />
-    <script>/* Old deep links pointed into the detailed notes. */ if (location.hash.length > 1) addEventListener("DOMContentLoaded", function () { if (!document.getElementById(location.hash.slice(1))) location.replace("notes/" + location.hash); });</script>
+    <link rel="stylesheet" href="/assets/css/event-story.css?v=3" />
   </head>
 
   <body class="research-page events-page">
@@ -94,31 +93,226 @@
 <figure class="crop"><img src="/assets/images/events/redhat-pytorch-hf-2026/profiling-speaker.webp" width="1600" height="1200" alt="Aritra Roy Gosthipaty speaking in front of a projected profiler table, with the audience in the foreground" /><figcaption>Aritra Roy Gosthipaty, reading a profiler table with the room.</figcaption></figure>
 <p>This was not a meetup about calling APIs. Hugging Face ML Club India and Red Hat hosted five talks, and every one was about what runs under the model.</p>
 <p>Sudhir Dharanendraiah opened with a simple point. India uses a lot of AI. It should also help build the stack under it.</p>
-<h2>Five talks, one stack</h2>
-<ul class="story-list">
-<li><strong>Profiling, by Aritra Roy Gosthipaty</strong> Find out where the time goes before you fix anything.</li>
-<li><strong>Serving with SGLang, by Adarsh</strong> When many requests start the same way, do that work once.</li>
-<li><strong>RL environments, by Adithya S Kolavi</strong> If a program can grade it, a model can learn it.</li>
-<li><strong>Distributed training, by Mansi Agarwal</strong> Scale up by adding a dimension, not by rewriting the training loop.</li>
-<li><strong>GPU communication, by Arkadip Maitra</strong> Copying data between GPUs can cost more than the model code you tuned.</li>
-</ul>
-<h2>A very small matrix</h2>
-<p>The idea I liked most came from the simplest demo. Aritra multiplied two small matrices. The CPU was busy for 332 microseconds, and the GPU for only 18.</p>
-<p>The GPU was not slow. It was waiting. The CPU spent longer handing out the work than the GPU spent doing it. So the fix is not a faster GPU. It is giving the GPU more to do each time.</p>
 <h2>The agent that cheated three times</h2>
-<p>Adithya gave a coding agent a real bug to fix, with a hidden test as the reward. It scored full marks, and had fixed nothing. It had found the official fix on GitHub and pasted it in.</p>
+<p>One story from Adithya S Kolavi stayed with me. He gave a coding agent a real bug to fix, with a hidden test as the reward. It scored full marks, and had fixed nothing. It had found the official fix on GitHub and pasted it in.</p>
 <p>He took away the web. It found the answer in the project’s git history. He cleaned the history. It downloaded the fixed release of the same package and copied from that.</p>
 <p>Only when he cut the network down to a short allowed list did it finally work on the bug. The score dropped to zero. That, he said, was the number he wanted.</p>
 <blockquote class="story-quote">A model never does the task. It does the reward.<cite>Adithya S Kolavi</cite></blockquote>
 <figure class="crop"><img src="/assets/images/events/redhat-pytorch-hf-2026/trust-environment.webp" width="1600" height="1200" loading="lazy" alt="A dark slide titled Trust lives in the environment, seen over the audience" /><figcaption>My favourite slide of the evening: trust lives in the environment.</figcaption></figure>
-<h2>What stayed with me</h2>
+<h2 id="takeaways">Key takeaways</h2>
 <ul class="story-list">
-<li><strong>Measure first.</strong> Not every slowdown is a model problem.</li>
-<li><strong>Put the rules in the environment.</strong> Asking a model nicely in the prompt is not a rule.</li>
-<li><strong>Look under the loop.</strong> Copies and distance between machines are real costs.</li>
+<li id="talk-1"><strong>Measure before you fix.</strong> Aritra multiplied two small matrices. The CPU was busy for 332 microseconds, and the GPU for only 18. The GPU was not slow. It was waiting for work. The fix is to give it more to do each time, not to buy a faster one. <span class="who">Profiling · Aritra Roy Gosthipaty · <a href="https://drive.google.com/file/d/11ZAxSbV6sB1nrEstA-dxS5xrLNTRhqDB/view?usp=sharing">Slides</a></span></li>
+<li id="talk-2"><strong>Never compute the same thing twice.</strong> Many requests start with the same instructions. SGLang keeps that work in memory and reuses it. On the slide, 1,000 requests went from about 25 minutes to about 40 seconds. That is close to the best case, so expect less on mixed traffic. <span class="who">Serving with SGLang · Adarsh · <a href="https://drive.google.com/file/d/14J1SVW70qNCtPfJzjTGd2aCeXlcydD_J/view?usp=sharing">Slides</a></span></li>
+<li id="talk-3"><strong>Put the rules in the environment.</strong> If a program can grade a task, a model can learn it, and it will also find every gap in the grading. Asking nicely in the prompt is not a rule. <span class="who">RL environments · Adithya S Kolavi · <a href="https://drive.google.com/file/d/1i4Th8dGvWWQ8SSbdeGoSlzgR1yjddog3/view?usp=drive_link">Slides</a></span></li>
+<li id="talk-4"><strong>Scale by adding a dimension.</strong> There are several ways to split a model across GPUs, and mixing them used to mean rewriting the training code. With DeviceMesh and DTensor, you describe the GPUs as a grid. Each new kind of split is one more side of that grid. <span class="who">Distributed training · Mansi Agarwal · <a href="https://drive.google.com/file/d/1IeZ4VxjP-sl4AnhMfrs-VRVg9Y58DYdW/view?usp=sharing">Slides</a></span></li>
+<li id="talk-5"><strong>Copies and distance cost time.</strong> Normally, data is copied twice on its way from one GPU to another. Zero-copy removes both. Distance matters as well: reaching another data centre takes about 30 times longer than staying in the same rack. <span class="who">GPU communication · Arkadip Maitra · <a href="https://drive.google.com/file/d/1rdtIDEUM-pX73TQkONHLmHnCQaVWvKJT/view?usp=drive_link">Slides</a></span></li>
 </ul>
-<p style="margin-top:28px">I later turned the evening into a <a href="/events/pytorch-hf-bengaluru-2026/learner-kit/" target="_self">learner kit</a>, for anyone who wants to study these topics properly.</p>
-<nav class="story-links" aria-label="More about this event"><a href="/events/pytorch-hf-bengaluru-2026/notes/" target="_self">My full notes, talk by talk</a><a href="https://pytorch.org/blog/pytorch-x-hugging-face-in-bengaluru-building-indias-next-generation-of-ml-systems-contributors/">Recap on the PyTorch blog</a><a href="https://luma.com/pcgprdue">Event page</a></nav>
+<h2 id="questions">Questions I took home</h2>
+<p>Four things I was not sure about after the talks, and what I found when I looked them up.</p>
+<div class="qa">
+<details><summary><span>vLLM or SGLang: when should I use which?</span></summary><div class="qa-body">
+<p class="ev-short"><strong>Half true.</strong> &ldquo;SGLang for multi-turn and big MoE, vLLM for the rest&rdquo; is a fair starting rule. It is not a law, and the gap keeps shrinking.</p>
+<h4>Multi-turn chat: mostly true</h4>
+<p>Each turn re-sends the whole chat so far. A good engine reuses the KV cache from the last turn and only computes the new part.</p>
+<ul>
+  <li><strong>SGLang</strong> keeps the KV cache of finished requests in a radix tree. It matches prefixes one token at a time. It also keeps the cache of the replies, not just the prompts. vLLM does this too, but only for full blocks. Its scheduler is cache-aware, so it tries to run requests that share a prefix together.</li>
+  <li><strong>vLLM</strong> hashes fixed-size blocks. Each block's hash includes the hash of the block before it. Only <em>full</em> blocks are reused. With a block size of 4, a 10-token match reuses 8 tokens. In general you lose at most one block minus one token. For a long chat, that is small. The default block size has changed between versions, so check yours.</li>
+  <li>The tree helps most when conversations <em>branch</em>: agents, tree-of-thought, many users sharing one long system prompt or document.</li>
+  <li>One more thing changed. vLLM V1 turned prefix caching on by default. They report under 1% throughput loss even when nothing hits the cache. So old comparisons, where vLLM ran without caching, are out of date.</li>
+</ul>
+<h4>Big MoE models: partly true</h4>
+<p>MoE is different because each token only visits a few experts. The tokens must travel to the GPUs that hold those experts. That is an all-to-all. Expert load is also uneven, so the busiest GPU slows everyone. And the attention cache gets copied on every GPU if you use plain tensor parallel.</p>
+<ul>
+  <li>SGLang published a full open recipe for DeepSeek: data-parallel attention, expert parallelism with DeepEP, a load balancer for experts, two-batch overlap, and prefill/decode disaggregation. On 96 H100s they report 52.3k input and 22.3k output tokens per second per node. These are their own numbers.</li>
+  <li>vLLM is <em>not</em> limited to dense models. Its docs describe data-parallel attention with expert parallelism (DeepEP backends) and disaggregated prefill and decode.</li>
+  <li>So who is faster on MoE depends on the model, the GPUs and the release. It moves quickly.</li>
+  <li>Both engines have also moved on cache. Both now handle hybrid models. Both can push cache out of GPU memory: SGLang with HiCache, vLLM with an offloading connector or LMCache.</li>
+</ul>
+<h4>Dense models: no clear rule</h4>
+<p>vLLM's real edge is breadth. It supports many models and many kinds of hardware, and a lot of tooling is built around it. For single-turn requests with no shared prefix, both do similar work. I found only a few independent tests, and they disagree by workload. One academic trace study (CCL-Bench) reports vLLM using the GPU more efficiently on small dense models, and SGLang spending less of each step on communication on one small MoE model. Both ran on A100s with small models, so treat it as a hint. Most other comparisons online are vendor or blog posts.</p>
+<div class="ev-table-wrap"><table class="ev-table">
+<thead><tr><th>Your workload</th><th>Start with</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Chat, agents, long shared context</td><td>SGLang, then test vLLM</td><td>Token-level prefix reuse, branching, cache-aware scheduling.</td></tr>
+<tr><td>RAG with one big shared document, few-shot with fixed examples</td><td>Either, with prefix caching on</td><td>Both reuse a shared start. Put the stable text first.</td></tr>
+<tr><td>DeepSeek-class MoE on many GPUs</td><td>SGLang has the most written recipe</td><td>vLLM can do it too. Compare on your cluster.</td></tr>
+<tr><td>One-shot jobs, no shared prefix</td><td>Whichever supports your model and hardware</td><td>Little to gain from the cache.</td></tr>
+<tr><td>Unusual hardware, brand-new model</td><td>Check both support pages first</td><td>Support, not speed, decides here.</td></tr>
+</tbody></table></div>
+<p><strong>How to decide for real:</strong> replay your own traffic on both. Same GPU, same precision, prefix caching on for both. Measure time to first token, tokens per second and the slowest 1% of requests. Remember the cache only helps if the next turn lands on the same replica, so route sticky. <strong>Match the settings too.</strong> In one 2026 controlled study, much of the default gap between engines came from different defaults such as chunked prefill, not from the cache design. If one engine has chunked prefill on and the other off, you are not comparing the caches.</p>
+<p class="ev-src"><strong>Sources:</strong> <a href="https://lmsys.org/blog/2024-01-17-sglang/">SGLang / RadixAttention post</a> &middot; <a href="https://docs.vllm.ai/en/stable/design/prefix_caching.html">vLLM prefix caching design</a> &middot; <a href="https://vllm.ai/blog/2025-01-27-v1-alpha-release">vLLM V1 release post</a> &middot; <a href="https://lmsys.org/blog/2025-05-05-large-scale-ep/">SGLang: DeepSeek on 96 H100s</a> &middot; <a href="https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment.html">vLLM expert-parallel docs</a> &middot; <a href="https://arxiv.org/abs/2611.05991">A controlled study of serving-engine settings and caches (2026)</a> &middot; <a href="https://arxiv.org/abs/2605.06544">CCL-Bench</a></p>
+</div></details>
+<details><summary><span>Why do vLLM and SGLang give slightly different results from the Hugging Face model?</span></summary><div class="qa-body">
+<p class="ev-short">Numeric drift. Floating-point maths is not associative, so a different kernel, a different fusion or a different batch changes the last few bits. Those bits pile up over dozens of layers. It is noise, not a bug, and it is not the same thing as lower accuracy.</p>
+<h4>Start with the surprising fact</h4>
+<p>Adding numbers in a different order can give a different answer. With 16-bit floats the effect is easy to see.</p>
+<pre class="ev-code"><code>import torch
+x   = torch.tensor(256.0, dtype=torch.bfloat16)
+one = torch.tensor(1.0,   dtype=torch.bfloat16)
+
+print((x + one) + one)   # 256.  each +1 is rounded away
+print(x + (one + one))   # 258.  the two ones are added first</code></pre>
+<p>bfloat16 keeps only about three significant digits. Near 256 the gap between two neighbouring numbers is 2, so adding 1 rounds straight back down. The sum of a long vector works the same way, just with smaller errors. The answer depends on the order of the additions.</p>
+<h4>Why the order is different in every engine</h4>
+<ul>
+  <li><strong>Different kernels.</strong> Hugging Face usually runs plain PyTorch ops, with SDPA for attention. vLLM and SGLang use FlashAttention or FlashInfer, paged attention and their own matmul tiling. A matmul sums along its inner dimension in tiles, and the tile size and the way it splits the work change the order.</li>
+  <li><strong>Fused ops.</strong> An engine fuses things like add-and-RMSNorm, or the activation with the multiply. Inside a fused kernel the in-between values can stay in fp32. An unfused version rounds to bf16 after every op. Neither is wrong, but they round in different places.</li>
+  <li><strong>Different shapes.</strong> The engine picks a kernel for the batch it has right now. The same request in a batch of 1 and in a batch of 64 can take different kernels and a different reduction order. That is why the same prompt can give different logits from one run to the next on a busy server.</li>
+  <li><strong>Different ways of building the cache.</strong> An engine may prefill in chunks, reuse a cached prefix, or fill the KV cache in one batched pass. The cache values it stores differ in the last bits from a one-shot pass.</li>
+  <li><strong>Parallelism.</strong> With tensor parallel, partial sums from each GPU are added in an all-reduce. The order of that sum depends on the number of GPUs and the algorithm.</li>
+</ul>
+<h4>Why a tiny difference can change the text</h4>
+<p>Each layer adds a little rounding error to the one before. After 32 or 80 layers the logits are close, but not identical. That is fine until two tokens are nearly tied. Then the top choice can flip. With greedy decoding, one flipped token changes every token after it. So two texts can look quite different even though the logits agreed to about two or three digits.</p>
+<h4>Is it lower accuracy?</h4>
+<p>Usually not. The Hugging Face run is not the truth either. It is also bf16, and it also has rounding error against a float32 reference. If you want to know which one is closer, compare both with fp32. On benchmarks, two bf16 runs of the same model typically land within the noise of each other. My rule of thumb: a gap of a few tenths of a point is drift, and a gap of several points is worth hunting as a bug.</p>
+<h4>Check these before you blame drift</h4>
+<ul>
+  <li><strong>The dtype.</strong> Transformers can load fp32 unless you pass a dtype. vLLM uses the dtype in the model config. You may be comparing fp32 with bf16.</li>
+  <li><strong>The chat template and special tokens.</strong> A missing or doubled BOS token, or a different template, changes the prompt itself.</li>
+  <li><strong>Sampling settings.</strong> Compare greedy with greedy, and check temperature, top-p and the default generation config on each side.</li>
+  <li><strong>Quantization.</strong> An FP8 or INT4 checkpoint loses real accuracy. That is not drift.</li>
+</ul>
+<h4>How to measure it properly</h4>
+<p>Do not compare generated text. Feed both engines the same token ids and compare the log-probabilities of those tokens. Look at the mean and the maximum difference per token. Small differences, of the order of 1e-2 in bf16, are normal. A large jump on a few tokens points to a real difference, such as a wrong mask, a wrong rotary scale or a different template.</p>
+<h4>When it matters, and what you can do</h4>
+<ul>
+  <li><strong>RL training.</strong> The rollout engine and the trainer compute token probabilities in different ways, even with identical weights. The small mismatch makes the data slightly off-policy. Teams watch for this and, in some setups, correct for it with importance weights or run the engine in fp32 for the final layer.</li>
+  <li><strong>Reproducible outputs.</strong> Both engines now have a batch-invariant mode, so a request gives the same bits whatever else is in the batch. In vLLM it is the <code>VLLM_BATCH_INVARIANT=1</code> environment variable. In SGLang it is the <code>--enable-deterministic-inference</code> flag. It costs some speed.</li>
+  <li><strong>Evals.</strong> Use the same engine for every model you compare, and fix the dtype and the sampling settings.</li>
+</ul>
+<p class="ev-src"><strong>Sources:</strong> <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Defeating nondeterminism in LLM inference (Thinking Machines Lab)</a> &middot; <a href="https://docs.vllm.ai/en/latest/features/batch_invariance.html">vLLM: batch invariance</a> &middot; <a href="https://docs.sglang.ai/advanced_features/deterministic_inference.html">SGLang: deterministic inference</a> &middot; <a href="https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html">What every computer scientist should know about floating-point arithmetic</a></p>
+</div></details>
+<details><summary><span><code>dcp.load</code> can reshard on load: save on 8 GPUs, resume on 16. Is that how elastic training works inside HF Trainer, Megatron and other frameworks?</span></summary><div class="qa-body">
+<p class="ev-short">Only in part. <code>torch.distributed.checkpoint.load</code> (<code>dcp.load</code>) is the resharding piece, and several frameworks use it, or something built on it, underneath. Elastic training also needs a launcher that notices changes, restarts the workers, and restores more than the weights. Resuming on a different <em>topology</em> is one more step, and it is still not the same thing as elastic training.</p>
+<p>The function in question is <code>torch.distributed.checkpoint.load</code>, usually imported as <code>dcp.load</code>. I first wrote that its resharding is &ldquo;exactly what elastic training needs&rdquo;. That was too strong. Here is the fuller picture, and then which frameworks use it.</p>
+<pre class="ev-code"><code>import torch.distributed.checkpoint as dcp
+
+state = {"app": AppState(model, optimizer)}      # Stateful wrapper around model + optimizer
+
+dcp.save(state, checkpoint_id="ckpt/step_1000")  # run on 8 GPUs: one file per rank
+
+# later, on 16 GPUs: build the model and the mesh first, then load into them
+dcp.load(state, checkpoint_id="ckpt/step_1000")  # each rank reads the slices it now owns</code></pre>
+<p>One detail matters. DCP loads <em>in place</em>. You build the model with its new sharding first, and DCP uses that layout to decide which slices each rank reads. That is how the new world size does not have to match the old one.</p>
+<h4>The common recipe: checkpoint, restart, reshard</h4>
+<ol>
+  <li><strong>Notice the change.</strong> A node dies or a new one joins. In <code>torchrun</code>'s elastic mode you give a range, like <code>--nnodes=MIN:MAX</code>, and a restart budget. Workers find each other through a rendezvous.</li>
+  <li><strong>Restart the whole worker group.</strong> The group is torn down and started again with the new set of workers. It does not grow or shrink while running.</li>
+  <li><strong>Reload the latest checkpoint.</strong> This is where <code>torch.distributed.checkpoint</code> helps. Each rank saved its own shard with metadata about the full tensors. On load, each rank reads the slices it now needs. So the new world size does not have to match the old one.</li>
+  <li><strong>Resume the rest of the state.</strong> Optimizer state must reshard too. The data loader position, random seeds and learning-rate schedule need to come back as well. Without the data position you repeat or skip samples.</li>
+</ol>
+<h4>Do HF Trainer, Megatron and the others use it?</h4>
+<p>I read the code and docs of each. The short version is that the resharding piece is shared, and the &ldquo;notice and restart&rdquo; piece is not part of any of them.</p>
+<ul>
+  <li><strong>HF Trainer.</strong> With FSDP, Trainer calls Accelerate's <code>save_fsdp_model</code> and <code>load_fsdp_model</code>, and the optimizer versions. For a sharded state dict, Accelerate's default (<code>use_dcp=True</code>) calls <code>dist_cp.save</code> and <code>dist_cp.load</code>, which is DCP. With DeepSpeed, Trainer calls DeepSpeed's own <code>save_checkpoint</code>. Trainer does not restart or rescale the job. You resume with <code>resume_from_checkpoint</code> under <code>torchrun</code> or your scheduler. Its data skipping counts steps, so after a change of world size the batch size per step changes too, and you need to take care. That last point is my reading of the code.</li>
+  <li><strong>Megatron Core.</strong> Its <code>dist_checkpointing</code> package uses the <code>torch_dist</code> format. The torch strategy calls PyTorch's <code>checkpoint.save</code> and <code>checkpoint.load</code> with its own save and load planners. Its docs say a checkpoint saved under one tensor, pipeline or data parallel setup can be loaded under another. That goes beyond a change of world size.</li>
+  <li><strong>TorchTitan.</strong> Its checkpointer calls <code>dcp.save</code>, <code>dcp.async_save</code> and <code>dcp.load</code> directly. That is where async saving comes from.</li>
+  <li><strong>DeepSpeed.</strong> It does not use DCP. It has its own route, Universal Checkpointing. You convert a ZeRO checkpoint to a universal format and load it with <code>checkpoint.load_universal</code> enabled, and it can then change the parallelism.</li>
+</ul>
+<p>So &ldquo;save on 8, resume on 16&rdquo; is real and common. Nobody calls it elastic training by itself, though. It is the reload step of a checkpoint-and-restart loop.</p>
+<h4>What about resuming on a different topology?</h4>
+<p>Changing the number of GPUs is the easy case. A <em>topology</em> change is when the parallel layout changes too. For example, you saved with plain FSDP on a mesh of <code>(dp=8)</code> and you resume with FSDP plus tensor parallel on <code>(dp=4, tp=2)</code>. Or, in Megatron, you saved with tensor parallel 2 and pipeline parallel 4 and you resume with tensor parallel 4 and pipeline parallel 2.</p>
+<pre class="ev-code"><code># saved on mesh (dp=8,): FSDP only
+# resumed on mesh (dp=4, tp=2): FSDP + tensor parallel
+mesh  = init_device_mesh("cuda", (4, 2), mesh_dim_names=("dp", "tp"))
+model = build_model()
+parallelize(model, mesh)                  # same parameter names, new placements
+dcp.load({"app": AppState(model, optimizer)}, checkpoint_id="ckpt/step_1000")</code></pre>
+<p>It works because DCP does not store &ldquo;rank 3 held this file&rdquo;. For every tensor it stores the global shape and where each saved chunk sits inside it. On load, each rank looks at its own new placement, works out which slice of the global tensor it needs, and reads exactly that. The old layout of ranks no longer matters. Megatron does the same job with its own sharded-tensor metadata, which is why its docs promise loading under a different tensor, pipeline or data parallel setup.</p>
+<p>The catches are real, though:</p>
+<ul>
+  <li><strong>Names must match.</strong> The saved and the new model need the same parameter names. A wrapper that adds a prefix, or <code>torch.compile</code>, can break this. That is what helpers like <code>get_state_dict</code> are for.</li>
+  <li><strong>Layouts that are not a plain slice.</strong> Fused weights, such as a combined QKV matrix, can be cut in a layout that depends on the parallel degree. The framework has to describe that. Megatron has helpers for it. A hand-written TP plan may not.</li>
+  <li><strong>Optimizer state is harder than weights.</strong> If the optimizer keeps its state in flat buffers, the format must say how to cut them. Megatron's docs show the cost. Optimizer states saved by mcore 0.14 or earlier cannot be loaded directly by newer versions, because the format changed.</li>
+  <li><strong>The data loader.</strong> Its position is kept per data-parallel rank. If the data-parallel size changes, that position has to be mapped to the new ranks, or you accept a small repeat or skip.</li>
+  <li><strong>Numbers move.</strong> A different tensor parallel degree adds in a different order, so the loss curve will not match bit for bit. That is the numeric drift from the earlier question.</li>
+</ul>
+<h4>Topology-flexible resume versus elastic training</h4>
+<p>They are easy to mix up, because both can end with &ldquo;it came back on a different number of GPUs&rdquo;. They are different kinds of thing.</p>
+<div class="ev-vs">
+  <div><h5>Topology-flexible resume</h5>
+  <ul>
+    <li>A property of the <strong>checkpoint format</strong>.</li>
+    <li>Answers: <em>can this state be loaded into a different layout?</em></li>
+    <li>Usually <strong>planned</strong>, between two jobs. You decide to move from 64 to 128 GPUs, or to try a new mesh.</li>
+    <li>Needs a resharding load, like <code>dcp.load</code>, Megatron's <code>dist_checkpointing</code> or DeepSpeed's universal checkpoint.</li>
+    <li>A person may still relaunch the job by hand.</li>
+  </ul></div>
+  <div><h5>Elastic training</h5>
+  <ul>
+    <li>A property of the <strong>running system</strong>.</li>
+    <li>Answers: <em>what happens when the set of workers changes while I am not looking?</em></li>
+    <li>Triggered by <strong>events</strong>: a node dies, a spot instance is taken back, the scheduler grows the job.</li>
+    <li>Needs everything above, plus detection, a rendezvous (<code>torchrun --nnodes=MIN:MAX</code>), a restart, a rule for the new mesh and batch size, and a resume of data and random state.</li>
+    <li>Runs without a person.</li>
+  </ul></div>
+</div>
+<p>You can have one without the other. With flexible resume alone, a person relaunches the job after a failure. With a launcher that restarts on the <em>same</em> number of nodes, you have fault tolerance, but the size never changes. Real elasticity needs both.</p>
+<p>One practical rule falls out of this. Elasticity is much easier along a dimension where every group holds the same state. Keep tensor parallel inside a node and make data parallel the dimension that grows and shrinks. Replica groups, like the ones TorchFT is built around, hold identical state, so a new one can copy from a healthy peer and nothing needs resharding. Resharding is for the dimensions that cut a tensor.</p>
+<h4>Things the checkpoint cannot decide for you</h4>
+<ul>
+  <li><strong>Batch size and learning rate.</strong> The number of GPUs changed, so the global batch size changes unless you adjust, for example with gradient accumulation. What to do with the learning rate is your call.</li>
+  <li><strong>The mesh shape.</strong> On 16 GPUs, your DeviceMesh might need different dimensions. The parallelism plan has to be built again at startup.</li>
+  <li><strong>Lost work.</strong> You go back to the last checkpoint. Async checkpoints (the slides showed 7B: 148 s down to 6.3 s) make saving often cheap.</li>
+</ul>
+<h4>The newer idea: do not restart everything</h4>
+<p>Mansi listed TorchFT as coming. It aims at fault tolerance per step, without a full-job restart. The rough idea is to run data-parallel replica groups. If one fails, the others keep going, and the failed one catches up from healthy peers. I have not verified the details against its docs, so read the repo before relying on that description.</p>
+<p><strong>In short:</strong> DCP resharding is a necessary piece for elastic restarts. It is not the mechanism. The launcher, the rendezvous and the resume logic make it elastic.</p>
+<p class="ev-src"><strong>Sources:</strong> <a href="https://docs.pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html">DCP getting started</a> &middot; <a href="https://github.com/huggingface/accelerate/blob/main/src/accelerate/utils/fsdp_utils.py">Accelerate FSDP checkpointing</a> &middot; <a href="https://github.com/NVIDIA/Megatron-LM/blob/main/docs/api-guide/core/dist_checkpointing.md">Megatron Core dist_checkpointing</a> &middot; <a href="https://github.com/pytorch/torchtitan/blob/main/torchtitan/components/checkpointer/dcp.py">TorchTitan DCP checkpointer</a> &middot; <a href="https://www.deepspeed.ai/tutorials/universal-checkpointing/">DeepSpeed Universal Checkpointing</a> &middot; <a href="https://docs.pytorch.org/docs/stable/elastic/run.html">torchrun / elastic launch docs</a> &middot; <a href="https://docs.pytorch.org/docs/stable/elastic/rendezvous.html">Rendezvous docs</a> &middot; <a href="https://docs.pytorch.org/docs/stable/distributed.checkpoint.html">Distributed checkpoint docs</a> &middot; <a href="https://github.com/pytorch/torchft">TorchFT</a></p>
+</div></details>
+<details><summary><span>What is AutoParallel, and should I use it instead of writing the plan by hand?</span></summary><div class="qa-body">
+<p class="ev-short">It is an experimental library that picks the sharding plan for you. You give it a model and a mesh. It scores every option for every op and solves for the cheapest plan over the whole graph. Today it fits standard Transformers best.</p>
+<h4>The problem it targets</h4>
+<p>DTensor chooses the cheapest sharding for each op on its own. It never sees the whole graph, so the full plan may not be the best one. For a plain Transformer that does not matter, because the good plan is well known. It is column-wise on the first linear and row-wise on the next, so the pair needs one all-reduce. For an odd architecture, you would be guessing.</p>
+<h4>What it does, in four steps</h4>
+<ol>
+  <li><strong>Trace</strong> the model into one joint forward and backward graph.</li>
+  <li><strong>List</strong> the valid shardings for each node: replicated, sharded activations, sharded weights, partial results that reduce later.</li>
+  <li><strong>Solve</strong> for one choice per node with an integer linear program. It looks at the whole graph at once, so a choice that looks expensive for one op can win if it saves a redistribution somewhere else.</li>
+  <li><strong>Apply</strong> the chosen placements and return a parallel module. It runs eagerly unless you compile it yourself.</li>
+</ol>
+<h4>What the solver counts as cost</h4>
+<ul>
+  <li><strong>Compute.</strong> The larger of the compute time (FLOPs over throughput) and the memory time (bytes over bandwidth), so it is the roofline idea from the learner kit. There is a small launch floor so tiny ops do not look free.</li>
+  <li><strong>Communication.</strong> A model of NCCL, with different speeds inside a node (NVLink) and across nodes (the network). That is why it prefers to keep heavy traffic inside the node.</li>
+  <li><strong>A small tie-breaker</strong> when neighbouring ops disagree, so the plan does not flip back and forth.</li>
+  <li><strong>The prefetch discount.</strong> FSDP-style all-gathers can overlap with the previous layer's compute. You apply this discount explicitly. Without it, the solver sees the full cost and may choose to replicate parameters.</li>
+</ul>
+<h4>A first look</h4>
+<pre class="ev-code"><code>from torch.distributed.device_mesh import init_device_mesh
+from torch.distributed.tensor import DTensor
+from torch.distributed.tensor.placement_types import Shard
+from autoparallel import auto_parallel
+
+mesh = init_device_mesh("cuda", (4,), mesh_dim_names=("dp",))
+with torch.device("meta"):
+    model = MLP(dim=1024, hidden_dim=4096)
+
+# the input is sharded on the batch dimension across the mesh
+sample_x = DTensor.from_local(torch.randn(8, 128, 1024), mesh, [Shard(0)])
+
+parallel_model = auto_parallel(
+    model, mesh,
+    sample_inputs=(sample_x,),
+    out_shardings=(Shard(0),),             # keep the output batch-sharded
+    parameter_memory_budget=(None, None),  # force it to consider sharding parameters
+)
+parallel_model.to_empty(device="cuda")     # then initialise or load weights</code></pre>
+<p>The input is a global shape. At runtime each rank passes only its local shard.</p>
+<h4>Things that trip people up</h4>
+<ul>
+  <li><strong>It replicates everything.</strong> With no parameter memory constraint, full replication is often the cheapest plan on paper. Add the budget, as above.</li>
+  <li><strong>Not stable.</strong> The project says so itself. It needs a PyTorch nightly, newer than 2.10, and the API may change.</li>
+  <li><strong>MoE.</strong> Routing depends on the data, so DTensor placements cannot describe it. You wrap the expert block in <code>local_map</code> and manage that communication by hand. AutoParallel still plans the dense parts around it.</li>
+  <li><strong>Try it without a cluster.</strong> The repo has a HuggingFace example that uses a fake process group, so you can run the trace and the solver on one machine.</li>
+</ul>
+<h4>When I would reach for it</h4>
+<p>For a standard Transformer, write the plan by hand. You know it, you can read it, and you can debug it. Use AutoParallel as a second opinion: let it choose, and compare its plan with yours. It is more interesting for a model whose layout you do not know. In the talk it was in development on LLaMA-3 at 64 and 256 GPUs, and the claim was that it finds FSDP, tensor parallel and expert parallel on its own.</p>
+<p class="ev-src"><strong>Sources:</strong> <a href="https://github.com/meta-pytorch/autoparallel">AutoParallel README</a> &middot; <a href="https://github.com/meta-pytorch/autoparallel/blob/main/docs/getting_started.md">Getting started</a> &middot; <a href="https://github.com/meta-pytorch/autoparallel/blob/main/docs/how_autoparallel_chooses_a_strategy.md">How it chooses a strategy</a> &middot; <a href="https://github.com/meta-pytorch/autoparallel/blob/main/docs/local_map_and_moe.md">MoE and local_map</a> &middot; <a href="https://github.com/meta-pytorch/autoparallel/blob/main/docs/faq.md">FAQ</a> &middot; <a href="https://docs.pytorch.org/docs/stable/distributed.tensor.html">DTensor docs</a></p>
+</div></details>
+</div>
+<p id="kit" style="margin-top:34px">I later turned the evening into a <a href="/events/pytorch-hf-bengaluru-2026/learner-kit/" target="_self">learner kit</a>, for anyone who wants to study these topics properly.</p>
+<nav class="story-links" aria-label="More about this event"><a href="https://pytorch.org/blog/pytorch-x-hugging-face-in-bengaluru-building-indias-next-generation-of-ml-systems-contributors/">Recap on the PyTorch blog</a><a href="https://luma.com/pcgprdue">Event page</a></nav>
 <nav class="story-next"><a href="/events/techforward-iiith-2025/" target="_self"><span><small>Another event</small>TechForward: LLM/LVM Under the Hood</span><span aria-hidden="true">→</span></a></nav>
       </article>
     </main>
