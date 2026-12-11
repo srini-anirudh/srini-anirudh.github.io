@@ -1249,7 +1249,10 @@ ol.exercises summary:focus-visible {
   opacity: 0;
   pointer-events: none;
   transform: translateX(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  /* hidden also takes the rail out of the accessibility tree and tab order;
+     visibility flips only after the fade-out finishes */
+  visibility: hidden;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
   scrollbar-width: thin;
 }
 
@@ -1257,6 +1260,8 @@ ol.exercises summary:focus-visible {
   opacity: 1;
   pointer-events: auto;
   transform: none;
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .build-rail__title {
@@ -1494,7 +1499,8 @@ ol.exercises summary:focus-visible {
   height: auto;
 }
 
-.ct-figure svg text {
+/* default face for figure labels; an explicit font-family attribute wins */
+.ct-figure svg text:where(:not([font-family])) {
   font-family: var(--ct-mono);
 }
 
