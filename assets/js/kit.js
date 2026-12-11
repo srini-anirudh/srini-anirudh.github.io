@@ -101,7 +101,6 @@
     $$(".kit-done").forEach(function (b) {
       var is = done.indexOf(b.getAttribute("data-mod")) >= 0, n = b.getAttribute("data-mod").slice(1);
       b.classList.toggle("on", is); $("span", b).textContent = is ? "Module " + n + " done. Tap to undo" : "Mark module " + n + " as done";
-      $("i", b).className = is ? "fas fa-square-check" : "far fa-square-check";
     });
     var f = $("#kit-prog-fill"), t = $("#kit-prog-txt");
     if (f) f.style.width = (done.length / mods.length * 100) + "%";
