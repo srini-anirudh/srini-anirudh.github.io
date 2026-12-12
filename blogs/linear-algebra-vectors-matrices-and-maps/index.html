@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="en">
+  <!--
+    BLOG ANIMATION CONTRACT — implemented by the shared Reel engine below.
+    Every figure exposes: Previous / Play-Pause / Next / 0.5x / 1x / 2x / Stage NN / TOTAL,
+    autoplays only while on screen, pauses on manual interaction (gentle 14 s resume),
+    honours prefers-reduced-motion, and keeps all labels in screen space during camera moves.
+    Fig 03 is also interactive (drag the basis tips or use the sliders); Fig 09 is a pure
+    interactive figure driven by two sliders.
+  -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="An illustrated, intuition-first tour of vectors, dot products, matrices as linear maps, rank, change of basis, determinants, least squares and orthogonal matrices, tied at every step to how they appear in neural networks." />
+    <meta property="article:published_time" content="2026-12-12" />
+    <meta property="article:modified_time" content="2026-12-12" />
+    <title>Vectors, Matrices and Linear Maps | Anirudh Srinivasan</title>
+    <meta name="author" content="Anirudh Srinivasan" />
+    <link rel="canonical" href="https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/" />
+    <link rel="alternate" type="application/rss+xml" title="The Backward Pass RSS" href="https://srini-anirudh.github.io/feed.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Anirudh Srinivasan" />
+    <meta property="og:title" content="Vectors, Matrices and Linear Maps" />
+    <meta property="og:description" content="A geometric tour of the vectors and matrices inside every neural network, from dot products to projections and rotations." />
+    <meta property="og:url" content="https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/" />
+    <meta property="og:image" content="https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Vectors, Matrices and Linear Maps" />
+    <meta name="twitter:description" content="A geometric tour of the vectors and matrices inside every neural network, from dot products to projections and rotations." />
+    <meta name="twitter:image" content="https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/preview.png" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"BlogPosting","@id":"https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/#article","mainEntityOfPage":{"@type":"WebPage","@id":"https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/"},"headline":"Vectors, Matrices and Linear Maps","description":"A geometric tour of the vectors and matrices inside every neural network, from dot products to projections and rotations.","image":"https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/preview.png","datePublished":"2026-12-12", "dateCreated": "2026-12-12","dateModified":"2026-12-12","author":{"@type":"Person","@id":"https://srini-anirudh.github.io/#person","name":"Anirudh Srinivasan","url":"https://srini-anirudh.github.io/"},"publisher":{"@id":"https://srini-anirudh.github.io/#person"},"keywords":["linear algebra","vectors","matrices","linear maps","dot product","rank","determinant","least squares","orthogonal matrices","math for machine learning"],"isPartOf":{"@id":"https://srini-anirudh.github.io/blogs/#blog"}}
+    </script>
+    <link rel="icon" href="../../assets/images/favicon/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="../../assets/images/favicon/icon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="../../assets/images/favicon/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&family=IBM+Plex+Mono:wght@400;500;600&family=Geist:wght@300..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+    <link rel="stylesheet" href="../../assets/css/stylesheet.css?v=theme1" />
+    <link rel="stylesheet" href="../../assets/css/blog-shell.css?v=20261211-theme" />
+    <style>
+      :root {
+        --paper: #e4e2dc;
+        --paper-bright: #f7f6f3;
+        --ink: #14171a;
+        --ink-soft: #474e53;
+        --muted: #7b8388;
+        --rule: #cac6bd;
+        --panel: #0f1317;
+        --display: "Geist", system-ui, sans-serif;
+        --body: "Newsreader", Georgia, serif;
+        --mono: "Geist Mono", ui-monospace, monospace;
+        /* figure palette — light (paper) by default */
+        --fx-bg: var(--paper-bright);
+        --fx-border: var(--rule);
+        --fx-mint: #0a7a56; --fx-sky: #1c64a6; --fx-amber: #985f00; --fx-rose: #bf3a33; --fx-violet: #6d45b5;
+        --fx-txt: #14171a; --fx-dim: #474e53; --fx-faint: #6a7176; --fx-grid: #e3e0d9; --fx-deep: #f7f6f3;
+        --fx-title: #14171a; --fx-cap: #474e53; --fx-cap-b: #14171a; --fx-note: #6a7176;
+        --fx-btn: #14171a; --fx-btn-bg: #efede8; --fx-btn-line: #bdb8ae; --fx-on-accent: #ffffff; --fx-focus: #1c64a6;
+        --fx-axis: #a39e94; --fx-hi: #14171a; --fx-mesh: #c9cfd8; --fx-ghost: #d9dde3;
+      }
+      /* figure palette — dark */
+      html.dark-mode body {
+        --fx-bg: var(--panel);
+        --fx-border: #242c34;
+        --fx-mint: #3fd1a0; --fx-sky: #5ab2e8; --fx-amber: #f2b544; --fx-rose: #ef6f6c; --fx-violet: #b28ce8;
+        --fx-txt: #e4eaee; --fx-dim: #93a0a8; --fx-faint: #6f7c85; --fx-grid: #1d252c; --fx-deep: #0e1014;
+        --fx-title: #eef3f6; --fx-cap: #93a0a8; --fx-cap-b: #c6d0d6; --fx-note: #6f7c85;
+        --fx-btn: #dce4e9; --fx-btn-bg: #161c22; --fx-btn-line: #39454e; --fx-on-accent: #06120e; --fx-focus: #5ab2e8;
+        --fx-axis: #4a565f; --fx-hi: #ffffff; --fx-mesh: #34404a; --fx-ghost: #252d35;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background-color: var(--paper);
+        font: 18.5px/1.68 var(--body);
+      }
+
+      .article-wrap { width: min(1180px, calc(100% - 52px)); margin: 0 auto; }
+      .article-mast { padding: 46px 0 30px; }
+      .article-eyebrow { color: var(--muted); font: 600 11.5px/1.4 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; }
+      .article-title { max-width: 12ch; margin: 28px 0 18px; font: 800 clamp(48px, 9vw, 112px)/0.92 var(--display); letter-spacing: -0.045em; }
+      .article-subtitle { max-width: 58ch; margin: 0; color: var(--ink-soft); font-size: clamp(20px, 2.3vw, 25px); font-style: italic; line-height: 1.4; }
+      .article-content { width: min(70ch, calc(100% - 32px)); margin: 54px auto; }
+      .article-content h2 { margin: 64px 0 16px; font: 700 clamp(30px, 4.5vw, 50px)/1.04 var(--display); letter-spacing: -0.025em; }
+      .article-content h3 { margin: 38px 0 10px; font: 700 26px/1.1 var(--display); }
+      .article-content p { margin: 0 0 18px; }
+      .animation-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 16px; }
+      .animation-controls button { min-height: 38px; padding: 7px 11px; color: var(--fx-btn); background: var(--fx-btn-bg); border: 1px solid var(--fx-btn-line); cursor: pointer; font: 600 11px/1 var(--mono); }
+      .animation-controls button:hover,
+      .animation-controls button[aria-pressed="true"] { color: var(--fx-on-accent); background: var(--fx-mint); border-color: var(--fx-mint); }
+      .animation-controls button:focus-visible { outline: 2px solid var(--fx-focus); outline-offset: 2px; }
+      .animation-status { margin-left: auto; color: var(--fx-cap); font: 11px/1.4 var(--mono); }
+
+      /* ---- article furniture ---- */
+      .lede { color: var(--ink-soft); font-size: 21px; }
+      .article-content ul, .article-content ol { margin: 0 0 20px; padding-left: 22px; }
+      .article-content li { margin-bottom: 8px; }
+      .article-content a { color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
+      code { padding: 1px 5px; background: rgba(20, 23, 26, 0.07); font: 0.82em/1.4 var(--mono); }
+      .eq { margin: 18px 0; padding: 14px 16px; overflow-x: auto; white-space: pre; font: 14.5px/1.9 var(--mono); tab-size: 2; }
+      .eq b { color: var(--ink); font-weight: 600; }
+      .callout { margin: 26px 0; padding: 18px 20px; background: var(--paper-bright); border: 1px solid var(--rule); }
+      .callout p { margin: 0 0 10px; font-size: 17px; }
+      .callout p:last-child { margin-bottom: 0; }
+      .callout .callout-label { display: block; margin: 0 0 10px; color: var(--muted); font: 600 10.5px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+      .callout ul, .callout ol { margin: 0; padding-left: 1.2em; }
+      .callout li { margin: 0 0 8px; font-size: 17px; line-height: 1.5; }
+      .callout li:last-child { margin-bottom: 0; }
+      .section-index { color: var(--muted); font: 600 11px/1 var(--mono); letter-spacing: 0.18em; }
+
+      /* ---- table of contents ---- */
+      .toc { margin: 8px 0 46px; padding: 22px 24px 18px; background: var(--paper-bright); border: 1px solid var(--rule); }
+      .toc-heading { margin: 0 0 14px !important; font: 600 10.5px/1 var(--mono) !important; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+      .toc-list { margin: 0; padding: 0; list-style: none; counter-reset: none; }
+      .toc-list li { margin: 0; border-top: 1px solid var(--rule); }
+      .toc-list li:first-child { border-top: 0; }
+      .toc-list a { display: flex; align-items: baseline; gap: 12px; padding: 9px 2px; color: var(--ink); text-decoration: none; }
+      .toc-list a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+      .toc-num { flex: none; width: 22px; color: var(--muted); font: 600 11px/1.6 var(--mono); }
+      .toc-name { font: 600 17px/1.3 var(--display); }
+      .toc-tag { margin-left: auto; padding-left: 12px; flex: none; color: var(--muted); font: 500 10px/1.6 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+      .article-content h2 { scroll-margin-top: 76px; }
+
+      @media (max-width: 560px) { .toc-tag { display: none; } .toc-name { font-size: 15.5px; } }
+
+      /* ---- figures ---- */
+      .fig { margin: 34px 0; padding: 20px; color: var(--fx-txt); background: var(--fx-bg); border: 1px solid var(--fx-border); }
+      .fig-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+      .fig-num { color: var(--fx-mint); font: 600 10.5px/1 var(--mono); letter-spacing: 0.16em; }
+      .fig-title { margin: 0; color: var(--fx-title); font: 700 19px/1.2 var(--display); }
+      .animation-stage { position: relative; }
+      .animation-stage svg { display: block; width: 100%; height: auto; overflow: hidden; user-select: none; -webkit-user-select: none; }
+      .fig-cap { margin: 14px 0 0; color: var(--fx-cap); font: 13.5px/1.6 var(--body); font-style: italic; }
+      .fig-cap b { color: var(--fx-cap-b); font-style: normal; font-weight: 600; }
+
+      /* ---- figure parameters (sliders and presets) ---- */
+      .figure-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; }
+      .figure-extra .fx-label { color: var(--pm-muted, var(--muted)); font: 400 0.72rem/1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+      .figure-extra .fx-pair { display: inline-flex; align-items: center; gap: 6px; }
+      .figure-extra button { min-height: 32px; padding: 5px 11px; border-radius: 2px; color: var(--pm-soft, var(--ink-soft)); background: transparent; border: 1px solid var(--pm-rule, var(--rule)); cursor: pointer; font: 500 13px/1 var(--display); }
+      .figure-extra button:hover { color: var(--pm-ink, var(--ink)); background: var(--pm-tint, transparent); }
+      .figure-extra button[aria-pressed="true"] { color: var(--pm-ink, var(--ink)); background: var(--pm-tint, transparent); border-color: var(--pm-ink, var(--ink)); }
+      .figure-extra button:focus-visible, .figure-extra input:focus-visible { outline: 2px solid var(--pm-accent, var(--ink)); outline-offset: 2px; }
+      .figure-extra input[type="range"] { width: 120px; accent-color: var(--fx-violet); }
+      .figure-extra output { min-width: 46px; color: var(--pm-ink, var(--ink)); font: 400 13px/1 var(--mono); }
+      .drag-handle { cursor: grab; touch-action: none; }
+      .drag-handle:active { cursor: grabbing; }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+      }
+      @media (max-width: 640px) {
+        .article-wrap { width: calc(100% - 32px); }
+        .article-content { width: calc(100% - 32px); }
+        .fig { padding: 14px; }
+        .animation-status { width: 100%; margin-left: 0; }
+        .figure-extra input[type="range"] { width: 96px; }
+        .figure-extra .fx-pair { flex: 1 1 140px; }
+      }
+    </style>
+    <link rel="stylesheet" href="../../assets/css/blog-premium.css?v=8" />
+    <script>if (localStorage.getItem("darkMode") === "enabled") document.documentElement.classList.add("dark-mode");</script>
+  </head>
+  <body class="blog-article linear-algebra-article premium">
+    <nav class="navbar" aria-label="Main navigation">
+      <div class="nav-container">
+        <a href="/" class="nav-logo" target="_self">Anirudh Srinivasan</a>
+        <div class="nav-empty-div"></div>
+        <ul class="nav-links">
+          <li><a href="/" target="_self">Home</a></li>
+          <li><a href="/research/" target="_self">Research</a></li>
+          <li><a href="/engineering/" target="_self">Engineering</a></li>
+          <li><a href="/blogs/" class="active" target="_self">Blogs</a></li>
+          <li><a href="/talks/" target="_self">Talks</a></li>
+          <li><a href="/events/" target="_self">Events</a></li>
+          <li><a href="../../assets/pdfs/Anirudh_Srinivasan_Resume.pdf">Resume</a></li>
+          <li><button class="color-mode-toggle" aria-label="Toggle color mode" title="Toggle color mode"><div class="sun"></div><div class="moon"></div></button></li>
+        </ul>
+        <div class="nav-toggle" role="button" tabindex="0" aria-label="Toggle navigation menu">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+      </div>
+    </nav>
+
+    <header class="article-mast">
+      <div class="article-wrap">
+        <p class="article-eyebrow"><a href="/blogs/?series=math">Math for ML</a> · Part 1 of 16</p>
+        <h1 class="article-title">Vectors, Matrices and Linear Maps</h1>
+        <p class="article-subtitle">A geometric tour of the vectors and matrices inside every neural network, from dot products to projections and rotations.</p>
+        <div class="article-meta-band">
+          <div class="amb-info">
+            <p class="amb-line"><time datetime="2026-12-12">12 December 2026</time><span>19 min read</span><button class="article-share" type="button" aria-label="Share this article">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path></svg>
+            Share
+          </button><span class="share-status" aria-live="polite"></span></p>
+            <p class="amb-by">By Anirudh Srinivasan <span class="amb-updated">· Updated <time datetime="2026-12-12">12 December 2026</time></span></p>
+          </div>
+          <div class="amb-actions" data-view-switcher-slot></div>
+        </div>
+      </div>
+    </header>
+
+
+    <main class="article-content">
+      <p class="lede">Open the code of any neural network and most lines do one of a few things. They multiply a matrix by a vector, add two vectors, or take a dot product. Linear algebra is the language these lines are written in, and every symbol in it has a picture behind it. This post builds those pictures: vectors as arrows, matrices as ways of moving space, and a handful of ideas (rank, determinants, projections and rotations) that keep coming back in papers and model code. If you once took a linear algebra course and remember the rules but not the reasons, this post is for you.</p>
+
+      <nav class="toc" aria-labelledby="toc-heading">
+        <h2 id="toc-heading" class="toc-heading">Contents</h2>
+        <ol class="toc-list">
+          <li><a href="#sec-01"><span class="toc-num">01</span><span class="toc-name">Linear algebra inside a model</span></a></li>
+          <li><a href="#sec-02"><span class="toc-num">02</span><span class="toc-name">Vectors as arrows and lists</span></a></li>
+          <li><a href="#sec-03"><span class="toc-num">03</span><span class="toc-name">The dot product</span><span class="toc-tag">Fig 01–02</span></a></li>
+          <li><a href="#sec-04"><span class="toc-num">04</span><span class="toc-name">Matrices as linear maps</span><span class="toc-tag">Fig 03</span></a></li>
+          <li><a href="#sec-05"><span class="toc-num">05</span><span class="toc-name">Matrix multiplication as composition</span><span class="toc-tag">Fig 04</span></a></li>
+          <li><a href="#sec-06"><span class="toc-num">06</span><span class="toc-name">Span, rank and null space</span><span class="toc-tag">Fig 05</span></a></li>
+          <li><a href="#sec-07"><span class="toc-num">07</span><span class="toc-name">Bases and change of basis</span><span class="toc-tag">Fig 06</span></a></li>
+          <li><a href="#sec-08"><span class="toc-num">08</span><span class="toc-name">The determinant</span><span class="toc-tag">Fig 07</span></a></li>
+          <li><a href="#sec-09"><span class="toc-num">09</span><span class="toc-name">Inverses and least squares</span><span class="toc-tag">Fig 08</span></a></li>
+          <li><a href="#sec-10"><span class="toc-num">10</span><span class="toc-name">Norms and orthogonal matrices</span><span class="toc-tag">Fig 09</span></a></li>
+          <li><a href="#sec-11"><span class="toc-num">11</span><span class="toc-name">Summary</span></a></li>
+          <li><a href="#sec-12"><span class="toc-num">12</span><span class="toc-name">References</span></a></li>
+        </ol>
+      </nav>
+
+      <h2 id="sec-01"><span class="section-index">01</span><br />Linear algebra inside a model</h2>
+
+      <p>Let's start with the most common line in deep learning code. A fully connected layer takes a list of numbers x and returns a new list y:</p>
+
+      <div class="eq"><b>y = W x + b</b></div>
+
+      <p>Here x is the input vector, W is a matrix of learned weights, and b is a learned bias vector. A tiny example makes this concrete. Take three inputs and two outputs:</p>
+
+      <div class="eq">W = [  1  0  2 ]    x = [ 1 ]    b = [ 0.5 ]
+    [ −1  3  1 ]        [ 2 ]        [ −1  ]
+                        [ 3 ]
+
+Wx = ( 1·1 + 0·2 + 2·3,
+      −1·1 + 3·2 + 1·3 ) = (7, 8)
+<b>y  = (7, 8) + (0.5, −1) = (7.5, 7)</b></div>
+
+      <p>Each output is a weighted sum of the inputs plus a constant. That is all a linear layer does. A large model simply does it billions of times.</p>
+
+      <p>Three objects appear everywhere. A <b>vector</b> is an ordered list of numbers, like x. A <b>matrix</b> is a rectangular table of numbers, like W. A <b>batch</b> is many vectors stacked as the rows of one matrix, so a whole batch passes through a layer in a single matrix multiplication.</p>
+
+      <p>Language models add one more. An <b>embedding</b> is the vector a model stores for each token. The token's id selects one row of a large table, and from then on the token <em>is</em> that vector, hundreds or thousands of numbers long.</p>
+
+      <p>So the question here is not whether linear algebra matters for ML. It is what these operations mean, so that a line like <code>q @ k.T</code> or <code>W + B @ A</code> brings a picture to mind.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Row vectors, column vectors and nn.Linear</span>
+      <span class="dd-desc">How the textbook convention maps onto the shapes you see in PyTorch.</span></summary><div class="dd-body">
+        <p>Textbooks write vectors as columns and put the matrix on the left: y = Wx. Code usually stores a batch with one example per row, so the same layer appears transposed. PyTorch's <a href="https://pytorch.org/docs/stable/generated/torch.nn.Linear.html" target="_blank" rel="noopener"><code>nn.Linear(in_features, out_features)</code></a> stores its weight with shape <code>(out_features, in_features)</code> and computes <code>y = x Wᵀ + b</code>.</p>
+        <p>For a batch X of shape (B, in), the product X Wᵀ has shape (B, out). Each row of the output is the textbook y = Wx for one example. A useful habit when reading shapes: the size that is summed over must match on both sides, and it disappears from the result.</p>
+        <p>Tensors with more axes work the same way. A tensor of shape (B, T, d), with T tokens per example, is treated as B·T separate vectors of size d. The matrix multiply acts on the last axis and the leading axes are carried along as batch.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>A linear layer computes y = Wx + b: each output is a weighted sum of the inputs plus a constant.</li>
+        <li>Embeddings are vectors, weights are matrices, and a batch is a matrix with one example per row.</li>
+        <li>Knowing what these objects mean geometrically makes model code and papers easier to read.</li>
+      </ul></aside>
+
+      <h2 id="sec-02"><span class="section-index">02</span><br />Vectors as arrows and lists</h2>
+
+      <p>A vector has two faces. As a list, v = (3, 1) is just two numbers. As a picture, it is an arrow from the origin to the point three steps right and one step up. Both describe the same object, and we will switch between them constantly.</p>
+
+      <p>Two operations define what vectors can do. <b>Addition</b> works entry by entry: (3, 1) + (−1, 2) = (2, 3). In the picture, we place the second arrow at the tip of the first, and the sum points to where we end up. <b>Scaling</b> multiplies every entry by one number, called a <b>scalar</b>: 2 · (3, 1) = (6, 2). The arrow keeps its direction and doubles in length. A negative scalar turns it around.</p>
+
+      <p>Combining the two gives a <b>linear combination</b>, such as 2a − 3b. Almost everything in this post is built from linear combinations.</p>
+
+      <p>The <b>length</b> of a vector, written ‖v‖, comes from Pythagoras. For v = (3, 1), ‖v‖ = √(3² + 1²) = √10 ≈ 3.16. Dividing a vector by its length gives a <b>unit vector</b>: an arrow of length 1 that keeps only the direction.</p>
+
+      <h3>Directions in embedding space</h3>
+
+      <p>An embedding with 4,096 numbers is an arrow in a 4,096-dimensional space. We cannot draw it, but every rule above still holds, entry by entry. Our 2D pictures are honest guides because the algebra does not change with the number of dimensions.</p>
+
+      <p>In such a space, a direction can carry meaning. <a href="https://aclanthology.org/N13-1090/" target="_blank" rel="noopener">Mikolov et al. (2013)</a> found that in learned word vectors, some relationships appear as roughly constant offsets: the arrow from "man" to "woman" points about the same way as the arrow from "king" to "queen". Moving along such a direction changes one property and leaves the others mostly alone.</p>
+
+      <p>Addition has a literal role in transformers too. A residual connection computes x + f(x): each block adds its output vector to a running vector. The final representation of a token is a sum of many such contributions.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">High-dimensional vectors behave differently</span>
+      <span class="dd-desc">Why two random directions are almost perpendicular, with the numbers worked out.</span></summary><div class="dd-body">
+        <p>In 2D, two random arrows can meet at any angle. In high dimensions, two random vectors are almost always close to perpendicular.</p>
+        <p>Take two vectors whose d entries are independent standard normal numbers. Their cosine similarity (defined in the next section) averages 0, and its spread is about 1/√d. For d = 2 that spread is large, about 0.7. For d = 4,096 it is about 1/64 ≈ 0.016.</p>
+        <p>So in a 4,096-dimensional space, a cosine similarity of 0.3 between two embeddings is far above what chance produces. The same fact means such a space has room for a very large number of directions that are nearly perpendicular to one another.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>A vector is both a list of numbers and an arrow; addition and scaling work the same in any dimension.</li>
+        <li>Length comes from Pythagoras, and dividing by it leaves a pure direction.</li>
+        <li>In embedding spaces, directions can encode properties, and residual connections add vectors together.</li>
+      </ul></aside>
+
+      <h2 id="sec-03"><span class="section-index">03</span><br />The dot product</h2>
+
+      <p>The dot product takes two vectors of the same size and returns one number. We multiply matching entries and add:</p>
+
+      <div class="eq"><b>a · b = a₁b₁ + a₂b₂ + … + aₙbₙ</b></div>
+
+      <p>For a = (3, 1) and b = (1, 2), a · b = 3·1 + 1·2 = 5. The arithmetic is trivial. The meaning is what makes it the most important operation in this post. The same number has a geometric form:</p>
+
+      <div class="eq"><b>a · b = ‖a‖ ‖b‖ cos θ</b></div>
+
+      <p>Here θ is the angle between the two arrows. Let's check it on our example. ‖a‖ = √10 and ‖b‖ = √5, so ‖a‖‖b‖ = √50 ≈ 7.07. Then cos θ = 5 / 7.07 ≈ 0.707, which gives θ = 45°. The two arrows really do meet at 45 degrees.</p>
+
+      <p><b>Key idea:</b> the dot product measures how much two vectors point the same way, scaled by their lengths.</p>
+
+      <p>Three cases cover most of the intuition. If the arrows point the same way, cos θ = 1 and the dot product is as large as it can be. If they are perpendicular, cos θ = 0 and the dot product is exactly zero. If they point in opposite directions, it is negative. Two vectors with a zero dot product are called <b>orthogonal</b>.</p>
+
+      <p>There is also a picture for the value itself. Shine a light straight down onto the line through a. The shadow of b on that line has length (a · b) / ‖a‖, which is 5 / √10 ≈ 1.58 here. This shadow is the <b>projection</b> of b onto a. The figure turns b around and tracks its shadow.</p>
+
+      <figure class="fig" data-fig="dot" role="group" aria-label="Animated figure: vector b rotates around a fixed vector a while its projection and the dot product update">
+        <div class="fig-head"><span class="fig-num">FIG 01</span><h3 class="fig-title">The dot product as a shadow</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">Vector <b>a</b> stays fixed at (3, 1) while <b>b</b>, of length √5, turns to five different angles. The violet bar is the shadow of b on the line through a. Notice that the dot product follows the shadow: largest when the arrows align, zero at 90°, and negative once the shadow falls behind the origin.</figcaption>
+      </figure>
+
+      <p>If we divide out both lengths, we get <b>cosine similarity</b>: cos θ = a · b / (‖a‖‖b‖). It ignores length and keeps only direction, which is why search and retrieval systems often use it to compare embeddings.</p>
+
+      <h3>Attention scores are dot products</h3>
+
+      <p>Attention, the core of the transformer, is built on this one operation. Each token produces a <b>query</b> vector q, which describes what it is looking for, and a <b>key</b> vector k, which describes what it offers. The score between token i and token j is the dot product qᵢ · kⱼ, divided by √d, where d is the size of the vectors. <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Vaswani et al. (2017)</a> then pass each row of scores through a softmax, which turns them into positive weights that sum to 1.</p>
+
+      <p>So when a model "attends" from one token to another, it is asking how well the query arrow lines up with each key arrow. The figure fills in the whole table of scores for four tokens with toy 2D vectors.</p>
+
+      <figure class="fig" data-fig="scores" role="group" aria-label="Animated figure: four query vectors are dotted with four key vectors, filling a four by four table of attention scores">
+        <div class="fig-head"><span class="fig-num">FIG 02</span><h3 class="fig-title">Attention scores are a table of dot products</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">Four toy tokens, each with a made-up 2D query and key. Each stage takes one <b>query</b> and dots it with every <b>key</b>, filling one row of the table. Notice that the largest score usually belongs to the key that points most nearly the same way as the query. In the last row a longer key wins instead, because the dot product counts length as well as angle. The last stage scales each row by 1/√2 and applies a softmax, so every row becomes weights that sum to 1.</figcaption>
+      </figure>
+
+      <p>For the full mechanism around these scores, see <a href="../how-attention-moves-information/">How Attention Moves Information</a>.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Why a · b = ‖a‖‖b‖ cos θ</span>
+      <span class="dd-desc">A short proof from the law of cosines.</span></summary><div class="dd-body">
+        <p>Draw the triangle with sides a, b and a − b. The law of cosines says:</p>
+        <div class="eq">‖a − b‖² = ‖a‖² + ‖b‖² − 2‖a‖‖b‖ cos θ</div>
+        <p>Now expand the left side using the dot product, since the squared length of any vector is its dot product with itself:</p>
+        <div class="eq">(a − b)·(a − b) = a·a − 2 a·b + b·b
+                = ‖a‖² − 2 a·b + ‖b‖²</div>
+        <p>Comparing the two lines gives a · b = ‖a‖‖b‖ cos θ. The argument works in any number of dimensions, because two vectors always lie in a single plane through the origin.</p>
+      </div></details>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Why attention divides by √d</span>
+      <span class="dd-desc">The variance argument from the transformer paper, with numbers.</span></summary><div class="dd-body">
+        <p>Suppose the entries of q and k are independent, with mean 0 and variance 1. Then q · k is a sum of d terms, each with variance 1, so its variance is d and its typical size is √d. Vaswani et al. give this argument in a footnote of the transformer paper.</p>
+        <p>For d = 64, scores would typically be around ±8, and often ±16. A softmax over numbers that large puts almost all its weight on one entry, and its gradients become tiny. Dividing by √d brings the typical score back to about 1.</p>
+        <p>In Fig 02 the vectors have d = 2, so each score is divided by √2 before the softmax. The first row of scores, (1.33, 0.97, −0.84, −0.62), becomes the weights (0.45, 0.35, 0.10, 0.11).</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>The dot product multiplies matching entries and adds; geometrically it equals ‖a‖‖b‖ cos θ.</li>
+        <li>Positive means pointing together, zero means perpendicular, and negative means pointing apart.</li>
+        <li>Attention scores are scaled dot products between queries and keys.</li>
+      </ul></aside>
+
+      <h2 id="sec-04"><span class="section-index">04</span><br />Matrices as linear maps</h2>
+
+      <p>So far a matrix has been a table of weights. Here is a more useful view: a matrix is a function that moves every vector in the space to a new place. We call such a function a <b>linear map</b>, or a linear transformation.</p>
+
+      <p>Start with the two <b>basis vectors</b> of the plane, î = (1, 0) and ĵ = (0, 1). Now take the matrix:</p>
+
+      <div class="eq">M = [ 2  −1 ]
+    [ 1   1 ]</div>
+
+      <p>Multiply M by î and we get its first column, (2, 1). Multiply it by ĵ and we get its second column, (−1, 1). This holds for every matrix.</p>
+
+      <p><b>Key idea:</b> the columns of a matrix are where the basis vectors land.</p>
+
+      <p>Why is that enough to know where everything goes? Any vector is a combination of î and ĵ. The vector x = (3, 2) means 3î + 2ĵ. A linear map keeps combinations, so x lands at 3 times where î landed plus 2 times where ĵ landed:</p>
+
+      <div class="eq"><b>Mx = 3·(2, 1) + 2·(−1, 1) = (4, 5)</b></div>
+
+      <p>This is the <b>column view</b> of a matrix-vector product: Mx is a combination of the columns of M, weighted by the entries of x. The rule from school is the <b>row view</b>: each output entry is the dot product of one row with x, here 2·3 − 1·2 = 4 and 1·3 + 1·2 = 5. Same numbers, two pictures.</p>
+
+      <p>Being linear means two things: M(u + v) = Mu + Mv, and M(cv) = c·Mv. Geometrically, it means the grid of the plane stays straight, parallel and evenly spaced, and the origin stays put. Lines may tilt, stretch or squash, but they never bend. Try it below: step through some common maps, or drag the tips of î and ĵ to build your own.</p>
+
+      <figure class="fig" data-fig="map" role="group" aria-label="Interactive figure: a grid transformed by a 2 by 2 matrix whose columns are the images of the basis vectors">
+        <div class="fig-head"><span class="fig-num">FIG 03</span><h3 class="fig-title">A matrix moves the whole grid</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">The grid shows where every point of the plane goes. The <b>green</b> and <b>violet</b> arrows are where î and ĵ land, and they are exactly the two columns of the matrix. The shaded shape is the image of the unit square. Notice that whatever matrix you choose, grid lines stay straight and evenly spaced. Drag either arrow tip, or use the sliders, to set your own matrix; Previous, Next or Play returns to the tour.</figcaption>
+      </figure>
+
+      <p>A matrix does not have to be square. A matrix with m rows and n columns takes vectors with n entries to vectors with m entries. A layer with 4,096 inputs and 1,024 outputs maps a 4,096-dimensional space into a 1,024-dimensional one, and each of its 4,096 columns records where one input axis lands.</p>
+
+      <p>What about the bias in Wx + b? Adding a constant moves the origin, so Wx + b is not linear in the strict sense. It is <b>affine</b>: a linear map followed by a shift.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Why grid lines stay straight</span>
+      <span class="dd-desc">The two lines of algebra behind the picture.</span></summary><div class="dd-body">
+        <p>A line is the set of points p + t·v, where p is a point on it, v is its direction and t is any number. Apply M:</p>
+        <div class="eq">M(p + t·v) = Mp + t·Mv</div>
+        <p>The result is again a line, through Mp with direction Mv. Equal steps in t give equal steps along the image, so the spacing stays even. Parallel lines share the same v, so their images share Mv and stay parallel. And M·0 = 0, so the origin never moves.</p>
+      </div></details>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Affine maps as matrices</span>
+      <span class="dd-desc">Absorbing the bias with one extra coordinate.</span></summary><div class="dd-body">
+        <p>Append a 1 to the input, x̃ = (x, 1), and append b to W as an extra column. Then [W b]·x̃ = Wx + b, a single matrix product. With the layer from section 01:</p>
+        <div class="eq">[  1  0  2  0.5 ]   [ 1 ]
+[ −1  3  1  −1  ] · [ 2 ]  =  (7.5, 7)
+                    [ 3 ]
+                    [ 1 ]</div>
+        <p>This is why many papers drop the bias from their notation: it can always be folded into the matrix. Computer graphics uses the same trick to write shifts as 3×3 or 4×4 matrices.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>A matrix is a linear map: it moves every vector, and its columns are where the basis vectors land.</li>
+        <li>Mx is a combination of the columns of M, weighted by the entries of x.</li>
+        <li>Linear maps keep grid lines straight, parallel and evenly spaced; adding a bias makes the map affine.</li>
+      </ul></aside>
+
+      <h2 id="sec-05"><span class="section-index">05</span><br />Matrix multiplication as composition</h2>
+
+      <p>What happens if we apply one map and then another? Say A acts first and B second. A vector x goes to Ax, then to B(Ax). The single matrix that does both at once is the product BA:</p>
+
+      <div class="eq"><b>B(Ax) = (BA)x</b></div>
+
+      <p>Note the order. A product reads right to left, like function composition: the matrix closest to x acts first.</p>
+
+      <p>The product follows from the column rule. The columns of BA must be where î and ĵ land after both maps, so column j of BA is B times column j of A.</p>
+
+      <p>Order matters. Let A rotate the plane by 90°, and let B be a <b>shear</b> that pushes each point sideways in proportion to its height:</p>
+
+      <div class="eq">A = [ 0  −1 ]     B = [ 1  1 ]
+    [ 1   0 ]         [ 0  1 ]
+
+BA = [ 1  −1 ]    AB = [ 0  −1 ]
+     [ 1   0 ]         [ 1   1 ]</div>
+
+      <p>Rotating and then shearing sends î to (1, 1). Shearing and then rotating sends it to (0, 1). In general, AB ≠ BA. The figure runs both orders side by side on the letter F.</p>
+
+      <figure class="fig" data-fig="compose" role="group" aria-label="Animated figure: two panels apply a rotation and a shear in opposite orders and end in different places">
+        <div class="fig-head"><span class="fig-num">FIG 04</span><h3 class="fig-title">Rotate then shear, or shear then rotate</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">Both panels start from the same grid, unit square and letter F. On the first, A (a 90° rotation) acts first and then B (a shear); on the second, B acts first. Notice that they end in different places: matrix multiplication is not commutative. The last stage overlays the other panel's result as a dashed outline, and the readout under each panel is the matrix applied so far.</figcaption>
+      </figure>
+
+      <p>Multiplication is still <b>associative</b>: (AB)C = A(BC). The order of the maps is fixed, but we may group them however we like. That freedom matters for cost, as the second deep dive shows.</p>
+
+      <h3>Shapes and cost</h3>
+
+      <p>For a product to make sense, the inner sizes must match. An m×k matrix times a k×n matrix gives an m×n matrix. The shared size k disappears because it is summed over. This is the shape check you do in your head when you read <code>X @ W.T</code>.</p>
+
+      <p>Each of the m·n output entries is a dot product of length k: k multiplications and about k additions. So the product costs about <b>2mnk</b> floating-point operations, or FLOPs. Multiplying two 4,096 × 4,096 matrices takes 2 · 4,096³ ≈ 1.4 × 10¹¹ FLOPs.</p>
+
+      <p>GPUs love this operation for two reasons. The m·n dot products are independent, so thousands of cores can work at once. And the work grows faster than the data: the FLOPs grow like n³ while the matrices hold only 3n² numbers, so every number fetched from memory is reused many times. <a href="../why-gpus-are-built-for-deep-learning/">Why GPUs Are Built for Deep Learning</a> covers the hardware side.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Counting FLOPs and bytes</span>
+      <span class="dd-desc">The 2mnk rule, arithmetic intensity, and why matrix-vector products wait on memory.</span></summary><div class="dd-body">
+        <p>For two 4,096 × 4,096 matrices, the product takes 2 · 4,096³ = 137,438,953,472 FLOPs. Stored in bf16 (2 bytes per number), the two inputs and the output take 3 · 4,096² · 2 = 100,663,296 bytes, about 101 MB. That is about 1,365 FLOPs for every byte moved. For square bf16 matrices the ratio is n/3, so it grows with size.</p>
+        <p>A matrix-vector product is very different. Multiplying an n×n matrix by one vector costs 2n² FLOPs but reads n² weights, 2n² bytes in bf16: about 1 FLOP per byte. A GPU can do far more arithmetic per byte than that, so it spends most of the time waiting for memory.</p>
+        <p>This is why generating text one token at a time, which multiplies each weight matrix by a single vector per step, is limited by memory bandwidth, while training on large batches is limited by arithmetic. <a href="../why-fast-gpus-still-wait-for-memory/">Why Fast GPUs Still Wait for Memory</a> goes deeper.</p>
+      </div></details>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Associativity and the cheapest order</span>
+      <span class="dd-desc">The same answer at very different costs, using a low-rank product.</span></summary><div class="dd-body">
+        <p>Let B be d×r and A be r×d with r much smaller than d, a shape we will meet again in section 06. We want (BA)x for a vector x.</p>
+        <ul>
+          <li><b>Form BA first.</b> The d×d product costs 2·d·r·d FLOPs, and applying it to x costs another 2d². For d = 4,096 and r = 8, that is 268,435,456 + 33,554,432 ≈ 3.0 × 10⁸ FLOPs.</li>
+          <li><b>Compute B(Ax).</b> Ax costs 2rd FLOPs and B times the result another 2dr, so 4dr in total. For the same sizes that is 131,072 FLOPs.</li>
+        </ul>
+        <p>Same answer, about 2,300 times less work. If the same BA is applied to many inputs, forming it once can pay off; otherwise, multiplying from the right is far cheaper.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>The product BA is the single map "apply A, then B"; it reads right to left.</li>
+        <li>Matrix multiplication is associative but not commutative, so the order of maps changes the result.</li>
+        <li>An m×k by k×n product costs about 2mnk FLOPs and reuses each number many times, which suits GPUs.</li>
+      </ul></aside>
+
+      <h2 id="sec-06"><span class="section-index">06</span><br />Span, rank and null space</h2>
+
+      <p>Some maps lose information. To see when and how, we need three ideas.</p>
+
+      <p>The <b>span</b> of a set of vectors is everything we can reach with linear combinations of them. The span of one nonzero vector in the plane is a line. The span of two vectors that are not parallel is the whole plane.</p>
+
+      <p>Now apply this to a matrix. Every output Mx is a combination of the columns of M, so the set of all outputs is the span of the columns. It is called the <b>column space</b>, or range. The <b>rank</b> of M is the dimension of its column space: the number of independent directions the map can produce.</p>
+
+      <p>Here is a matrix whose columns are parallel:</p>
+
+      <div class="eq">A = [ 1    2 ]
+    [ 0.5  1 ]</div>
+
+      <p>The second column, (2, 1), is twice the first, (1, 0.5). Every output is a multiple of (1, 0.5), so A flattens the entire plane onto one line. Its rank is 1.</p>
+
+      <p>Something must have been lost. The <b>null space</b> of A is the set of vectors it sends to zero. Here A·(2, −1) = (2 − 2, 1 − 1) = (0, 0), so every multiple of (2, −1) lands on the origin. Worse, any two inputs that differ by a null-space vector land on the same output. Once we see the output, we cannot tell which of them produced it.</p>
+
+      <figure class="fig" data-fig="rank" role="group" aria-label="Animated figure: a rank-one matrix flattens the plane onto a line, collapsing each row of dots to a single point">
+        <div class="fig-head"><span class="fig-num">FIG 05</span><h3 class="fig-title">A rank-one map flattens the plane</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">Each coloured row of dots runs parallel to (2, −1). After the map, the whole plane lies on one line, the column space, and each row collapses to a single point. Notice the <b>red</b> row, the null space, landing exactly on the origin. The last stage follows two different inputs, x and x + n, to the same output.</figcaption>
+      </figure>
+
+      <p><b>Key idea:</b> rank counts the directions a map keeps, and the null space holds the directions it destroys. For a matrix with n columns, the rank plus the dimension of the null space always equals n.</p>
+
+      <h3>Low rank in models</h3>
+
+      <p>Low rank is not only a failure mode. It is also a way to save parameters. A d×d matrix of rank r can be written as a product BA, where B is d×r and A is r×d. That takes 2dr numbers instead of d². For d = 4,096 and r = 8, it is 65,536 numbers instead of about 16.8 million, or 0.39%.</p>
+
+      <p>LoRA uses exactly this idea. It freezes a pretrained weight W and learns a low-rank update, so the layer computes (W + BA)x (<a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">Hu et al., 2021</a>). The bet is that the change needed for fine-tuning lives in a few directions. <a href="../how-lora-changes-a-model-without-rewriting-it/">How LoRA Changes a Model Without Rewriting It</a> covers the method, and Part 2 of this series shows how to find the best low-rank approximation of any matrix.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Rank–nullity and what it implies</span>
+      <span class="dd-desc">Counting dimensions, row rank versus column rank, and rank in floating point.</span></summary><div class="dd-body">
+        <p>For our A, the rank is 1 and the null space is a line, so its dimension is 1. Together they make 2, the number of columns. In general, every input direction is either kept (it contributes to the rank) or destroyed (it lies in the null space). This is the <b>rank–nullity theorem</b>.</p>
+        <p>For a square n×n matrix, the following all mean the same thing: the rank is n, the null space contains only the zero vector, and the map can be undone. Sections 08 and 09 add one more: the determinant is not zero.</p>
+        <p>The number of independent rows always equals the number of independent columns. In A, the rows (1, 2) and (0.5, 1) are parallel too.</p>
+        <p>In floating point, a matrix is almost never exactly rank-deficient, because rounding nudges every entry. Libraries therefore estimate a numerical rank with a tolerance, using a tool that Part 2 introduces: the singular values.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>The column space is everything a matrix can output, and its dimension is the rank.</li>
+        <li>The null space is what the matrix sends to zero; inputs that differ by a null vector become indistinguishable.</li>
+        <li>A rank-r product BA stores 2dr numbers instead of d², which is the idea behind LoRA.</li>
+      </ul></aside>
+
+      <h2 id="sec-07"><span class="section-index">07</span><br />Bases and change of basis</h2>
+
+      <p>A <b>basis</b> is a set of vectors such that every vector in the space can be written as a combination of them in exactly one way. That needs two properties. The vectors must span the space, and none of them may be a combination of the others; we say they are <b>linearly independent</b>. The plane needs exactly two basis vectors, and a d-dimensional space needs d.</p>
+
+      <p>A vector's coordinates are the weights in that combination. With the standard basis î and ĵ, the point p = (3, 3) means 3î + 3ĵ. But nothing forces us to use î and ĵ. Pick b₁ = (2, 1) and b₂ = (−1, 1) instead. The same point is:</p>
+
+      <div class="eq"><b>p = 2·b₁ + 1·b₂ = (4, 2) + (−1, 1) = (3, 3)</b></div>
+
+      <p>So in the new basis, its coordinates are (2, 1). The point has not moved. Only the grid we use to describe it has changed.</p>
+
+      <figure class="fig" data-fig="basis" role="group" aria-label="Animated figure: one fixed point described first in the standard grid and then in a skewed grid built from two new basis vectors">
+        <div class="fig-head"><span class="fig-num">FIG 06</span><h3 class="fig-title">One point, two coordinate systems</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">The point p stays fixed throughout. First we reach it on the standard grid: 3 steps along î, then 3 along ĵ. Then the grid changes to one built from <b>b₁</b> and <b>b₂</b>, and the same point takes 2 steps along b₁ and 1 along b₂. Notice that p never moves; only its description does.</figcaption>
+      </figure>
+
+      <p>Converting between the two descriptions is a matrix multiplication. Put the new basis vectors in the columns of a matrix B. Then B turns new coordinates into standard ones, and its inverse B⁻¹ (the matrix that undoes B, section 09) goes back:</p>
+
+      <div class="eq">B = [ 2  −1 ]    B·(2, 1)   = (3, 3)
+    [ 1   1 ]    B⁻¹·(3, 3) = (2, 1)</div>
+
+      <p>This B is the matrix M from section 04. The same table of numbers can be read as a map that moves points, or as a dictionary between two coordinate systems.</p>
+
+      <p>This matters for models because coordinates are a choice. If we change basis inside a network with B⁻¹ and undo it in the next layer with B, the function does not change: Wx = (WB)(B⁻¹x). So a single coordinate of a hidden vector need not mean anything on its own. Directions carry the meaning, and directions survive any change of basis.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">The same map in a different basis</span>
+      <span class="dd-desc">Similar matrices, and a first glimpse of eigenvectors.</span></summary><div class="dd-body">
+        <p>Suppose a map is written as M in standard coordinates. To apply it to a vector given in the basis B, we convert to standard coordinates (multiply by B), apply M, and convert back (multiply by B⁻¹). So in the new basis the map is:</p>
+        <div class="eq">B⁻¹ M B</div>
+        <p>Matrices related this way are called <b>similar</b>. They look different but describe one map. Some bases make a map look especially simple. If we can find a basis in which the map only stretches each basis vector, the matrix in that basis is diagonal. Those special basis vectors are the eigenvectors, the subject of Part 2.</p>
+      </div></details>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Privileged bases in neural networks</span>
+      <span class="dd-desc">When an individual coordinate does mean something.</span></summary><div class="dd-body">
+        <p>The argument above has a catch. An elementwise operation such as ReLU acts on each coordinate separately, so changing the basis changes what it does. <a href="https://transformer-circuits.pub/2021/framework/index.html" target="_blank" rel="noopener">Elhage et al. (2021)</a> call a basis <b>privileged</b> when the architecture makes its coordinates special in this way.</p>
+        <p>They argue that the transformer's residual stream, which is only read and written by linear maps, has no privileged basis: we could rotate it, adjust every matrix that touches it, and get the same model. The hidden units right after an elementwise activation are different. There, a single coordinate can carry meaning by itself.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>A basis is a set of independent vectors that span the space; coordinates are the weights on them.</li>
+        <li>Changing basis changes the coordinates, not the vector, and the matrix with the new basis as columns converts between them.</li>
+        <li>Inside a network, directions carry meaning more reliably than individual coordinates.</li>
+      </ul></aside>
+
+      <h2 id="sec-08"><span class="section-index">08</span><br />The determinant</h2>
+
+      <p>Watch the shaded square in Fig 03 as the matrix changes. Its area grows, shrinks and sometimes collapses to nothing. The <b>determinant</b> of a square matrix is the factor by which the map scales area (or volume in three dimensions, and its analogue beyond).</p>
+
+      <p>For a 2×2 matrix with a and b in the first row and c and d in the second, it is:</p>
+
+      <div class="eq"><b>det [ a  b ]  =  ad − bc</b>
+<b>    [ c  d ]</b></div>
+
+      <p>For our running example M, det = 2·1 − (−1)·1 = 3. The unit square, with area 1, lands on a parallelogram with area 3. Every other shape scales by 3 as well, because any region can be filled with tiny squares.</p>
+
+      <p>The determinant can also be zero or negative. Zero means the map flattens the plane onto a line or a point, so all area disappears. The rank-one matrix A from section 06 has det = 1·1 − 2·0.5 = 0. A negative determinant means the map flips the plane over, like a mirror. A reflection across the vertical axis has det = −1: area is kept, but orientation is reversed.</p>
+
+      <figure class="fig" data-fig="det" role="group" aria-label="Animated figure: the unit square is transformed while the second basis vector slides down, so the signed area shrinks through zero and turns negative">
+        <div class="fig-head"><span class="fig-num">FIG 07</span><h3 class="fig-title">The determinant is a signed area</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">î moves to (1.5, 0) and stays there while ĵ slides down through zero height. The shaded area always equals the absolute value of the determinant, and the small arc turns from î towards ĵ. Notice the letter F: at det = 0 it is squashed flat, and once the determinant turns negative it comes back mirrored and the arc turns the other way.</figcaption>
+      </figure>
+
+      <p>Two facts follow from the picture. Applying two maps scales area twice, so det(AB) = det(A)·det(B). And a map can be undone only if it flattens nothing, so a square matrix is invertible exactly when its determinant is not zero.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Determinants in higher dimensions</span>
+      <span class="dd-desc">Volume, a few useful rules, and how libraries compute it.</span></summary><div class="dd-body">
+        <p>For an n×n matrix, the absolute value of the determinant is the volume of the image of the unit cube, and its sign says whether orientation is kept. A few rules are worth knowing:</p>
+        <ul>
+          <li>The determinant of a triangular matrix is the product of its diagonal entries.</li>
+          <li>Swapping two rows flips the sign.</li>
+          <li>det(Aᵀ) = det(A), and det(A⁻¹) = 1/det(A).</li>
+        </ul>
+        <p>The textbook formula has n! terms, which is hopeless for large n. Libraries instead factor the matrix into triangular pieces (an LU factorisation), which costs on the order of n³ operations, like a matrix product. For large matrices the determinant easily overflows or underflows, so code works with the log of its absolute value, as in <a href="https://pytorch.org/docs/stable/generated/torch.linalg.slogdet.html" target="_blank" rel="noopener"><code>torch.linalg.slogdet</code></a>.</p>
+      </div></details>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Log-determinants in normalizing flows</span>
+      <span class="dd-desc">Where determinants appear in ML: the change-of-variables formula.</span></summary><div class="dd-body">
+        <p>A normalizing flow turns simple noise z into data x = f(z) through an invertible function f. Probability density changes by how much f stretches volume near each point, which is a determinant:</p>
+        <div class="eq">log p(x) = log p(z) − log |det J|</div>
+        <p>Here J is the Jacobian of f, the matrix of partial derivatives, which is the best linear approximation of f near a point. A general d×d Jacobian costs on the order of d³ operations per example. <a href="https://arxiv.org/abs/1605.08803" target="_blank" rel="noopener">RealNVP (Dinh et al., 2016)</a> designs its layers so that J is triangular, and the log-determinant becomes a sum of the logs of the diagonal entries.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>The determinant is the factor by which a map scales area or volume; for a 2×2 matrix it is ad − bc.</li>
+        <li>A negative determinant means orientation is flipped, and zero means space is flattened.</li>
+        <li>det(AB) = det(A)·det(B), and a square matrix is invertible exactly when its determinant is not zero.</li>
+      </ul></aside>
+
+      <h2 id="sec-09"><span class="section-index">09</span><br />Inverses and least squares</h2>
+
+      <p>The <b>inverse</b> of a square matrix A, written A⁻¹, is the map that undoes it: A⁻¹A = I. Here I is the <b>identity matrix</b>, which leaves every vector where it is. The inverse exists exactly when det A ≠ 0.</p>
+
+      <p>Inverses answer the question behind most of applied linear algebra: given A and b, find x with Ax = b. Take our example M and b = (4, 5). We already know the answer from section 04: x = (3, 2), because M·(3, 2) = (4, 5). In general, x = A⁻¹b.</p>
+
+      <p>In code we almost never form A⁻¹ explicitly. A solver such as <a href="https://pytorch.org/docs/stable/generated/torch.linalg.solve.html" target="_blank" rel="noopener"><code>torch.linalg.solve</code></a> factors A and finds x directly, which is faster and loses less precision to rounding.</p>
+
+      <p>Real data rarely gives a square, solvable system. In linear regression we have many examples and few parameters. A is tall, with one row per example and one column per feature, and b holds the targets. Ax can only reach the column space of A, and b is almost never in it. No x solves the system exactly.</p>
+
+      <p>So we ask for the next best thing: the x that brings Ax as close to b as possible, measured by the length of the error ‖Ax − b‖. This is <b>least squares</b>, and it has a clean geometric answer. The closest point to b in the column space is the projection of b onto it, the foot of the perpendicular. At that point, the error is orthogonal to every column.</p>
+
+      <p>Let's see it with one feature and two examples. The feature values are a = (1, 2) and the targets are b = (2, 1). We want the number w for which w·a is closest to b.</p>
+
+      <figure class="fig" data-fig="lsq" role="group" aria-label="Animated figure: candidate multiples of a vector approach a target, and the shortest error is perpendicular to the line">
+        <div class="fig-head"><span class="fig-num">FIG 08</span><h3 class="fig-title">Least squares is a projection</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">The dashed line holds every multiple w·a, and the target <b>b</b> sits off it. Each stage tries a value of w. The red segment is the error b − w·a, and the curve on the right tracks its squared length. Notice that the shortest error meets the line at a right angle. The last stage shows the same fit as a line through the two data points.</figcaption>
+      </figure>
+
+      <p>The right angle gives the answer in one line. The error b − w·a must have zero dot product with a:</p>
+
+      <div class="eq"><b>a · (b − w·a) = 0  ⇒  w = (a · b) / (a · a)</b>
+                 = 4 / 5 = 0.8</div>
+
+      <p>With many columns, the same condition reads Aᵀ(b − Ax) = 0. Rearranged, it gives the <b>normal equations</b>, AᵀAx = Aᵀb. That is linear regression, derived from a picture instead of calculus.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">The 2×2 inverse and when to avoid it</span>
+      <span class="dd-desc">A formula worth knowing, and why solvers skip it.</span></summary><div class="dd-body">
+        <p>For a 2×2 matrix the inverse has a closed form:</p>
+        <div class="eq">[ a  b ]⁻¹  =   1    [  d  −b ]
+[ c  d ]      ───── [ −c   a ]
+              ad−bc</div>
+        <p>For M this gives (1/3)·[[1, 1], [−1, 2]], and indeed M⁻¹·(4, 5) = (1/3)·(9, 6) = (3, 2). The factor 1/(ad − bc) shows why a zero determinant has no inverse, and why a tiny determinant makes the inverse huge.</p>
+        <p>That second point matters in practice. When A is close to singular, small rounding errors in b turn into large errors in x. The <b>condition number</b> of A measures how much they can grow. Solvers based on LU or QR factorisations are cheaper than forming A⁻¹ and multiplying, and they behave better numerically.</p>
+      </div></details>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">The normal equations from calculus</span>
+      <span class="dd-desc">The same answer by setting a gradient to zero, plus the projection matrix.</span></summary><div class="dd-body">
+        <p>The loss is L(x) = ‖Ax − b‖². Its gradient is 2Aᵀ(Ax − b), and setting it to zero gives AᵀAx = Aᵀb. If the columns of A are independent, AᵀA is invertible and x = (AᵀA)⁻¹Aᵀb.</p>
+        <p>The fitted values are then Ax = A(AᵀA)⁻¹Aᵀb = Pb, where P is the <b>projection matrix</b> onto the column space. Applying P twice changes nothing, as a projection should.</p>
+        <p>In the example, ‖b − w·a‖² = 5w² − 8w + 5. It is smallest at w = 0.8, where it equals 1.8, so the shortest error has length √1.8 ≈ 1.34. The stages of Fig 08 try w = 1.6 (error length √5 ≈ 2.24) and w = 0.2 (√3.6 ≈ 1.90) first.</p>
+        <p>To fit an intercept, add a column of ones to A. In practice, prefer <a href="https://pytorch.org/docs/stable/generated/torch.linalg.lstsq.html" target="_blank" rel="noopener"><code>torch.linalg.lstsq</code></a>, which uses QR or related factorisations, over forming AᵀA, which squares the condition number.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>The inverse undoes a map and exists only when det ≠ 0; in code, solve instead of inverting.</li>
+        <li>When b lies outside the column space, least squares finds the closest reachable point: the projection of b.</li>
+        <li>The error is perpendicular to every column, which gives the normal equations AᵀAx = Aᵀb.</li>
+      </ul></aside>
+
+      <h2 id="sec-10"><span class="section-index">10</span><br />Norms and orthogonal matrices</h2>
+
+      <p>We have used length all along. A <b>norm</b> is the general name for a measure of length. The one from Pythagoras is the L2 norm, ‖v‖₂ = √(v₁² + … + vₙ²). For v = (3, −4) it is 5.</p>
+
+      <p>Norms show up constantly in ML. Normalization layers rescale activations: RMSNorm, for example, divides a vector by its root-mean-square, which is its L2 norm divided by √d (see <a href="../the-geometry-of-normalization/">The Geometry of Normalization</a>). Weight decay penalizes the squared L2 norm of the weights, and gradient clipping caps the norm of the gradient.</p>
+
+      <p>Now combine norms with the dot product. A set of vectors is <b>orthonormal</b> if each has length 1 and every pair is orthogonal. A square matrix with orthonormal columns is called an <b>orthogonal matrix</b>, usually written Q. In symbols, QᵀQ = I, so its inverse is simply its transpose.</p>
+
+      <p><b>Key idea:</b> orthogonal matrices keep lengths and angles. They are the rotations and reflections.</p>
+
+      <p>The proof takes one line. For any vectors x and y, (Qx)·(Qy) = xᵀQᵀQy = x·y. Dot products are unchanged, and lengths and angles are built from dot products. A 90° rotation, for instance, sends (3, 1) to (−1, 3), and both have length √10.</p>
+
+      <p>The figure lets you rotate two vectors and then add a stretch. While the map is a pure rotation, the readouts do not change. Add any stretch, and the circle becomes an ellipse, lengths change, and the dot product changes with them.</p>
+
+      <figure class="fig" data-fig="ortho" role="group" aria-label="Interactive figure: two vectors are rotated and optionally stretched, with lengths, dot product and angle shown before and after">
+        <div class="fig-head"><span class="fig-num">FIG 09</span><h3 class="fig-title">Rotations keep lengths and angles</h3></div>
+        <div class="animation-stage"></div>
+        <figcaption class="fig-cap">Dashed arrows are q and k before the map, and solid arrows are after it; the dashed circle is the unit circle and the solid curve is its image. Keep the stretch at 1 and turn the angle: the circle stays a circle and q·k stays at 1.50. Any other stretch changes both, and MᵀM stops being the identity.</figcaption>
+      </figure>
+
+      <p>This property is why rotary position embeddings (RoPE) work. RoPE rotates each query and key by an angle that depends on the token's position. Rotating both by the same amount keeps their dot product, so the attention score depends only on how far apart two tokens are, not on where they sit (<a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">Su et al., 2021</a>). <a href="../how-models-know-where-they-are/">How Models Know Where They Are</a> tells the full story.</p>
+
+      <p>Orthogonal matrices are also used as initial weights, because they neither grow nor shrink the signal that passes through a layer. <a href="https://arxiv.org/abs/1312.6120" target="_blank" rel="noopener">Saxe et al. (2013)</a> studied orthogonal initialization in deep linear networks for this reason.</p>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Three norms and their unit balls</span>
+      <span class="dd-desc">L1, L2 and L∞ on one example, and where each appears.</span></summary><div class="dd-body">
+        <p>For v = (3, −4):</p>
+        <div class="eq">L1:  |3| + |−4|     = 7
+L2:  √(3² + (−4)²) = 5
+L∞:  max(|3|, |−4|) = 4</div>
+        <p>The set of vectors with norm at most 1, the <b>unit ball</b>, is a diamond for L1, a circle for L2 and a square for L∞. An L1 penalty (as in the lasso) tends to give sparse solutions, because the diamond's corners sit on the axes. An L2 penalty (weight decay) shrinks all weights smoothly instead. The unit vector in the direction of v is v / ‖v‖₂ = (0.6, −0.8).</p>
+      </div></details>
+
+      <details class="deep-dive"><summary><span class="dd-tag">Deep dive</span><span class="dd-title">Rotary embeddings in one equation</span>
+      <span class="dd-desc">Why rotating queries and keys makes scores depend on relative position.</span></summary><div class="dd-body">
+        <p>RoPE splits a vector into pairs of coordinates and rotates pair i of the token at position m by the angle m·θᵢ, with a different frequency θᵢ for each pair. Write R_m for the whole rotation. The score between positions m and n is:</p>
+        <div class="eq">(R_m q) · (R_n k) = qᵀ R_mᵀ R_n k = qᵀ R_(n−m) k</div>
+        <p>The last step holds because rotating back by m and then forward by n is a rotation by n − m. The positions enter only through their difference. In Fig 09, rotating q and k by the same angle leaves q·k at 1.50 for exactly this reason.</p>
+      </div></details>
+
+      <aside class="callout callout-insight"><p class="callout-label">Key learnings</p><ul>
+        <li>A norm measures length; L2 is the usual one, and normalization, weight decay and clipping all use it.</li>
+        <li>Orthogonal matrices satisfy QᵀQ = I and preserve lengths, angles and dot products.</li>
+        <li>RoPE relies on this: rotating queries and keys by position-dependent angles makes scores depend on relative position.</li>
+      </ul></aside>
+
+      <h2 id="sec-11"><span class="section-index">11</span><br />Summary</h2>
+
+      <p>We started from the line y = Wx + b and built a picture for each piece of it.</p>
+
+      <aside class="callout callout-insight"><p class="callout-label">Summary</p><ul>
+        <li>Vectors are arrows and lists at once, and addition, scaling and length work the same in any dimension. <a href="#sec-02">Section 02</a></li>
+        <li>The dot product measures how well two vectors align, and attention scores are scaled dot products. <a href="#sec-03">Section 03</a></li>
+        <li>A matrix is a linear map whose columns are where the basis vectors land. <a href="#sec-04">Section 04</a></li>
+        <li>Matrix products compose maps from right to left, cost about 2mnk FLOPs, and suit GPUs. <a href="#sec-05">Section 05</a></li>
+        <li>Rank counts what a map keeps, the null space holds what it destroys, and low-rank products save parameters. <a href="#sec-06">Section 06</a></li>
+        <li>Coordinates depend on the basis; directions do not. <a href="#sec-07">Section 07</a></li>
+        <li>The determinant is the signed factor by which area scales, and zero means there is no inverse. <a href="#sec-08">Section 08</a></li>
+        <li>Least squares projects the target onto the column space, which is linear regression in one picture. <a href="#sec-09">Section 09</a></li>
+        <li>Orthogonal matrices keep lengths and angles, which is what RoPE relies on. <a href="#sec-10">Section 10</a></li>
+      </ul></aside>
+
+      <p>Several of these ideas pointed at the same missing piece: a way to find the directions that a matrix treats specially. That is the subject of Part 2 of Math for ML, coming next: eigenvalues, the singular value decomposition and low-rank approximation.</p>
+
+      <nav class="related-articles related-quiet" aria-labelledby="related-articles-title">
+        <p class="rq-label" id="related-articles-title">Continue reading</p>
+        <ul>
+          <li><a href="../how-attention-moves-information/"><span class="rq-kind">Foundations</span><span class="rq-title">How Attention Moves Information</span></a></li>
+          <li><a href="../how-models-know-where-they-are/"><span class="rq-kind">Foundations</span><span class="rq-title">How Models Know Where They Are</span></a></li>
+          <li><a href="../the-geometry-of-normalization/"><span class="rq-kind">Foundations</span><span class="rq-title">The Geometry of Normalization</span></a></li>
+          <li><a href="../how-lora-changes-a-model-without-rewriting-it/"><span class="rq-kind">LLMs</span><span class="rq-title">How LoRA Changes a Model Without Rewriting It</span></a></li>
+        </ul>
+      </nav>
+      <h2 id="sec-12"><span class="section-index">12</span><br />References</h2>
+
+      <p class="refs-crisp">If you want to go further, start with these five: Gilbert Strang's <a href="https://math.mit.edu/~gs/linearalgebra/" target="_blank" rel="noopener"><em>Introduction to Linear Algebra</em></a> and his <a href="https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/" target="_blank" rel="noopener">MIT 18.06 lectures</a> for the column picture and least squares, 3Blue1Brown's <a href="https://www.3blue1brown.com/topics/linear-algebra" target="_blank" rel="noopener"><em>Essence of Linear Algebra</em></a> for the animated geometry, Deisenroth, Faisal and Ong's <a href="https://mml-book.github.io/" target="_blank" rel="noopener"><em>Mathematics for Machine Learning</em></a> for the ML connections, Axler's <a href="https://linear.axler.net/" target="_blank" rel="noopener"><em>Linear Algebra Done Right</em></a> for a proof-first view of linear maps, and <a href="https://www.math.uwaterloo.ca/~hwolkowi/matrixcookbook.pdf" target="_blank" rel="noopener"><em>The Matrix Cookbook</em></a> as a reference for identities.</p>
+      <p><button type="button" class="reading-list-open" data-open-reading-list>Browse the full reading list <span aria-hidden="true">&rarr;</span></button></p>
+
+      <dialog class="reading-list" aria-labelledby="reading-list-title">
+        <div class="rl-head">
+          <div><p class="rl-kicker">References</p><p class="rl-title" id="reading-list-title">The full reading list</p><p class="rl-sub">Grouped by topic. Every title links to the source.</p></div>
+          <button type="button" class="rl-close" data-close-reading-list aria-label="Close the reading list">&times;</button>
+        </div>
+        <div class="rl-body">
+          <section class="rl-group">
+            <p class="rl-topic">Courses and textbooks</p>
+            <p class="rl-blurb">Where to learn the subject properly, from geometric intuition to proofs.</p>
+            <ul class="refs">
+          <li><span class="yr">2016</span><a href="https://www.3blue1brown.com/topics/linear-algebra" target="_blank" rel="noopener">Essence of Linear Algebra</a> <span class="ref-who">Grant Sanderson · 3Blue1Brown video series</span><span class="ref-act">geometric intuition</span></li>
+          <li><span class="yr">2010</span><a href="https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/" target="_blank" rel="noopener">18.06 Linear Algebra</a> <span class="ref-who">Gilbert Strang · MIT OpenCourseWare</span><span class="ref-act">lectures</span></li>
+          <li><span class="yr">2023</span><a href="https://math.mit.edu/~gs/linearalgebra/" target="_blank" rel="noopener">Introduction to Linear Algebra, 6th edition</a> <span class="ref-who">Gilbert Strang · Wellesley-Cambridge Press</span><span class="ref-act">textbook</span></li>
+          <li><span class="yr">2020</span><a href="https://mml-book.github.io/" target="_blank" rel="noopener">Mathematics for Machine Learning</a> <span class="ref-who">Deisenroth, Faisal &amp; Ong · Cambridge University Press</span><span class="ref-act">ML-focused textbook</span></li>
+          <li><span class="yr">2024</span><a href="https://linear.axler.net/" target="_blank" rel="noopener">Linear Algebra Done Right, 4th edition</a> <span class="ref-who">Sheldon Axler · Springer (open access)</span><span class="ref-act">linear maps first</span></li>
+          <li><span class="yr">2018</span><a href="https://web.stanford.edu/~boyd/vmls/" target="_blank" rel="noopener">Introduction to Applied Linear Algebra: Vectors, Matrices, and Least Squares</a> <span class="ref-who">Boyd &amp; Vandenberghe · Cambridge University Press</span><span class="ref-act">least squares</span></li>
+          <li><span class="yr">2016</span><a href="https://www.deeplearningbook.org/contents/linear_algebra.html" target="_blank" rel="noopener">Deep Learning, chapter 2: Linear Algebra</a> <span class="ref-who">Goodfellow, Bengio &amp; Courville · MIT Press</span><span class="ref-act">ML notation</span></li>
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">Numerical linear algebra and references</p>
+            <p class="rl-blurb">How computers actually solve, factor and multiply, and where to look up an identity.</p>
+            <ul class="refs">
+          <li><span class="yr">1997</span><a href="https://people.maths.ox.ac.uk/trefethen/text.html" target="_blank" rel="noopener">Numerical Linear Algebra</a> <span class="ref-who">Trefethen &amp; Bau · SIAM</span><span class="ref-act">conditioning, QR, least squares</span></li>
+          <li><span class="yr">2013</span><a href="https://www.press.jhu.edu/books/title/10678/matrix-computations" target="_blank" rel="noopener">Matrix Computations, 4th edition</a> <span class="ref-who">Golub &amp; Van Loan · Johns Hopkins University Press</span><span class="ref-act">algorithms</span></li>
+          <li><span class="yr">2012</span><a href="https://www.math.uwaterloo.ca/~hwolkowi/matrixcookbook.pdf" target="_blank" rel="noopener">The Matrix Cookbook</a> <span class="ref-who">Petersen &amp; Pedersen · technical note</span><span class="ref-act">identities</span></li>
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">Where these ideas appear in models</p>
+            <p class="rl-blurb">The papers behind the ML connections in this post.</p>
+            <ul class="refs">
+          <li><span class="yr">2013</span><a href="https://aclanthology.org/N13-1090/" target="_blank" rel="noopener">Linguistic regularities in continuous space word representations</a> <span class="ref-who">Mikolov, Yih &amp; Zweig · NAACL</span><span class="ref-act">directions as meaning</span></li>
+          <li><span class="yr">2013</span><a href="https://arxiv.org/abs/1312.6120" target="_blank" rel="noopener">Exact solutions to the nonlinear dynamics of learning in deep linear neural networks</a> <span class="ref-who">Saxe, McClelland &amp; Ganguli · ICLR 2014</span><span class="ref-act">orthogonal initialization</span></li>
+          <li><span class="yr">2016</span><a href="https://arxiv.org/abs/1605.08803" target="_blank" rel="noopener">Density estimation using Real NVP</a> <span class="ref-who">Dinh, Sohl-Dickstein &amp; Bengio · ICLR 2017</span><span class="ref-act">log-determinants</span></li>
+          <li><span class="yr">2017</span><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention is all you need</a> <span class="ref-who">Vaswani et al. · NeurIPS</span><span class="ref-act">scaled dot products</span></li>
+          <li><span class="yr">2021</span><a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">RoFormer: enhanced transformer with rotary position embedding</a> <span class="ref-who">Su, Lu, Pan, Murtadha, Wen &amp; Liu</span><span class="ref-act">rotations</span></li>
+          <li><span class="yr">2021</span><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA: low-rank adaptation of large language models</a> <span class="ref-who">Hu et al. · ICLR 2022</span><span class="ref-act">low rank</span></li>
+          <li><span class="yr">2021</span><a href="https://transformer-circuits.pub/2021/framework/index.html" target="_blank" rel="noopener">A mathematical framework for transformer circuits</a> <span class="ref-who">Elhage et al. · Transformer Circuits Thread</span><span class="ref-act">privileged bases</span></li>
+            </ul>
+          </section>
+          <section class="rl-group">
+            <p class="rl-topic">Library documentation</p>
+            <p class="rl-blurb">The functions mentioned in the text, for when the math meets code.</p>
+            <ul class="refs">
+          <li><span class="yr">—</span><a href="https://pytorch.org/docs/stable/generated/torch.nn.Linear.html" target="_blank" rel="noopener">torch.nn.Linear</a> <span class="ref-who">PyTorch documentation</span><span class="ref-act">y = xWᵀ + b</span></li>
+          <li><span class="yr">—</span><a href="https://pytorch.org/docs/stable/generated/torch.linalg.solve.html" target="_blank" rel="noopener">torch.linalg.solve</a> <span class="ref-who">PyTorch documentation</span><span class="ref-act">Ax = b</span></li>
+          <li><span class="yr">—</span><a href="https://pytorch.org/docs/stable/generated/torch.linalg.lstsq.html" target="_blank" rel="noopener">torch.linalg.lstsq</a> <span class="ref-who">PyTorch documentation</span><span class="ref-act">least squares</span></li>
+          <li><span class="yr">—</span><a href="https://pytorch.org/docs/stable/generated/torch.linalg.slogdet.html" target="_blank" rel="noopener">torch.linalg.slogdet</a> <span class="ref-who">PyTorch documentation</span><span class="ref-act">log-determinant</span></li>
+            </ul>
+          </section>
+        </div>
+      </dialog>
+
+    </main>
+
+    <aside class="article-citation cite-quiet" aria-labelledby="cite-this-article">
+      <h2 id="cite-this-article">Cite this article</h2>
+      <p class="article-citation-reference">Srinivasan, A. (2026, December 12). <cite>Vectors, Matrices and Linear Maps</cite> [Blog post]. <a href="https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/">https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/</a></p>
+      <div class="cite-actions">
+        <button class="citation-copy" type="button" data-copy-citation>Copy BibTeX</button>
+        <span class="citation-status" aria-live="polite"></span>
+      </div>
+      <details class="cite-bibtex"><summary>Show BibTeX</summary>
+        <pre><code>@misc{srinivasan2026linearmaps,
+  author       = {Srinivasan, Anirudh},
+  title        = {Vectors, Matrices and Linear Maps},
+  year         = {2026},
+  month        = {Dec},
+  howpublished = {Blog post},
+  url          = {https://srini-anirudh.github.io/blogs/linear-algebra-vectors-matrices-and-maps/},
+  note         = {Math for ML, Part 1 of 16. Published December 12, 2026; updated December 12, 2026}
+}</code></pre>
+      </details>
+    </aside>
+
+    <footer class="site-footer" aria-label="Contact links">
+      <span>Anirudh Srinivasan</span>
+      <a href="mailto:anirudhsrinivasan.tms@gmail.com" title="Email"><i class="fas fa-envelope"></i>Email</a>
+      <a href="https://github.com/srini-anirudh" title="GitHub"><i class="fab fa-github"></i>GitHub</a>
+      <a href="https://www.linkedin.com/in/anirudh-srini/" title="LinkedIn"><i class="fab fa-linkedin"></i>LinkedIn</a>
+      <a href="https://x.com/Anirud_Srini" title="X / Twitter"><i class="fab fa-x-twitter"></i>X</a>
+      <a href="../../assets/pdfs/Anirudh_Srinivasan_Resume.pdf" title="Resume"><i class="fas fa-file-lines"></i>Resume</a>
+    </footer>
+    <script src="../../assets/js/blogs.js?v=20261210-band"></script>
+    <script>
+    (() => {
+      "use strict";
+      const NS = "http://www.w3.org/2000/svg";
+      // Paint (fill / stroke / stop-color) goes through inline style so CSS custom
+      // properties resolve and the figures re-theme live with the site toggle.
+      const PAINT = { fill: 1, stroke: 1, "stop-color": 1 };
+      const P = (e, k, v) => e.style.setProperty(k, v);
+      const S = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) { if (PAINT[k]) P(e, k, a[k]); else e.setAttribute(k, a[k]); } return e; };
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const ease = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+      const easeIO = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10));
+      const seg = (u, a, b) => ease(clamp((u - a) / (b - a), 0, 1));
+      const REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Theme-aware palette: values live in CSS (--fx-* light on :root, dark under html.dark-mode).
+      const V = n => "var(--fx-" + n + ")";
+      const C = { mint: V("mint"), sky: V("sky"), amber: V("amber"), rose: V("rose"), violet: V("violet"),
+                  txt: V("txt"), dim: V("dim"), faint: V("faint"), grid: V("grid"), deep: V("deep"),
+                  axis: V("axis"), mesh: V("mesh"), ghost: V("ghost") };
+
+      /* ---------- small linear-algebra and drawing helpers ---------- */
+      const FONT = "Geist, sans-serif", MONO = "Geist Mono, monospace";
+      const I2 = [[1, 0], [0, 1]];
+      const mul = (M, p) => [M[0][0] * p[0] + M[0][1] * p[1], M[1][0] * p[0] + M[1][1] * p[1]];
+      const mm = (A, B) => [[A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]],
+                            [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]];
+      const lerpM = (A, B, t) => [[lerp(A[0][0], B[0][0], t), lerp(A[0][1], B[0][1], t)], [lerp(A[1][0], B[1][0], t), lerp(A[1][1], B[1][1], t)]];
+      const rot = deg => { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [[c, -s], [s, c]]; };
+      const det = M => M[0][0] * M[1][1] - M[0][1] * M[1][0];
+      const f2 = v => { const r = Math.abs(v) < 0.005 ? 0 : v; return r.toFixed(2).replace("-", "−"); };
+      const f1 = v => { const r = Math.abs(v) < 0.05 ? 0 : v; return r.toFixed(1).replace("-", "−"); };
+      const narrowOf = host => (host.clientWidth || 880) < 600;
+      // Standard transition timing inside a stage: labels fade out, things move, labels fade back in.
+      const phases = u => ({ out: REDUCE ? 0 : seg(u, 0.62, 0.70), mv: REDUCE ? 0 : seg(u, 0.70, 0.92), inn: REDUCE ? 0 : seg(u, 0.92, 1.0) });
+      const T = (parent, x, y, str, o = {}) => {
+        const t = S("text", { x, y, fill: o.fill || C.txt, "font-size": o.size || 12.5, "font-weight": o.weight || 400,
+          "font-family": o.mono ? MONO : FONT, "text-anchor": o.anchor || "start" });
+        t.textContent = str; parent.appendChild(t); return t;
+      };
+      const op = (e, v) => e.setAttribute("opacity", (+v).toFixed(3));
+      function plane(svg, R, D, id) {
+        const s = Math.min(R.w / (D.x1 - D.x0), R.h / (D.y1 - D.y0));
+        const ox = R.x + R.w / 2 - s * (D.x0 + D.x1) / 2, oy = R.y + R.h / 2 + s * (D.y0 + D.y1) / 2;
+        const defs = S("defs"), cp = S("clipPath", { id });
+        cp.appendChild(S("rect", { x: R.x, y: R.y, width: R.w, height: R.h })); defs.appendChild(cp); svg.appendChild(defs);
+        const g = S("g", { "clip-path": "url(#" + id + ")" }); svg.appendChild(g);
+        return { s, R, D, ox, oy, g, X: x => ox + s * x, Y: y => oy - s * y, pt: p => [ox + s * p[0], oy - s * p[1]] };
+      }
+      // Fixed background grid (integer lines inside the data range) plus axes.
+      function staticGrid(Pl, parent, o = {}) {
+        const { D, R } = Pl;
+        for (let k = Math.ceil(D.x0 - 2); k <= Math.floor(D.x1 + 2); k++) parent.appendChild(S("line", { x1: Pl.X(k), y1: R.y, x2: Pl.X(k), y2: R.y + R.h, stroke: k === 0 ? (o.axis || C.axis) : C.grid, "stroke-width": k === 0 ? 1.2 : 1 }));
+        for (let k = Math.ceil(D.y0 - 2); k <= Math.floor(D.y1 + 2); k++) parent.appendChild(S("line", { x1: R.x, y1: Pl.Y(k), x2: R.x + R.w, y2: Pl.Y(k), stroke: k === 0 ? (o.axis || C.axis) : C.grid, "stroke-width": k === 0 ? 1.2 : 1 }));
+      }
+      // A grid that follows a matrix: lines x = k and y = k mapped through M.
+      function mapGrid(Pl, parent, n, o = {}) {
+        const lines = [];
+        for (let k = -n; k <= n; k++) for (const dir of [0, 1]) {
+          const l = S("line", { stroke: k === 0 ? (o.axis || C.faint) : (o.line || C.mesh), "stroke-width": k === 0 ? (o.axisW || 1.5) : (o.w || 1) });
+          parent.appendChild(l); lines.push({ l, k, dir });
+        }
+        const L = n + 6;
+        return M => lines.forEach(({ l, k, dir }) => {
+          const a = mul(M, dir === 0 ? [k, -L] : [-L, k]), b = mul(M, dir === 0 ? [k, L] : [L, k]);
+          l.setAttribute("x1", Pl.X(a[0]).toFixed(1)); l.setAttribute("y1", Pl.Y(a[1]).toFixed(1));
+          l.setAttribute("x2", Pl.X(b[0]).toFixed(1)); l.setAttribute("y2", Pl.Y(b[1]).toFixed(1));
+        });
+      }
+      function arrow(parent, color, w = 2.6, head = 11, o = {}) {
+        const g = S("g");
+        const line = S("line", { stroke: color, "stroke-width": w, "stroke-linecap": "round" });
+        if (o.dash) line.setAttribute("stroke-dasharray", o.dash);
+        const hd = S("path", { fill: color });
+        g.append(line, hd); parent.appendChild(g);
+        return {
+          g, line, hd,
+          set(x0, y0, x1, y1) {
+            const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+            if (L < 1) { line.setAttribute("x1", x0); line.setAttribute("y1", y0); line.setAttribute("x2", x0); line.setAttribute("y2", y0); hd.setAttribute("d", "M0 0"); op(hd, 0); return; }
+            op(hd, 1);
+            const ux = dx / L, uy = dy / L, h = Math.min(head, L * 0.55), wd = h * 0.5;
+            const bx = x1 - ux * h, by = y1 - uy * h;
+            line.setAttribute("x1", x0.toFixed(1)); line.setAttribute("y1", y0.toFixed(1));
+            line.setAttribute("x2", (bx + ux * 1).toFixed(1)); line.setAttribute("y2", (by + uy * 1).toFixed(1));
+            hd.setAttribute("d", "M" + x1.toFixed(1) + " " + y1.toFixed(1) + "L" + (bx - uy * wd).toFixed(1) + " " + (by + ux * wd).toFixed(1) + "L" + (bx + uy * wd).toFixed(1) + " " + (by - ux * wd).toFixed(1) + "Z");
+          },
+          color(c) { P(line, "stroke", c); P(hd, "fill", c); }
+        };
+      }
+      // A 2x2 matrix with drawn brackets. Entries are coloured by column.
+      function matrixView(parent, x, y, cw, rh, size, cols) {
+        const w = 2 * cw + 20, h = 2 * rh;
+        const br = (x0, dir) => S("path", { d: "M" + (x0 + dir * 7) + " " + y + "H" + x0 + "V" + (y + h) + "H" + (x0 + dir * 7), fill: "none", stroke: C.dim, "stroke-width": 1.5 });
+        parent.appendChild(br(x, 1)); parent.appendChild(br(x + w, -1));
+        const cells = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([r, c]) => T(parent, x + 10 + cw * (c + 0.5), y + rh * (r + 0.5) + size * 0.36, "", { mono: true, size, anchor: "middle", fill: cols[c] }));
+        return { w, set(M) { cells[0].textContent = f2(M[0][0]); cells[1].textContent = f2(M[0][1]); cells[2].textContent = f2(M[1][0]); cells[3].textContent = f2(M[1][1]); }, cells };
+      }
+      const polyD = pts => pts.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("") + "Z";
+      const lineD = pts => pts.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+      // The letter F inside the unit square: an asymmetric shape that shows rotation and mirroring.
+      const F_STROKES = [[[0.28, 0.14], [0.28, 0.86], [0.74, 0.86]], [[0.28, 0.52], [0.62, 0.52]]];
+      const fPath = (Pl, M) => F_STROKES.map(st => lineD(st.map(p => Pl.pt(mul(M, p))))).join("");
+      const squarePts = (Pl, M) => [[0, 0], [1, 0], [1, 1], [0, 1]].map(p => Pl.pt(mul(M, p)));
+      function svgRoot(host, W, H, label) {
+        host.innerHTML = "";
+        const svg = S("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": label });
+        host.appendChild(svg); return svg;
+      }
+
+      /* ---------- shared reel engine ---------- */
+      const reels = [];
+      class Reel {
+        constructor(host, spec) {
+          this.host = host; this.spec = spec; this.n = spec.stages.length;
+          this.dwell = spec.dwell || 2600; this.phase = 0; this.speed = 1;
+          this.wantPlay = !REDUCE; this.onScreen = false; this.tween = null; this.resumeAt = 0; this.lastTxt = "";
+          this.stageEl = host.querySelector(".animation-stage");
+          spec.build(this.stageEl, this);
+          this.buildControls();
+          this.render();
+          io.observe(host);
+          reels.push(this);
+        }
+        buildControls() {
+          const bar = document.createElement("div");
+          bar.className = "animation-controls"; bar.setAttribute("role", "group");
+          bar.setAttribute("aria-label", "Animation controls");
+          const mk = (label, attrs) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; for (const k in attrs) b.setAttribute(k, attrs[k]); bar.appendChild(b); return b; };
+          this.prevBtn = mk("Previous", { "data-action": "previous", "aria-label": "Previous stage" });
+          this.playBtn = mk(this.wantPlay ? "Pause" : "Play", { "data-action": "play-pause", "aria-label": this.wantPlay ? "Pause animation" : "Play animation", "aria-pressed": String(this.wantPlay) });
+          this.nextBtn = mk("Next", { "data-action": "next", "aria-label": "Next stage" });
+          this.speedBtns = [0.5, 1, 2].map(s => mk(s + "x", { "data-speed": String(s), "aria-label": "Play at " + s + " times speed", "aria-pressed": String(s === 1) }));
+          this.status = document.createElement("span");
+          this.status.className = "animation-status"; this.status.setAttribute("aria-live", "polite");
+          bar.appendChild(this.status);
+          this.prevBtn.onclick = () => this.step(-1);
+          this.nextBtn.onclick = () => this.step(1);
+          this.playBtn.onclick = () => this.setPlay(!this.wantPlay);
+          this.speedBtns.forEach(b => b.onclick = () => {
+            this.speed = parseFloat(b.dataset.speed);
+            this.speedBtns.forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+          });
+          this.stageEl.insertAdjacentElement("afterend", bar);
+        }
+        setPlay(v) {
+          this.wantPlay = v; this.resumeAt = 0;
+          this.playBtn.textContent = v ? "Pause" : "Play";
+          this.playBtn.setAttribute("aria-pressed", String(v));
+          this.playBtn.setAttribute("aria-label", v ? "Pause animation" : "Play animation");
+        }
+        step(dir) {
+          const was = this.wantPlay;
+          this.setPlay(false);
+          if (was) this.resumeAt = performance.now() + 14000; // gentle resume after manual browsing
+          const cur = this.phase;
+          const target = dir > 0 ? Math.floor(cur + 1e-6) + 1 : Math.ceil(cur - 1e-6) - 1;
+          if (REDUCE) { this.phase = ((target % this.n) + this.n) % this.n; this.tween = null; this.render(); }
+          else this.tween = { from: cur, to: target, t: 0, dur: 520 };
+        }
+        advance(dt) {
+          if (this.tween) {
+            this.tween.t += dt;
+            const k = easeIO(clamp(this.tween.t / this.tween.dur, 0, 1));
+            this.phase = lerp(this.tween.from, this.tween.to, k);
+            if (k >= 1) { this.phase = ((this.tween.to % this.n) + this.n) % this.n; this.tween = null; }
+            this.render(); return;
+          }
+          if (!(this.wantPlay && this.onScreen)) {
+            if (this.resumeAt && performance.now() > this.resumeAt) this.setPlay(true);
+            return;
+          }
+          this.phase += (dt / this.dwell) * this.speed;
+          while (this.phase >= this.n) this.phase -= this.n;
+          this.render();
+        }
+        render() {
+          const p = ((this.phase % this.n) + this.n) % this.n;
+          const i = Math.floor(p), u = p - i;
+          const extra = this.spec.draw(i, u, this) || "";
+          const txt = "Stage " + String(i + 1).padStart(2, "0") + " / " + this.n + (extra ? " · " + extra : "");
+          if (txt !== this.lastTxt) { this.status.textContent = txt; this.lastTxt = txt; }
+        }
+      }
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        const r = reels.find(x => x.host === e.target); if (r) r.onScreen = e.intersectionRatio > 0.25;
+      }), { threshold: [0, 0.25, 0.6] });
+      let prev = performance.now();
+      (function loop(now) { const dt = Math.min(60, now - prev); prev = now; for (const r of reels) r.advance(dt); requestAnimationFrame(loop); })(prev);
+
+      const SPECS = {};
+
+      /* ================= FIG 01 — the dot product as a shadow ================= */
+      SPECS.dot = (() => {
+        const A = [3, 1], LA = Math.hypot(3, 1), LB = Math.sqrt(5), ANG_A = Math.atan2(1, 3);
+        const TH = [45, 0, 90, 135, 180];
+        const NOTE = ["the worked example from the text", "same direction: the largest value", "perpendicular: exactly zero",
+                      "pointing apart: negative", "opposite: the most negative value"];
+        let el = {};
+        return {
+          stages: TH.map(t => "θ = " + t + "°"), dwell: 3000,
+          build(host) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 500, R: { x: 6, y: 6, w: 348, h: 262 }, px: 12, py: 298, gap: [22, 50, 70, 96, 116, 136, 166, 182, 200], gw: 330, ts: 18 }
+                        : { W: 880, H: 384, R: { x: 10, y: 10, w: 520, h: 364 }, px: 566, py: 54, gap: [26, 72, 94, 132, 154, 176, 222, 240, 258], gw: 290, ts: 22 };
+            const svg = svgRoot(host, L.W, L.H, "Vector b rotating around vector a, with the projection of b on a and the dot product");
+            const Pl = plane(svg, L.R, { x0: -3.3, x1: 3.7, y0: -1.5, y1: 2.7 }, "dot-clip");
+            staticGrid(Pl, Pl.g);
+            const far = 8;
+            Pl.g.appendChild(S("line", { x1: Pl.X(-far * A[0]), y1: Pl.Y(-far * A[1]), x2: Pl.X(far * A[0]), y2: Pl.Y(far * A[1]), stroke: C.faint, "stroke-width": 1.2, "stroke-dasharray": "5 5" }));
+            el = { N, L, Pl };
+            el.shadow = S("line", { stroke: C.violet, "stroke-width": 8, opacity: 0.5 }); Pl.g.appendChild(el.shadow);
+            el.drop = S("line", { stroke: C.faint, "stroke-width": 1.4, "stroke-dasharray": "4 4" }); Pl.g.appendChild(el.drop);
+            el.right = S("path", { fill: "none", stroke: C.faint, "stroke-width": 1.2 }); Pl.g.appendChild(el.right);
+            el.arc = S("path", { fill: "none", stroke: C.dim, "stroke-width": 1.4 }); Pl.g.appendChild(el.arc);
+            el.a = arrow(Pl.g, C.sky, 3, 12); el.b = arrow(Pl.g, C.amber, 3, 12);
+            el.la = T(svg, 0, 0, "a", { fill: C.sky, size: 17, weight: 600 });
+            el.lb = T(svg, 0, 0, "b", { fill: C.amber, size: 17, weight: 600 });
+            el.lt = T(svg, 0, 0, "θ", { fill: C.dim, size: 15, anchor: "middle" });
+            const x = L.px, y = L.py, g = L.gap;
+            el.title = T(svg, x, y, "", { size: L.ts, weight: 600 });
+            el.note = T(svg, x, y + g[0], "", { size: 12.5, fill: C.dim });
+            el.r1 = T(svg, x, y + g[1], "", { mono: true, size: 12.5, fill: C.sky });
+            el.r2 = T(svg, x, y + g[2], "", { mono: true, size: 12.5, fill: C.amber });
+            el.r3 = T(svg, x, y + g[3], "", { mono: true, size: 12.5 });
+            el.r4 = T(svg, x, y + g[4], "", { mono: true, size: 12.5 });
+            el.r5 = T(svg, x, y + g[5], "", { mono: true, size: 12.5, fill: C.violet });
+            T(svg, x, y + g[6], "a·b on a scale from −‖a‖‖b‖ to +‖a‖‖b‖", { size: 12, fill: C.faint });
+            const gy = y + g[7];
+            svg.appendChild(S("line", { x1: x, y1: gy, x2: x + L.gw, y2: gy, stroke: C.axis, "stroke-width": 2 }));
+            svg.appendChild(S("line", { x1: x + L.gw / 2, y1: gy - 6, x2: x + L.gw / 2, y2: gy + 6, stroke: C.axis, "stroke-width": 1.5 }));
+            T(svg, x, y + g[8], "−7.07", { mono: true, size: 12, fill: C.faint });
+            T(svg, x + L.gw / 2, y + g[8], "0", { mono: true, size: 12, fill: C.faint, anchor: "middle" });
+            T(svg, x + L.gw, y + g[8], "7.07", { mono: true, size: 12, fill: C.faint, anchor: "end" });
+            el.gdot = S("circle", { cy: gy, r: 6.5, fill: C.violet }); svg.appendChild(el.gdot);
+            el.gx = v => x + L.gw / 2 + (v / Math.sqrt(50)) * (L.gw / 2);
+            // a and its label never move
+            const at = Pl.pt(A); el.a.set(Pl.X(0), Pl.Y(0), at[0], at[1]);
+            el.la.setAttribute("x", at[0] + 10); el.la.setAttribute("y", at[1] - 4);
+          },
+          draw(i, u) {
+            const { Pl } = el, ph = phases(u), j = (i + 1) % TH.length;
+            const th = lerp(TH[i], TH[j], ph.mv), r = th * Math.PI / 180, angB = ANG_A + r;
+            const B = [LB * Math.cos(angB), LB * Math.sin(angB)];
+            const dotv = A[0] * B[0] + A[1] * B[1], sh = dotv / LA, ah = [A[0] / LA, A[1] / LA];
+            const pr = [ah[0] * sh, ah[1] * sh];
+            const o = Pl.pt([0, 0]), bt = Pl.pt(B), pp = Pl.pt(pr);
+            el.b.set(o[0], o[1], bt[0], bt[1]);
+            el.shadow.setAttribute("x1", o[0]); el.shadow.setAttribute("y1", o[1]); el.shadow.setAttribute("x2", pp[0].toFixed(1)); el.shadow.setAttribute("y2", pp[1].toFixed(1));
+            el.drop.setAttribute("x1", bt[0].toFixed(1)); el.drop.setAttribute("y1", bt[1].toFixed(1)); el.drop.setAttribute("x2", pp[0].toFixed(1)); el.drop.setAttribute("y2", pp[1].toFixed(1));
+            // right-angle mark where the drop line meets the line through a
+            const hgt = Math.hypot(B[0] - pr[0], B[1] - pr[1]);
+            if (hgt > 0.25 && Math.abs(sh) > 0.25) {
+              const nn = [(B[0] - pr[0]) / hgt, (B[1] - pr[1]) / hgt], dir = sh > 0 ? -1 : 1, q = 0.16;
+              const c1 = Pl.pt([pr[0] + dir * ah[0] * q, pr[1] + dir * ah[1] * q]), c2 = Pl.pt([pr[0] + dir * ah[0] * q + nn[0] * q, pr[1] + dir * ah[1] * q + nn[1] * q]), c3 = Pl.pt([pr[0] + nn[0] * q, pr[1] + nn[1] * q]);
+              el.right.setAttribute("d", lineD([c1, c2, c3]));
+            } else el.right.setAttribute("d", "M0 0");
+            // angle arc and its label
+            const rad = 30, pts = [];
+            for (let k = 0; k <= 24; k++) { const t = ANG_A + r * k / 24; pts.push([o[0] + rad * Math.cos(t), o[1] - rad * Math.sin(t)]); }
+            el.arc.setAttribute("d", th > 2 ? lineD(pts) : "M0 0");
+            const lab = ph.inn > 0 ? ph.inn : 1 - ph.out, mid = ANG_A + r / 2;
+            el.lt.setAttribute("x", (o[0] + 47 * Math.cos(mid)).toFixed(1)); el.lt.setAttribute("y", (o[1] - 47 * Math.sin(mid) + 5).toFixed(1));
+            op(el.lt, th > 14 ? lab : 0);
+            const bx = bt[0] + 14 * Math.cos(angB), by = bt[1] - 14 * Math.sin(angB);
+            el.lb.setAttribute("x", bx.toFixed(1)); el.lb.setAttribute("y", (by + 6).toFixed(1));
+            el.lb.setAttribute("text-anchor", Math.cos(angB) > 0.3 ? "start" : Math.cos(angB) < -0.3 ? "end" : "middle");
+            op(el.lb, lab);
+            const show = ph.inn > 0 ? j : i;
+            el.title.textContent = "θ = " + Math.round(th) + "°";
+            el.note.textContent = NOTE[show]; op(el.note, lab);
+            el.r1.textContent = "a = (3.00, 1.00)    ‖a‖ = 3.16";
+            el.r2.textContent = "b = (" + f2(B[0]) + ", " + f2(B[1]) + ")   ‖b‖ = 2.24";
+            el.r3.textContent = "a·b = 3·b₁ + 1·b₂ = " + f2(dotv);
+            el.r4.textContent = "‖a‖‖b‖ cos θ = 7.07 × " + (Math.cos(r) < -0.005 ? "(" + f2(Math.cos(r)) + ")" : f2(Math.cos(r))) + " = " + f2(dotv);
+            el.r5.textContent = "shadow of b on a = " + f2(sh);
+            el.gdot.setAttribute("cx", el.gx(dotv).toFixed(1));
+            return "θ = " + Math.round(th) + "° · a·b = " + f2(dotv);
+          }
+        };
+      })();
+
+      /* ================= FIG 02 — attention scores ================= */
+      SPECS.scores = (() => {
+        const TOK = ["the", "cat", "sat", "down"];
+        const COL = [C.mint, C.sky, C.amber, C.violet];
+        const K = [[1.3, 0.2], [0.1, 1.1], [-1.2, 0.3], [0.2, -1.0]];
+        const Q = [[0.9, 0.8], [-0.6, 1.1], [-0.8, -0.6], [0.9, -0.7]];
+        const SC = Q.map(q => K.map(k => q[0] * k[0] + q[1] * k[1]));
+        const WT = SC.map(r => { const e = r.map(v => Math.exp(v / Math.SQRT2)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); });
+        const BEST = SC.map(r => r.indexOf(Math.max(...r)));
+        const f2s = v => f2(v);
+        let el = {};
+        return {
+          stages: ["query: the", "query: cat", "query: sat", "query: down", "softmax of each row"], dwell: 3000,
+          build(host) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 624, R: { x: 10, y: 6, w: 340, h: 290 }, cell: 52, gx: 104, gy: 384, title: [16, 326], sub: 344, note: 612, hy: 376, fs: 12.5 }
+                        : { W: 880, H: 400, R: { x: 16, y: 20, w: 404, h: 360 }, cell: 62, gx: 590, gy: 104, title: [500, 40], sub: 62, note: 384, hy: 94, fs: 13 };
+            const svg = svgRoot(host, L.W, L.H, "Query and key vectors with a table of their dot products");
+            const Pl = plane(svg, L.R, { x0: -1.75, x1: 1.75, y0: -1.6, y1: 1.6 }, "scores-clip");
+            el = { N, L, Pl };
+            // light circular guides instead of a full grid
+            [0.5, 1, 1.5].forEach(rr => Pl.g.appendChild(S("circle", { cx: Pl.X(0), cy: Pl.Y(0), r: rr * Pl.s, fill: "none", stroke: C.grid, "stroke-width": 1 })));
+            Pl.g.appendChild(S("line", { x1: L.R.x, y1: Pl.Y(0), x2: L.R.x + L.R.w, y2: Pl.Y(0), stroke: C.axis }));
+            Pl.g.appendChild(S("line", { x1: Pl.X(0), y1: L.R.y, x2: Pl.X(0), y2: L.R.y + L.R.h, stroke: C.axis }));
+            const lblAt = (v, gap) => { const len = Math.hypot(v[0], v[1]), c = v[0] / len, s = v[1] / len, r = len * Pl.s + gap;
+              return { x: Pl.X(0) + r * c, y: Pl.Y(0) - r * s + 5, anchor: c > 0.3 ? "start" : c < -0.3 ? "end" : "middle" }; };
+            el.keys = K.map((k, j) => { const a = arrow(svg, COL[j], 2.6, 11); const t = Pl.pt(k); a.set(Pl.X(0), Pl.Y(0), t[0], t[1]);
+              const p = lblAt(k, 12); const lab = T(svg, p.x, p.y, "k(" + TOK[j] + ")", { fill: COL[j], size: 13, weight: 600, anchor: p.anchor }); return { a, lab }; });
+            el.q = arrow(svg, C.txt, 3.4, 13);
+            el.ql = T(svg, 0, 0, "", { size: 14, weight: 700 });
+            el.lblAt = lblAt;
+            // the score table
+            T(svg, L.title[0], L.title[1], "scores  qᵢ · kⱼ", { size: N ? 16 : 17, weight: 600 });
+            el.sub = T(svg, L.title[0], L.sub, "rows are queries, columns are keys", { size: 12, fill: C.faint });
+            const cs = L.cell;
+            TOK.forEach((t, j) => T(svg, L.gx + cs * (j + 0.5), L.hy - 6, t, { size: 12.5, weight: 600, fill: COL[j], anchor: "middle" }));
+            el.rowh = TOK.map((t, r) => T(svg, L.gx - 10, L.gy + cs * (r + 0.5) + 5, t, { size: 12.5, weight: 600, anchor: "end" }));
+            el.cells = SC.map((row, r) => row.map((v, c) => {
+              const x = L.gx + c * cs, y = L.gy + r * cs;
+              svg.appendChild(S("rect", { x: x + 1, y: y + 1, width: cs - 2, height: cs - 2, fill: "none", stroke: C.grid, "stroke-width": 1 }));
+              const bg = S("rect", { x: x + 2, y: y + 2, width: cs - 4, height: cs - 4, fill: C.mint, opacity: 0 }); svg.appendChild(bg);
+              const t = T(svg, x + cs / 2, y + cs / 2 + 5, "", { mono: true, size: L.fs, anchor: "middle" });
+              return { bg, t };
+            }));
+            el.rowBox = S("rect", { x: L.gx - 1, width: cs * 4 + 2, height: cs + 2, fill: "none", stroke: C.txt, "stroke-width": 2 }); svg.appendChild(el.rowBox);
+            el.note = T(svg, N ? 12 : L.title[0], L.note, "", { mono: true, size: 12, fill: C.dim });
+          },
+          draw(i, u) {
+            const { Pl, L } = el, ph = phases(u), n = 5, j = (i + 1) % n, cs = L.cell;
+            const lab = ph.inn > 0 ? ph.inn : 1 - ph.out;
+            // query arrow
+            let qv = null, qa = 1;
+            if (i < 3) qv = [lerp(Q[i][0], Q[i + 1][0], ph.mv), lerp(Q[i][1], Q[i + 1][1], ph.mv)];
+            else if (i === 3) { qv = Q[3]; qa = 1 - seg(u, 0.62, 0.8); }
+            else { qv = Q[0]; qa = seg(u, 0.8, 1.0); }
+            const o = Pl.pt([0, 0]), qt = Pl.pt(qv);
+            el.q.set(o[0], o[1], qt[0], qt[1]); op(el.q.g, qa);
+            const qi = i < 4 ? (ph.inn > 0 && i < 3 ? i + 1 : i) : 0;
+            const p = el.lblAt(qv, 14);
+            el.ql.textContent = "q(" + TOK[qi] + ")";
+            el.ql.setAttribute("x", p.x.toFixed(1)); el.ql.setAttribute("y", p.y.toFixed(1)); el.ql.setAttribute("text-anchor", p.anchor);
+            op(el.ql, i < 3 ? qa * lab : i === 3 ? qa * (1 - ph.out) : qa * ph.inn);
+            // key emphasis: the best match for the current query
+            el.keys.forEach((k, c) => { const hi = i < 4 ? (c === BEST[i] ? 1 : 0.5) : 1; op(k.a.g, hi); });
+            // cells
+            const softNow = i === 4 ? (ph.inn > 0 ? 0 : 1) : (i === 3 && ph.inn > 0 ? 1 : 0);
+            for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+              const cell = el.cells[r][c];
+              let vis, soft;
+              if (i < 3) { vis = r <= i ? 1 : r === i + 1 ? seg(u, 0.74, 0.96) : 0; soft = 0; }
+              else if (i === 3) { vis = ph.inn > 0 ? ph.inn : 1 - ph.out; soft = softNow; }
+              else { vis = r === 0 ? (ph.inn > 0 ? ph.inn : 1 - ph.out) : 1 - ph.out; soft = softNow; }
+              const v = soft ? WT[r][c] : SC[r][c];
+              cell.t.textContent = f2(v);
+              op(cell.t, vis);
+              const bgT = (i === 3) ? ph.mv : (i === 4 ? 1 - ph.mv : 0);
+              const sv = SC[r][c], aS = Math.min(1, Math.abs(sv) / 1.4) * 0.42, aW = WT[r][c] * 0.75;
+              const showBg = i < 3 ? vis : (i === 4 && r > 0 ? 1 - ph.out : 1);
+              P(cell.bg, "fill", (i === 3 && bgT > 0.5) || (i === 4 && bgT > 0.5) ? C.violet : (sv >= 0 ? C.mint : C.rose));
+              op(cell.bg, showBg * ((i === 3 || i === 4) ? lerp(aS, aW, bgT) : aS));
+            }
+            // current row outline
+            const rowY = i < 3 ? lerp(i, i + 1, ph.mv) : i === 3 ? 3 : 0;
+            el.rowBox.setAttribute("y", (L.gy + rowY * cs - 1).toFixed(1));
+            op(el.rowBox, i < 3 ? 1 : i === 3 ? 1 - ph.out : ph.inn);
+            const show = ph.inn > 0 ? j : i;
+            if (show < 4) {
+              const q = Q[show], k = K[BEST[show]];
+              el.note.textContent = "best: (" + f2(q[0]) + ")(" + f2(k[0]) + ") + (" + f2(q[1]) + ")(" + f2(k[1]) + ") = " + f2(SC[show][BEST[show]]);
+            } else el.note.textContent = "softmax(row / √2): each row sums to 1";
+            op(el.note, lab);
+            el.sub.textContent = show === 4 ? "weights after the scaled softmax" : "rows are queries, columns are keys";
+            op(el.sub, lab);
+            return show < 4 ? "query " + TOK[show] : "softmax weights";
+          }
+        };
+      })();
+
+      /* ================= FIG 03 — a matrix moves the grid (tour + interactive) ================= */
+      SPECS.map = (() => {
+        const r = Math.SQRT1_2;
+        const PRE = [
+          { n: "Identity", m: [[1, 0], [0, 1]], note: "every vector stays where it is" },
+          { n: "Stretch", m: [[1.5, 0], [0, 0.5]], note: "î grows to length 1.5, ĵ shrinks to 0.5" },
+          { n: "Rotation by 45°", m: [[r, -r], [r, r]], note: "lengths and angles are kept" },
+          { n: "Shear", m: [[1, 1], [0, 1]], note: "î stays put while ĵ leans over" },
+          { n: "The example M", m: [[2, -1], [1, 1]], note: "î lands on (2, 1) and ĵ on (−1, 1)" },
+          { n: "Reflection", m: [[-1, 0], [0, 1]], note: "the plane flips across the vertical axis" },
+          { n: "Rank one", m: [[1, 2], [0.5, 1]], note: "both columns lie on one line" }
+        ];
+        let el = {}, custom = null, sliders = null, dragging = -1;
+        const current = (i, u) => custom || lerpM(PRE[i].m, PRE[(i + 1) % PRE.length].m, phases(u).mv);
+        return {
+          stages: PRE.map(p => p.n), dwell: 3000,
+          getCustom: () => custom,
+          build(host, reel) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 556, R: { x: 4, y: 4, w: 352, h: 340 }, px: 10, title: 374, note: 396, mlab: [10, 452], mx: [46, 418, 60, 32, 16], cl: [200, 442, 472], det: 508, dnote: 528, hint: 548, ts: 18 }
+                        : { W: 880, H: 440, R: { x: 16, y: 16, w: 408, h: 408 }, px: 462, title: 56, note: 82, mlab: [462, 158], mx: [510, 118, 78, 38, 20], cl: [712, 144, 182], det: 240, dnote: 264, hint: 380, ts: 22 };
+            const svg = svgRoot(host, L.W, L.H, "A grid transformed by a 2 by 2 matrix, with the images of the basis vectors");
+            const Pl = plane(svg, L.R, { x0: -3.4, x1: 3.4, y0: -3.4, y1: 3.4 }, "map-clip");
+            el = { N, L, Pl, svg };
+            staticGrid(Pl, Pl.g);
+            el.grid = mapGrid(Pl, Pl.g, 10);
+            el.sq = S("path", { fill: C.sky, opacity: 0.16, stroke: C.sky, "stroke-width": 1.4 }); Pl.g.appendChild(el.sq);
+            el.i = arrow(Pl.g, C.mint, 3.4, 13); el.j = arrow(Pl.g, C.violet, 3.4, 13);
+            el.li = T(svg, 0, 0, "î", { fill: C.mint, size: 18, weight: 700, anchor: "middle" });
+            el.lj = T(svg, 0, 0, "ĵ", { fill: C.violet, size: 18, weight: 700, anchor: "middle" });
+            el.hi = S("circle", { r: 6, fill: C.deep, stroke: C.mint, "stroke-width": 2 }); svg.appendChild(el.hi);
+            el.hj = S("circle", { r: 6, fill: C.deep, stroke: C.violet, "stroke-width": 2 }); svg.appendChild(el.hj);
+            el.handles = [0, 1].map(col => {
+              const h = S("circle", { r: N ? 20 : 18, fill: "none", "pointer-events": "all", class: "drag-handle", tabindex: "-1" });
+              h.setAttribute("aria-hidden", "true"); svg.appendChild(h);
+              const toData = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+                const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return [(q.x - Pl.ox) / Pl.s, (Pl.oy - q.y) / Pl.s]; };
+              h.addEventListener("pointerdown", e => { e.preventDefault(); h.setPointerCapture(e.pointerId); dragging = col;
+                const p = ((reel.phase % reel.n) + reel.n) % reel.n, ii = Math.floor(p);
+                custom = custom || current(ii, p - ii).map(rw => rw.slice()); reel.setPlay(false); reel.render(); });
+              h.addEventListener("pointermove", e => { if (dragging !== col) return;
+                const d = toData(e); const sn = v => Math.round(clamp(v, -3.2, 3.2) * 10) / 10;
+                custom[0][col] = sn(d[0]); custom[1][col] = sn(d[1]); reel.render(); });
+              const end = () => { dragging = -1; };
+              h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+              return h;
+            });
+            el.title = T(svg, L.px, L.title, "", { size: L.ts, weight: 600 });
+            el.note = T(svg, L.px, L.note, "", { size: N ? 12.5 : 13, fill: C.dim });
+            T(svg, L.mlab[0], L.mlab[1], "M =", { mono: true, size: N ? 16 : 18 });
+            el.mv = matrixView(svg, L.mx[0], L.mx[1], L.mx[2], L.mx[3], L.mx[4], [C.mint, C.violet]);
+            el.ci = T(svg, L.cl[0], L.cl[1], "", { mono: true, size: N ? 12.5 : 13.5, fill: C.mint });
+            el.cj = T(svg, L.cl[0], L.cl[2], "", { mono: true, size: N ? 12.5 : 13.5, fill: C.violet });
+            el.det = T(svg, L.px, L.det, "", { mono: true, size: N ? 13 : 14.5 });
+            el.dnote = T(svg, L.px, L.dnote, "", { size: N ? 12.5 : 13, fill: C.dim });
+            if (!N) {
+              svg.appendChild(S("rect", { x: L.px, y: 306, width: 14, height: 14, fill: C.sky, opacity: 0.3, stroke: C.sky }));
+              T(svg, L.px + 22, 318, "image of the unit square, area = |det|", { size: 12.5, fill: C.dim });
+              svg.appendChild(S("line", { x1: L.px, y1: 342, x2: L.px + 14, y2: 342, stroke: C.grid, "stroke-width": 3 }));
+              T(svg, L.px + 22, 346, "the grid before the map", { size: 12.5, fill: C.dim });
+            }
+            T(svg, L.px, L.hint, "drag the arrow tips to set your own matrix", { size: 12.5, fill: C.faint });
+          },
+          afterInit(reel) {
+            const host = reel.host, bar = reel.stageEl.nextElementSibling;
+            bar.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.action) custom = null; }, true);
+            const ex = document.createElement("div"); ex.className = "figure-extra"; ex.setAttribute("role", "group"); ex.setAttribute("aria-label", "Matrix entries");
+            sliders = ["a", "b", "c", "d"].map((nm, k) => {
+              const pair = document.createElement("span"); pair.className = "fx-pair";
+              const lab = document.createElement("label"); lab.className = "fx-label"; lab.textContent = nm; lab.style.textTransform = "none"; lab.style.letterSpacing = "0"; lab.style.fontSize = "13px";
+              const inp = document.createElement("input"); inp.type = "range"; inp.min = -3; inp.max = 3; inp.step = 0.1; inp.value = k === 0 || k === 3 ? 1 : 0;
+              inp.id = "map-entry-" + nm; lab.htmlFor = inp.id;
+              inp.setAttribute("aria-label", "Matrix entry " + nm + (k < 2 ? " (top row)" : " (bottom row)"));
+              const out = document.createElement("output"); out.htmlFor = inp.id;
+              inp.addEventListener("input", () => {
+                const p = ((reel.phase % reel.n) + reel.n) % reel.n, ii = Math.floor(p);
+                custom = custom || current(ii, p - ii).map(rw => rw.slice());
+                custom[k >> 1][k & 1] = parseFloat(inp.value); reel.setPlay(false); reel.render();
+              });
+              pair.append(lab, inp, out); ex.appendChild(pair); return { inp, out };
+            });
+            bar.insertAdjacentElement("afterend", ex);
+            reel.render();
+          },
+          draw(i, u) {
+            const { Pl, L } = el, ph = phases(u), n = PRE.length, j = (i + 1) % n;
+            const M = current(i, u);
+            el.grid(M);
+            el.sq.setAttribute("d", polyD(squarePts(Pl, M)));
+            const D = det(M);
+            P(el.sq, "fill", D < -0.004 ? C.rose : C.sky); P(el.sq, "stroke", D < -0.004 ? C.rose : C.sky);
+            const o = Pl.pt([0, 0]), ti = Pl.pt([M[0][0], M[1][0]]), tj = Pl.pt([M[0][1], M[1][1]]);
+            el.i.set(o[0], o[1], ti[0], ti[1]); el.j.set(o[0], o[1], tj[0], tj[1]);
+            [[el.hi, ti, el.handles[0]], [el.hj, tj, el.handles[1]]].forEach(([c, t, h]) => { c.setAttribute("cx", t[0].toFixed(1)); c.setAttribute("cy", t[1].toFixed(1)); h.setAttribute("cx", t[0].toFixed(1)); h.setAttribute("cy", t[1].toFixed(1)); });
+            // basis labels: just beyond each tip, kept inside the plot, hidden when they would collide
+            const lab = custom ? 1 : (ph.inn > 0 ? ph.inn : 1 - ph.out);
+            const place = (t, v) => { const len = Math.hypot(v[0], v[1]) || 1; let x = t[0] + 20 * v[0] / len, y = t[1] - 20 * v[1] / len + 6;
+              if (len < 0.05) { x = t[0] + 16; y = t[1] - 10; }
+              return [clamp(x, L.R.x + 10, L.R.x + L.R.w - 10), clamp(y, L.R.y + 18, L.R.y + L.R.h - 6)]; };
+            const pi = place(ti, [M[0][0], M[1][0]]), pj = place(tj, [M[0][1], M[1][1]]);
+            el.li.setAttribute("x", pi[0].toFixed(1)); el.li.setAttribute("y", pi[1].toFixed(1));
+            el.lj.setAttribute("x", pj[0].toFixed(1)); el.lj.setAttribute("y", pj[1].toFixed(1));
+            const close = Math.abs(pi[0] - pj[0]) < 22 && Math.abs(pi[1] - pj[1]) < 24;
+            op(el.li, lab); op(el.lj, close ? 0 : lab);
+            const show = ph.inn > 0 ? j : i;
+            el.title.textContent = custom ? "Your matrix" : PRE[show].n;
+            el.note.textContent = custom ? "drag the tips or move the sliders" : PRE[show].note;
+            op(el.title, lab); op(el.note, lab);
+            el.mv.set(M);
+            el.ci.textContent = "î → (" + f2(M[0][0]) + ", " + f2(M[1][0]) + ")";
+            el.cj.textContent = "ĵ → (" + f2(M[0][1]) + ", " + f2(M[1][1]) + ")";
+            el.det.textContent = "det = ad − bc = " + f2(D);
+            el.dnote.textContent = Math.abs(D) < 0.005 ? "flattened: area 0, no inverse" : D < 0 ? "orientation flipped, area × " + f2(Math.abs(D)) : "orientation kept, area × " + f2(D);
+            if (sliders) sliders.forEach((s, k) => { const v = M[k >> 1][k & 1]; if (document.activeElement !== s.inp) s.inp.value = (Math.round(v * 10) / 10).toFixed(1); s.out.textContent = f2(v); });
+            return custom ? "custom matrix · det " + f2(D) : PRE[show].n + " · det " + f2(D);
+          }
+        };
+      })();
+
+      /* ================= FIG 04 — composition in two orders ================= */
+      SPECS.compose = (() => {
+        const RA = rot(90), SH = [[1, 1], [0, 1]], BA = mm(SH, RA), AB = mm(RA, SH);
+        const SUB = [["start: the unit square and the letter F", "start: the unit square and the letter F"],
+                     ["after A: rotate by 90°", "after B: shear sideways"],
+                     ["then B: the result is BA", "then A: the result is AB"],
+                     ["î lands at (1, 1); dashed: the other order", "î lands at (0, 1); dashed: the other order"]];
+        const left = (i, t) => i === 0 ? rot(90 * t) : i === 1 ? mm([[1, t], [0, 1]], RA) : i === 2 ? BA : lerpM(BA, I2, t);
+        const right = (i, t) => i === 0 ? [[1, t], [0, 1]] : i === 1 ? mm(rot(90 * t), SH) : i === 2 ? AB : lerpM(AB, I2, t);
+        let el = {};
+        return {
+          stages: ["start", "first map", "second map", "compare"], dwell: 3000,
+          build(host) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 640, panels: [{ R: { x: 10, y: 52, w: 340, h: 230 }, tx: 10, ty: 20, sy: 40, ry: 302 }, { R: { x: 10, y: 372, w: 340, h: 230 }, tx: 10, ty: 340, sy: 360, ry: 622 }], ts: 14.5, ss: 12, rs: 12 }
+                        : { W: 880, H: 422, panels: [{ R: { x: 20, y: 60, w: 410, h: 316 }, tx: 20, ty: 24, sy: 46, ry: 404 }, { R: { x: 450, y: 60, w: 410, h: 316 }, tx: 450, ty: 24, sy: 46, ry: 404 }], ts: 15.5, ss: 12.5, rs: 12.5 };
+            const svg = svgRoot(host, L.W, L.H, "Two panels applying a rotation and a shear in opposite orders");
+            el = { N, L, panels: [] };
+            const titles = ["A, then B   (the product BA)", "B, then A   (the product AB)"];
+            L.panels.forEach((pp, k) => {
+              const Pl = plane(svg, pp.R, { x0: -2.3, x1: 2.5, y0: -1.0, y1: 2.3 }, "compose-clip-" + k);
+              staticGrid(Pl, Pl.g);
+              const grid = mapGrid(Pl, Pl.g, 8);
+              const sq = S("path", { fill: C.sky, opacity: 0.14, stroke: C.sky, "stroke-width": 1.2 }); Pl.g.appendChild(sq);
+              const ghost = S("path", { fill: "none", stroke: C.faint, "stroke-width": 2.4, "stroke-dasharray": "5 4", "stroke-linecap": "round", "stroke-linejoin": "round" }); Pl.g.appendChild(ghost);
+              const F = S("path", { fill: "none", stroke: C.txt, "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }); Pl.g.appendChild(F);
+              const ai = arrow(Pl.g, C.mint, 3, 12), aj = arrow(Pl.g, C.violet, 3, 12);
+              T(svg, pp.tx, pp.ty, titles[k], { size: L.ts, weight: 600 });
+              const sub = T(svg, pp.tx, pp.sy, "", { size: L.ss, fill: C.dim });
+              const rd = T(svg, pp.tx, pp.ry, "", { mono: true, size: L.rs, fill: C.dim });
+              el.panels.push({ Pl, grid, sq, ghost, F, ai, aj, sub, rd });
+            });
+          },
+          draw(i, u) {
+            const ph = phases(u), j = (i + 1) % 4;
+            const lab = ph.inn > 0 ? ph.inn : 1 - ph.out, show = ph.inn > 0 ? j : i;
+            const Ms = [left(i, ph.mv), right(i, ph.mv)], other = [AB, BA];
+            const ghostA = i === 2 ? ph.mv : i === 3 ? 1 - ph.out : 0;
+            el.panels.forEach((p, k) => {
+              const M = Ms[k];
+              p.grid(M);
+              p.sq.setAttribute("d", polyD(squarePts(p.Pl, M)));
+              p.F.setAttribute("d", fPath(p.Pl, M));
+              p.ghost.setAttribute("d", fPath(p.Pl, other[k])); op(p.ghost, ghostA * 0.9);
+              const o = p.Pl.pt([0, 0]), ti = p.Pl.pt([M[0][0], M[1][0]]), tj = p.Pl.pt([M[0][1], M[1][1]]);
+              p.ai.set(o[0], o[1], ti[0], ti[1]); p.aj.set(o[0], o[1], tj[0], tj[1]);
+              p.sub.textContent = SUB[show][k]; op(p.sub, lab);
+              p.rd.textContent = (el.N ? "so far " : "matrix so far  ") + "[ " + f2(M[0][0]) + "  " + f2(M[0][1]) + " ; " + f2(M[1][0]) + "  " + f2(M[1][1]) + " ]";
+            });
+            return ["start", "first map applied", "second map applied", "compare the two orders"][show];
+          }
+        };
+      })();
+
+      /* ================= FIG 05 — rank, column space and null space ================= */
+      SPECS.rank = (() => {
+        const A = [[1, 2], [0.5, 1]], NN = [2 / Math.sqrt(5), -1 / Math.sqrt(5)];
+        const ROWS = [-2, -1, 0, 1, 2], RC = [C.sky, C.mint, C.rose, C.amber, C.violet];
+        const DOTS = [];
+        ROWS.forEach((jr, ri) => { for (let s = -4; s <= 4.001; s += 0.45) { const p = [NN[0] * s, 0.6 * jr + NN[1] * s]; if (Math.abs(p[0]) <= 3.0 && Math.abs(p[1]) <= 2.05) DOTS.push({ p, ri }); } });
+        const X1 = [-0.2, 1], X2 = [1.8, 0], AX = mul(A, X1);
+        const TITLE = ["Before the map", "After the map", "The null space lands on 0", "Same output, different inputs"];
+        const LINES = [["Five rows of dots, each parallel", "to the direction (2, −1)."],
+                       ["The whole plane lands on one line,", "the column space. Each row of dots", "collapses to a single point."],
+                       ["The red row is the null space.", "Every point on it lands on the origin."],
+                       ["x and x + n differ by a null vector n,", "so A sends both to the same point."]];
+        let el = {};
+        return {
+          stages: TITLE, dwell: 3200,
+          build(host) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 452, R: { x: 4, y: 4, w: 352, h: 250 }, px: 10, ty: 284, ly: [306, 324, 342], ry: [372, 390, 408, 426], ts: 17, ls: 12.5, rs: 12 }
+                        : { W: 880, H: 420, R: { x: 10, y: 10, w: 470, h: 400 }, px: 516, ty: 54, ly: [84, 104, 124], ry: [246, 270, 294, 318], ts: 20, ls: 13.5, rs: 13 };
+            const svg = svgRoot(host, L.W, L.H, "A rank-one matrix flattening the plane onto a line");
+            const Pl = plane(svg, L.R, { x0: -3.2, x1: 3.2, y0: -2.2, y1: 2.2 }, "rank-clip");
+            el = { N, L, Pl };
+            staticGrid(Pl, Pl.g);
+            el.grid = mapGrid(Pl, Pl.g, 8);
+            const far = 9;
+            el.colLine = S("line", { x1: Pl.X(-far), y1: Pl.Y(-far / 2), x2: Pl.X(far), y2: Pl.Y(far / 2), stroke: C.txt, "stroke-width": 2, "stroke-dasharray": "7 5" }); Pl.g.appendChild(el.colLine);
+            el.nullLine = S("line", { x1: Pl.X(-far * NN[0]), y1: Pl.Y(-far * NN[1]), x2: Pl.X(far * NN[0]), y2: Pl.Y(far * NN[1]), stroke: C.rose, "stroke-width": 5, opacity: 0, "stroke-linecap": "round" }); Pl.g.appendChild(el.nullLine);
+            el.ghosts = DOTS.map(d => { const c = S("circle", { cx: Pl.X(d.p[0]), cy: Pl.Y(d.p[1]), r: 3.2, fill: RC[d.ri], opacity: 0 }); Pl.g.appendChild(c); return c; });
+            el.dots = DOTS.map(d => { const c = S("circle", { r: 4.6, fill: RC[d.ri] }); Pl.g.appendChild(c); return c; });
+            // example pair
+            el.ex = S("g"); svg.appendChild(el.ex);
+            const ring = (p, c) => { const q = Pl.pt(p); el.ex.appendChild(S("circle", { cx: q[0], cy: q[1], r: 6, fill: C.deep, stroke: c, "stroke-width": 2.4 })); return q; };
+            const q1 = Pl.pt(X1), q2 = Pl.pt(X2), qa = Pl.pt(AX);
+            const ar1 = arrow(el.ex, C.dim, 1.6, 9, { dash: "4 3" }), ar2 = arrow(el.ex, C.dim, 1.6, 9, { dash: "4 3" });
+            const sh = (a, b, k) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * (d - k) / d, a[1] + (b[1] - a[1]) * (d - k) / d]; };
+            const e1 = sh(q1, qa, 9), e2 = sh(q2, qa, 9); ar1.set(q1[0], q1[1], e1[0], e1[1]); ar2.set(q2[0], q2[1], e2[0], e2[1]);
+            ring(X1, C.txt); ring(X2, C.txt);
+            el.ex.appendChild(S("circle", { cx: qa[0], cy: qa[1], r: 7, fill: C.txt }));
+            T(el.ex, q1[0] - 10, q1[1] - 9, "x", { size: 15, weight: 700, anchor: "end" });
+            T(el.ex, q2[0] + 10, q2[1] + 19, "x + n", { size: 15, weight: 700 });
+            T(el.ex, qa[0] + 12, qa[1] + 20, "Ax", { size: 15, weight: 700 });
+            el.colLab = T(svg, Pl.X(3.05), Pl.Y(1.52) - 12, "column space", { size: 13, weight: 600, anchor: "end" });
+            el.nullLab = T(svg, Pl.X(-3.05), Pl.Y(1.52) - 12, "null space", { size: 13, weight: 600, fill: C.rose });
+            el.title = T(svg, L.px, L.ty, "", { size: L.ts, weight: 600 });
+            el.lines = L.ly.map(y => T(svg, L.px, y, "", { size: L.ls, fill: C.dim }));
+            const rr = [["A = [ 1  2 ; 0.5  1 ]", C.txt], ["rank = 1   (outputs fill a line)", C.txt], ["null space: multiples of (2, −1)", C.rose], ["column space: multiples of (1, 0.5)", C.txt]];
+            if (!N) {
+              T(svg, L.px, 170, "A =", { mono: true, size: 18 });
+              const mv = matrixView(svg, L.px + 50, 146, 60, 30, 17, [C.txt, C.txt]); mv.cells[0].textContent = "1"; mv.cells[1].textContent = "2"; mv.cells[2].textContent = "0.5"; mv.cells[3].textContent = "1";
+              rr.shift();
+            }
+            el.reads = rr.map(([s, c], k) => T(svg, L.px, L.ry[k + (N ? 0 : 1)] - (N ? 0 : 24), s, { mono: true, size: L.rs, fill: c }));
+          },
+          draw(i, u) {
+            const { Pl } = el, ph = phases(u), j = (i + 1) % 4;
+            const lab = ph.inn > 0 ? ph.inn : 1 - ph.out, show = ph.inn > 0 ? j : i;
+            const t = i === 0 ? ph.mv : i === 3 ? 1 - ph.mv : 1;
+            const M = lerpM(I2, A, t);
+            el.grid(M);
+            DOTS.forEach((d, k) => { const q = Pl.pt(mul(M, d.p)); el.dots[k].setAttribute("cx", q[0].toFixed(1)); el.dots[k].setAttribute("cy", q[1].toFixed(1)); });
+            // ghosts of the original positions once the map has acted
+            const gA = i === 0 ? ph.mv : i === 3 ? 1 - ph.mv : 1;
+            DOTS.forEach((d, k) => { const emph = i === 2 ? (d.ri === 2 ? 0.9 : 0.12) : i === 1 ? lerp(0.28, d.ri === 2 ? 0.9 : 0.12, ph.mv) : i === 3 ? lerp(d.ri === 2 ? 0.9 : 0.12, 0.28, ph.mv) : 0.28;
+              op(el.ghosts[k], gA * emph); });
+            op(el.nullLine, i === 2 ? 0.35 : i === 1 ? 0.35 * ph.mv : i === 3 ? 0.35 * (1 - ph.mv) : 0);
+            op(el.colLine, i === 0 ? ph.inn : i === 3 ? 1 - ph.out : 1);
+            op(el.colLab, i === 0 ? ph.inn : i === 3 ? 1 - ph.out : 1);
+            op(el.nullLab, i === 1 ? ph.inn : i === 2 ? 1 : i === 3 ? 1 - ph.out : 0);
+            op(el.ex, i === 2 ? ph.inn : i === 3 ? 1 - ph.out : 0);
+            el.title.textContent = TITLE[show]; op(el.title, lab);
+            el.lines.forEach((tl, k) => { tl.textContent = LINES[show][k] || ""; op(tl, lab); });
+            return TITLE[show];
+          }
+        };
+      })();
+
+      /* ================= FIG 06 — change of basis ================= */
+      SPECS.basis = (() => {
+        const B = [[2, -1], [1, 1]], Pp = [3, 3];
+        const TITLE = ["Standard coordinates", "A new basis", "New coordinates", "Converting between them"];
+        const LINES = [["Reach p with 3 steps along î", "and then 3 steps along ĵ."],
+                       ["Pick b₁ = (2, 1) and b₂ = (−1, 1).", "They are independent, so they", "form a basis of the plane."],
+                       ["The grid is now built from b₁ and b₂.", "p has not moved: it is 2 steps", "along b₁ and 1 step along b₂."],
+                       ["B has b₁ and b₂ as its columns.", "B converts new coordinates to", "standard ones; B⁻¹ goes back."]];
+        const READS = [["p = 3î + 3ĵ", "coordinates (3, 3)", ""], ["b₁ = (2, 1)", "b₂ = (−1, 1)", ""],
+                       ["p = 2b₁ + 1b₂", "coordinates (2, 1)", ""], ["B = [ 2  −1 ; 1  1 ]", "B (2, 1) = (3, 3)", "B⁻¹ (3, 3) = (2, 1)"]];
+        let el = {};
+        return {
+          stages: TITLE, dwell: 3200,
+          build(host) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 456, R: { x: 4, y: 4, w: 352, h: 290 }, px: 10, ty: 322, ly: [344, 362, 380], ry: [408, 426, 444], ts: 17, ls: 12.5, rs: 12.5 }
+                        : { W: 880, H: 440, R: { x: 10, y: 10, w: 500, h: 420 }, px: 546, ty: 58, ly: [88, 108, 128], ry: [176, 200, 224], ts: 20, ls: 13.5, rs: 14 };
+            const svg = svgRoot(host, L.W, L.H, "One point described in the standard basis and in a new basis");
+            const Pl = plane(svg, L.R, { x0: -1.6, x1: 5.4, y0: -1.4, y1: 4.4 }, "basis-clip");
+            el = { N, L, Pl };
+            el.grid = mapGrid(Pl, Pl.g, 9, { line: C.mesh, axis: C.faint });
+            const o = Pl.pt([0, 0]);
+            const seg2 = (a, b, c, w) => { const ar = arrow(Pl.g, c, w || 3.2, 12); const p = Pl.pt(a), q = Pl.pt(b); ar.set(p[0], p[1], q[0], q[1]); return ar; };
+            const ticks = (pts, c) => { const g = S("g"); pts.forEach(pt => { const q = Pl.pt(pt); g.appendChild(S("circle", { cx: q[0], cy: q[1], r: 3.2, fill: c })); }); Pl.g.appendChild(g); return g; };
+            el.stdPath = S("g"); Pl.g.appendChild(el.stdPath);
+            { const a = arrow(el.stdPath, C.mint, 3.2, 12), b = arrow(el.stdPath, C.violet, 3.2, 12); const p1 = Pl.pt([3, 0]), p2 = Pl.pt(Pp); a.set(o[0], o[1], p1[0], p1[1]); b.set(p1[0], p1[1], p2[0], p2[1]);
+              [[1, 0], [2, 0], [3, 1], [3, 2]].forEach(pt => { const q = Pl.pt(pt); el.stdPath.appendChild(S("circle", { cx: q[0], cy: q[1], r: 3.2, fill: C.txt })); }); }
+            el.bPath = S("g"); Pl.g.appendChild(el.bPath);
+            { const a = arrow(el.bPath, C.sky, 3.2, 12), b = arrow(el.bPath, C.amber, 3.2, 12); const p1 = Pl.pt([4, 2]), p2 = Pl.pt(Pp); a.set(o[0], o[1], p1[0], p1[1]); b.set(p1[0], p1[1], p2[0], p2[1]);
+              const q = Pl.pt([2, 1]); el.bPath.appendChild(S("circle", { cx: q[0], cy: q[1], r: 3.2, fill: C.txt })); }
+            void seg2; void ticks;
+            el.bv = S("g"); Pl.g.appendChild(el.bv);
+            { const a = arrow(el.bv, C.sky, 4, 13), b = arrow(el.bv, C.amber, 4, 13); const p1 = Pl.pt([2, 1]), p2 = Pl.pt([-1, 1]); a.set(o[0], o[1], p1[0], p1[1]); b.set(o[0], o[1], p2[0], p2[1]); }
+            const pp = Pl.pt(Pp);
+            svg.appendChild(S("circle", { cx: pp[0], cy: pp[1], r: 7, fill: C.txt }));
+            T(svg, pp[0] + 11, pp[1] - 9, "p", { size: 17, weight: 700 });
+            const b1 = Pl.pt([2, 1]), b2 = Pl.pt([-1, 1]);
+            el.lb1 = T(svg, b1[0] + 8, b1[1] + 22, "b₁", { size: 16, weight: 700, fill: C.sky });
+            el.lb2 = T(svg, b2[0] - 10, b2[1] - 6, "b₂", { size: 16, weight: 700, fill: C.amber, anchor: "end" });
+            el.title = T(svg, L.px, L.ty, "", { size: L.ts, weight: 600 });
+            el.lines = L.ly.map(y => T(svg, L.px, y, "", { size: L.ls, fill: C.dim }));
+            el.reads = L.ry.map(y => T(svg, L.px, y, "", { mono: true, size: L.rs }));
+          },
+          draw(i, u) {
+            const ph = phases(u), j = (i + 1) % 4;
+            const lab = ph.inn > 0 ? ph.inn : 1 - ph.out, show = ph.inn > 0 ? j : i;
+            const g = i === 0 ? 0 : i === 1 ? ph.mv : i === 2 ? 1 : 1 - ph.mv;
+            el.grid(lerpM(I2, B, g));
+            op(el.stdPath, i === 0 ? 1 : i === 1 ? 1 - ph.out : i === 2 ? 0.4 * ph.mv : lerp(0.4, 1, ph.mv));
+            op(el.bPath, i === 0 ? 0 : i === 1 ? ph.inn : i === 2 ? 1 : 1 - ph.out);
+            op(el.bv, i === 0 ? ph.mv : i === 3 ? 1 - ph.mv : 1);
+            const bl = i === 0 ? ph.inn : i === 3 ? 1 - ph.out : 1;
+            op(el.lb1, bl); op(el.lb2, bl);
+            el.title.textContent = TITLE[show]; op(el.title, lab);
+            el.lines.forEach((t, k) => { t.textContent = LINES[show][k] || ""; op(t, lab); });
+            el.reads.forEach((t, k) => { t.textContent = READS[show][k]; op(t, lab); P(t, "fill", show === 1 ? (k === 0 ? C.sky : C.amber) : C.txt); });
+            return TITLE[show];
+          }
+        };
+      })();
+
+      /* ================= FIG 07 — the determinant as signed area ================= */
+      SPECS.det = (() => {
+        const MS = [[[1, 0], [0, 1]], [[1.5, 0.5], [0, 1.2]], [[1.5, 0.5], [0, 0.6]], [[1.5, 0.5], [0, 0]], [[1.5, 0.5], [0, -0.8]]];
+        const TITLE = ["The unit square", "Stretch and lean", "Lower ĵ", "Flat: det = 0", "Flipped: det < 0"];
+        const LINES = [["î = (1, 0) and ĵ = (0, 1) span a square", "of area 1. The identity has det = 1."],
+                       ["î moves to (1.5, 0) and ĵ to (0.5, 1.2).", "The square becomes a parallelogram."],
+                       ["Lowering ĵ halves its height,", "so the area halves too."],
+                       ["ĵ now lies on the same line as î.", "All area is gone, and the map", "cannot be undone."],
+                       ["ĵ has crossed below î. The area is", "back, but the F is mirrored: the", "determinant is negative."]];
+        let el = {};
+        return {
+          stages: TITLE, dwell: 3200,
+          build(host) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 480, R: { x: 4, y: 4, w: 352, h: 280 }, px: 10, ty: 312, ly: [334, 352, 370], ry: [398, 416, 436], gy: 458, gw: 300, ts: 17, ls: 12.5, rs: 12.5 }
+                        : { W: 880, H: 420, R: { x: 10, y: 10, w: 490, h: 400 }, px: 540, ty: 58, ly: [88, 108, 128], ry: [182, 204, 236], gy: 300, gw: 300, ts: 20, ls: 13.5, rs: 13.5 };
+            const svg = svgRoot(host, L.W, L.H, "The unit square transformed while its signed area changes");
+            const Pl = plane(svg, L.R, { x0: -0.9, x1: 2.5, y0: -1.2, y1: 1.7 }, "det-clip");
+            el = { N, L, Pl };
+            staticGrid(Pl, Pl.g);
+            el.grid = mapGrid(Pl, Pl.g, 6, { line: C.mesh, axis: C.faint, w: 0.8 });
+            el.sq = S("path", { fill: C.sky, opacity: 0.22, stroke: C.sky, "stroke-width": 1.8 }); Pl.g.appendChild(el.sq);
+            el.F = S("path", { fill: "none", stroke: C.txt, "stroke-width": 4.5, "stroke-linecap": "round", "stroke-linejoin": "round" }); Pl.g.appendChild(el.F);
+            el.i = arrow(Pl.g, C.mint, 3.4, 13); el.j = arrow(Pl.g, C.violet, 3.4, 13);
+            el.arc = S("path", { fill: "none", stroke: C.amber, "stroke-width": 2 }); Pl.g.appendChild(el.arc);
+            el.arcHead = S("path", { fill: C.amber }); Pl.g.appendChild(el.arcHead);
+            el.title = T(svg, L.px, L.ty, "", { size: L.ts, weight: 600 });
+            el.lines = L.ly.map(y => T(svg, L.px, y, "", { size: L.ls, fill: C.dim }));
+            el.r1 = T(svg, L.px, L.ry[0], "det = a·d − b·c", { mono: true, size: L.rs, fill: C.dim });
+            el.r2 = T(svg, L.px, L.ry[1], "", { mono: true, size: L.rs });
+            el.r3 = T(svg, L.px, L.ry[2], "", { mono: true, size: L.rs + 1.5, weight: 500 });
+            const gy = L.gy, x = L.px, gw = L.gw;
+            el.gx = v => x + ((v + 1.5) / 3.5) * gw;
+            svg.appendChild(S("line", { x1: x, y1: gy, x2: x + gw, y2: gy, stroke: C.axis, "stroke-width": 2 }));
+            [-1, 0, 1, 2].forEach(v => { svg.appendChild(S("line", { x1: el.gx(v), y1: gy - 5, x2: el.gx(v), y2: gy + 5, stroke: C.axis, "stroke-width": 1.4 }));
+              T(svg, el.gx(v), gy + 20, v === -1 ? "−1" : String(v), { mono: true, size: 12, fill: C.faint, anchor: "middle" }); });
+            el.gdot = S("circle", { cy: gy, r: 6.5, fill: C.sky }); svg.appendChild(el.gdot);
+          },
+          draw(i, u) {
+            const { Pl } = el, ph = phases(u), j = (i + 1) % MS.length;
+            const lab = ph.inn > 0 ? ph.inn : 1 - ph.out, show = ph.inn > 0 ? j : i;
+            const M = lerpM(MS[i], MS[j], ph.mv), D = det(M);
+            el.grid(M);
+            el.sq.setAttribute("d", polyD(squarePts(Pl, M)));
+            const col = D < -0.004 ? C.rose : C.sky;
+            P(el.sq, "fill", col); P(el.sq, "stroke", col); P(el.gdot, "fill", col);
+            el.F.setAttribute("d", fPath(Pl, M));
+            const o = Pl.pt([0, 0]), ti = Pl.pt([M[0][0], M[1][0]]), tj = Pl.pt([M[0][1], M[1][1]]);
+            el.i.set(o[0], o[1], ti[0], ti[1]); el.j.set(o[0], o[1], tj[0], tj[1]);
+            // orientation arc from î towards ĵ
+            const a0 = Math.atan2(M[1][0], M[0][0]); let dA = Math.atan2(M[1][1], M[0][1]) - a0;
+            while (dA > Math.PI) dA -= 2 * Math.PI; while (dA <= -Math.PI) dA += 2 * Math.PI;
+            const rad = 34, pts = [];
+            for (let k = 0; k <= 30; k++) { const t = a0 + dA * k / 30 * 0.82; pts.push([o[0] + rad * Math.cos(t), o[1] - rad * Math.sin(t)]); }
+            const vis = clamp((Math.abs(D) - 0.04) / 0.15, 0, 1);
+            el.arc.setAttribute("d", lineD(pts)); op(el.arc, vis);
+            const te = a0 + dA * 0.82, tip = [o[0] + rad * Math.cos(te), o[1] - rad * Math.sin(te)], sg = Math.sign(dA) || 1;
+            const tg = [-Math.sin(te) * sg, -Math.cos(te) * sg], nr = [Math.cos(te), -Math.sin(te)];
+            el.arcHead.setAttribute("d", polyD([[tip[0] + tg[0] * 8, tip[1] + tg[1] * 8], [tip[0] + nr[0] * 4.5, tip[1] + nr[1] * 4.5], [tip[0] - nr[0] * 4.5, tip[1] - nr[1] * 4.5]]));
+            op(el.arcHead, vis);
+            el.title.textContent = TITLE[show]; op(el.title, lab);
+            el.lines.forEach((t, k) => { t.textContent = LINES[show][k] || ""; op(t, lab); });
+            el.r2.textContent = "= (" + f2(M[0][0]) + ")(" + f2(M[1][1]) + ") − (" + f2(M[0][1]) + ")(" + f2(M[1][0]) + ")";
+            el.r3.textContent = "det = " + f2(D) + "    area = " + f2(Math.abs(D));
+            el.gdot.setAttribute("cx", el.gx(D).toFixed(1));
+            return "det " + f2(D);
+          }
+        };
+      })();
+
+      /* ================= FIG 08 — least squares as a projection ================= */
+      SPECS.lsq = (() => {
+        const A = [1, 2], Bv = [2, 1], WS = [null, 1.6, 0.2, 0.8, 0.8];
+        const loss = w => 5 * w * w - 8 * w + 5;
+        const TITLE = ["The target is off the line", "Try w = 1.6", "Try w = 0.2", "The best w is 0.8", "The normal equation"];
+        const LINES = [["Every multiple w·a lies on the dashed", "line. b does not, so no w is exact."],
+                       ["Too far along the line: the error", "b − w·a is long."],
+                       ["Too short. The error is smaller,", "but it is still not the best."],
+                       ["The shortest error meets the line", "at a right angle: b − w·a ⟂ a."],
+                       ["a · (b − w·a) = 0 gives", "w = a·b / a·a = 4 / 5 = 0.8"]];
+        let el = {};
+        return {
+          stages: TITLE, dwell: 3200,
+          build(host) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 612, R: { x: 4, y: 4, w: 352, h: 300 }, px: 10, ty: 334, ly: [356, 374], ry: [402, 422], ct: 452, CR: { x: 44, y: 468, w: 290, h: 110 }, ts: 17, ls: 12.5, rs: 12.5 }
+                        : { W: 880, H: 420, R: { x: 10, y: 10, w: 440, h: 400 }, px: 494, ty: 54, ly: [84, 104], ry: [142, 166], ct: 210, CR: { x: 540, y: 228, w: 310, h: 140 }, ts: 20, ls: 13.5, rs: 14 };
+            const svg = svgRoot(host, L.W, L.H, "Least squares as projecting a target vector onto a line");
+            const Pl = plane(svg, L.R, { x0: -0.6, x1: 3.2, y0: -0.6, y1: 3.6 }, "lsq-clip");
+            el = { N, L, Pl };
+            staticGrid(Pl, Pl.g);
+            Pl.g.appendChild(S("line", { x1: Pl.X(-3 * A[0]), y1: Pl.Y(-3 * A[1]), x2: Pl.X(3 * A[0]), y2: Pl.Y(3 * A[1]), stroke: C.faint, "stroke-width": 1.6, "stroke-dasharray": "6 5" }));
+            el.err = S("line", { stroke: C.rose, "stroke-width": 3.2, "stroke-linecap": "round" }); Pl.g.appendChild(el.err);
+            el.right = S("path", { fill: "none", stroke: C.dim, "stroke-width": 1.4 }); Pl.g.appendChild(el.right);
+            const o = Pl.pt([0, 0]), at = Pl.pt(A), bt = Pl.pt(Bv);
+            const aa = arrow(Pl.g, C.sky, 3.4, 13); aa.set(o[0], o[1], at[0], at[1]);
+            const ba = arrow(Pl.g, C.amber, 3.4, 13); ba.set(o[0], o[1], bt[0], bt[1]);
+            el.cand = S("circle", { r: 6.5, fill: C.violet }); Pl.g.appendChild(el.cand);
+            T(svg, at[0] - 12, at[1] + 2, "a", { size: 17, weight: 700, fill: C.sky, anchor: "end" });
+            T(svg, bt[0] + 12, bt[1] + 6, "b", { size: 17, weight: 700, fill: C.amber });
+            el.lw = T(svg, 0, 0, "w·a", { size: 15, weight: 700, fill: C.violet, anchor: "end" });
+            el.le = T(svg, 0, 0, "error", { size: 13.5, weight: 600, fill: C.rose, anchor: "middle" });
+            el.title = T(svg, L.px, L.ty, "", { size: L.ts, weight: 600 });
+            el.lines = L.ly.map(y => T(svg, L.px, y, "", { size: L.ls, fill: C.dim }));
+            el.rw = T(svg, L.px, L.ry[0], "", { mono: true, size: L.rs, fill: C.violet });
+            el.re = T(svg, L.px, L.ry[1], "", { mono: true, size: L.rs, fill: C.rose });
+            // side chart: loss curve, or the data view in the last stage
+            const CR = L.CR;
+            el.ctitle = T(svg, L.px, L.ct, "", { size: 12.5, fill: C.faint });
+            el.chartA = S("g"); el.chartB = S("g"); svg.append(el.chartA, el.chartB);
+            const cx = w => CR.x + ((w + 0.2) / 2.0) * CR.w, cy = v => CR.y + CR.h - (v / 7) * CR.h;
+            el.cx = cx; el.cy = cy;
+            el.chartA.appendChild(S("line", { x1: CR.x, y1: CR.y + CR.h, x2: CR.x + CR.w, y2: CR.y + CR.h, stroke: C.axis, "stroke-width": 1.4 }));
+            el.chartA.appendChild(S("line", { x1: cx(0), y1: CR.y, x2: cx(0), y2: CR.y + CR.h, stroke: C.axis, "stroke-width": 1.4 }));
+            let d = ""; for (let k = 0; k <= 80; k++) { const w = -0.2 + 2.0 * k / 80; d += (k ? "L" : "M") + cx(w).toFixed(1) + " " + cy(loss(w)).toFixed(1); }
+            el.chartA.appendChild(S("path", { d, fill: "none", stroke: C.rose, "stroke-width": 2.2 }));
+            el.chartA.appendChild(S("line", { x1: cx(0.8), y1: cy(1.8), x2: cx(0.8), y2: CR.y + CR.h, stroke: C.faint, "stroke-dasharray": "3 3" }));
+            [[0, "0"], [0.8, "0.8"], [1.6, "1.6"]].forEach(([w, s]) => T(el.chartA, cx(w), CR.y + CR.h + 18, s, { mono: true, size: 12, fill: C.faint, anchor: "middle" }));
+            T(el.chartA, CR.x + CR.w, CR.y + CR.h - 8, "w", { mono: true, size: 12.5, fill: C.dim, anchor: "end" });
+            el.ldot = S("circle", { r: 6, fill: C.violet }); el.chartA.appendChild(el.ldot);
+            // data view: points (1, 2) and (2, 1), fit y = 0.8x
+            const dx = x => CR.x + (x / 2.6) * CR.w * 0.62 + CR.w * 0.06, dy = y => CR.y + CR.h - (y / 2.6) * CR.h;
+            el.chartB.appendChild(S("line", { x1: dx(0), y1: dy(0), x2: dx(2.6), y2: dy(0), stroke: C.axis, "stroke-width": 1.4 }));
+            el.chartB.appendChild(S("line", { x1: dx(0), y1: dy(0), x2: dx(0), y2: dy(2.6), stroke: C.axis, "stroke-width": 1.4 }));
+            el.chartB.appendChild(S("line", { x1: dx(0), y1: dy(0), x2: dx(2.6), y2: dy(2.08), stroke: C.violet, "stroke-width": 2.4 }));
+            [[1, 2], [2, 1]].forEach(([x, y]) => { el.chartB.appendChild(S("line", { x1: dx(x), y1: dy(0.8 * x), x2: dx(x), y2: dy(y), stroke: C.rose, "stroke-width": 2.4 }));
+              el.chartB.appendChild(S("circle", { cx: dx(x), cy: dy(y), r: 5.5, fill: C.amber })); });
+            [[1, "1"], [2, "2"]].forEach(([x, s]) => T(el.chartB, dx(x), dy(0) + 18, s, { mono: true, size: 12, fill: C.faint, anchor: "middle" }));
+            T(el.chartB, dx(2.6) + 6, dy(0) + 4, "x", { mono: true, size: 12.5, fill: C.dim });
+            T(el.chartB, dx(2.6) + 6, dy(2.08) + 4, "y = 0.8x", { mono: true, size: 12.5, fill: C.violet });
+          },
+          draw(i, u) {
+            const { Pl } = el, ph = phases(u), j = (i + 1) % 5;
+            const lab = ph.inn > 0 ? ph.inn : 1 - ph.out, show = ph.inn > 0 ? j : i;
+            let w, cv;
+            if (i === 0) { w = 1.6; cv = seg(u, 0.80, 1.0); }
+            else if (i === 4) { w = 0.8; cv = 1 - ph.out; }
+            else { w = lerp(WS[i], WS[i + 1], ph.mv); cv = 1; }
+            const c = [w * A[0], w * A[1]], cp = Pl.pt(c), bp = Pl.pt(Bv);
+            el.cand.setAttribute("cx", cp[0].toFixed(1)); el.cand.setAttribute("cy", cp[1].toFixed(1)); op(el.cand, cv);
+            el.err.setAttribute("x1", cp[0].toFixed(1)); el.err.setAttribute("y1", cp[1].toFixed(1)); el.err.setAttribute("x2", bp[0]); el.err.setAttribute("y2", bp[1]); op(el.err, cv);
+            const moving = i >= 1 && i <= 2 ? lab : 1;
+            const nrm = [2 / Math.sqrt(5), -1 / Math.sqrt(5)];
+            el.lw.setAttribute("x", (cp[0] - 12).toFixed(1)); el.lw.setAttribute("y", (cp[1] + 20).toFixed(1)); void nrm;
+            op(el.lw, cv * (i === 0 ? 1 : moving) * (i === 4 ? 1 - ph.out : 1));
+            const e = [Bv[0] - c[0], Bv[1] - c[1]], el2 = Math.hypot(e[0], e[1]);
+            const mid = Pl.pt([(c[0] + Bv[0]) / 2, (c[1] + Bv[1]) / 2]);
+            let nx = -e[1] / el2, ny = e[0] / el2; if (nx * (c[0] + Bv[0]) + ny * (c[1] + Bv[1]) < 0) { nx = -nx; ny = -ny; }
+            el.le.setAttribute("x", (mid[0] + nx * 18).toFixed(1)); el.le.setAttribute("y", (mid[1] - ny * 18 + 5).toFixed(1));
+            op(el.le, cv * (i === 0 ? 1 : moving) * (i === 4 ? 1 - ph.out : 1));
+            if (Math.abs(w - 0.8) < 0.015 && cv > 0) {
+              const ah = [A[0] / Math.sqrt(5), A[1] / Math.sqrt(5)], en = [e[0] / el2, e[1] / el2], q = 0.13;
+              el.right.setAttribute("d", lineD([Pl.pt([c[0] + ah[0] * q, c[1] + ah[1] * q]), Pl.pt([c[0] + ah[0] * q + en[0] * q, c[1] + ah[1] * q + en[1] * q]), Pl.pt([c[0] + en[0] * q, c[1] + en[1] * q])]));
+              op(el.right, cv);
+            } else op(el.right, 0);
+            el.title.textContent = TITLE[show]; op(el.title, lab);
+            el.lines.forEach((t, k) => { t.textContent = LINES[show][k] || ""; op(t, lab); });
+            el.rw.textContent = "w = " + f2(w); el.re.textContent = "‖b − w·a‖ = " + f2(Math.sqrt(loss(w)));
+            op(el.rw, cv); op(el.re, cv);
+            // chart swap between the loss curve and the data view
+            const dataView = i === 3 ? ph.inn : i === 4 ? 1 - ph.out : 0;
+            const lossView = i === 3 ? 1 - ph.out : i === 4 ? ph.inn : 1;
+            op(el.chartA, lossView); op(el.chartB, dataView);
+            el.ctitle.textContent = show === 4 ? "the same fit in data space: two points, one line" : "squared error ‖b − w·a‖² as w changes";
+            op(el.ctitle, lab);
+            el.ldot.setAttribute("cx", el.cx(w).toFixed(1)); el.ldot.setAttribute("cy", el.cy(loss(w)).toFixed(1)); op(el.ldot, cv);
+            return i === 0 && show === 0 ? "no w chosen yet" : "w = " + f2(w) + " · error " + f2(Math.sqrt(loss(w)));
+          }
+        };
+      })();
+
+      /* ================= FIG 09 — rotations keep lengths and angles (interactive) ================= */
+      const lives = [];
+      const ORTHO = (() => {
+        const Q0 = [1.5, 0.5], K0 = [0.5, 1.5];
+        let el = {}, st = { th: 40, s: 1 }, ctl = {};
+        const len = v => Math.hypot(v[0], v[1]);
+        const ang = (a, b) => Math.acos(clamp((a[0] * b[0] + a[1] * b[1]) / (len(a) * len(b)), -1, 1)) * 180 / Math.PI;
+        return {
+          controls(fig, redraw) {
+            const ex = document.createElement("div"); ex.className = "figure-extra"; ex.setAttribute("role", "group"); ex.setAttribute("aria-label", "Map parameters");
+            const pair = (label, id, min, max, step, val, fmt, on) => {
+              const p = document.createElement("span"); p.className = "fx-pair";
+              const l = document.createElement("label"); l.className = "fx-label"; l.textContent = label; l.htmlFor = id;
+              const inp = document.createElement("input"); inp.type = "range"; inp.id = id; inp.min = min; inp.max = max; inp.step = step; inp.value = val;
+              const out = document.createElement("output"); out.htmlFor = id; out.textContent = fmt(val);
+              inp.addEventListener("input", () => { on(parseFloat(inp.value)); out.textContent = fmt(parseFloat(inp.value)); sync(); redraw(); });
+              p.append(l, inp, out); ex.appendChild(p); return { inp, out, fmt };
+            };
+            ctl.th = pair("Angle", "ortho-angle", -180, 180, 1, st.th, v => Math.round(v) + "°", v => { st.th = v; });
+            ctl.s = pair("Stretch", "ortho-stretch", 0.5, 1.6, 0.05, st.s, v => (+v).toFixed(2), v => { st.s = v; });
+            const btn = (label, on) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", () => { on(); ctl.s.inp.value = st.s; ctl.s.out.textContent = ctl.s.fmt(st.s); sync(); redraw(); }); ex.appendChild(b); return b; };
+            ctl.pure = btn("Pure rotation", () => { st.s = 1; });
+            ctl.str = btn("Add a stretch", () => { st.s = 1.5; });
+            const sync = () => { ctl.pure.setAttribute("aria-pressed", String(Math.abs(st.s - 1) < 1e-9)); ctl.str.setAttribute("aria-pressed", String(Math.abs(st.s - 1) >= 1e-9)); };
+            sync();
+            fig.querySelector(".animation-stage").insertAdjacentElement("afterend", ex);
+          },
+          build(host) {
+            const N = narrowOf(host);
+            const L = N ? { W: 360, H: 590, R: { x: 4, y: 4, w: 352, h: 300 }, px: 10, ty: 332, ny: 352, mlab: [10, 400], mx: [42, 370, 52, 30, 13.5], tlab: [182, 400], tx: [228, 370], th: 446, rows: [468, 488, 508, 528], cols: [10, 200, 330], sy: 564, ts: 17, rs: 12.5 }
+                        : { W: 880, H: 400, R: { x: 10, y: 10, w: 450, h: 380 }, px: 496, ty: 52, ny: 78, mlab: [496, 138], mx: [536, 106, 58, 32, 15], tlab: [680, 138], tx: [730, 106], th: 214, rows: [240, 264, 288, 312], cols: [496, 700, 840], sy: 360, ts: 20, rs: 13.5 };
+            const svg = svgRoot(host, L.W, L.H, "Two vectors before and after a rotation with an optional stretch");
+            const Pl = plane(svg, L.R, { x0: -2.7, x1: 2.7, y0: -2.3, y1: 2.3 }, "ortho-clip");
+            el = { N, L, Pl, svg };
+            staticGrid(Pl, Pl.g);
+            el.unit = S("circle", { cx: Pl.X(0), cy: Pl.Y(0), r: Pl.s, fill: "none", stroke: C.faint, "stroke-width": 1.4, "stroke-dasharray": "5 5" }); Pl.g.appendChild(el.unit);
+            el.ell = S("path", { fill: C.violet, opacity: 0.1, stroke: C.violet, "stroke-width": 2 }); Pl.g.appendChild(el.ell);
+            const o = Pl.pt([0, 0]);
+            const q0 = arrow(Pl.g, C.sky, 2, 10, { dash: "5 4" }), k0 = arrow(Pl.g, C.amber, 2, 10, { dash: "5 4" });
+            const qt = Pl.pt(Q0), kt = Pl.pt(K0); q0.set(o[0], o[1], qt[0], qt[1]); k0.set(o[0], o[1], kt[0], kt[1]); op(q0.g, 0.6); op(k0.g, 0.6);
+            el.q = arrow(Pl.g, C.sky, 3.4, 13); el.k = arrow(Pl.g, C.amber, 3.4, 13);
+            el.lq = T(svg, 0, 0, "Mq", { size: 15, weight: 700, fill: C.sky });
+            el.lk = T(svg, 0, 0, "Mk", { size: 15, weight: 700, fill: C.amber });
+            el.title = T(svg, L.px, L.ty, "", { size: L.ts, weight: 600 });
+            el.note = T(svg, L.px, L.ny, "", { size: N ? 12.5 : 13, fill: C.dim });
+            T(svg, L.mlab[0], L.mlab[1], "M =", { mono: true, size: N ? 13.5 : 16 });
+            el.mv = matrixView(svg, L.mx[0], L.mx[1], L.mx[2], L.mx[3], L.mx[4], [C.txt, C.txt]);
+            T(svg, L.tlab[0], L.tlab[1], "MᵀM =", { mono: true, size: N ? 13.5 : 16 });
+            el.tv = matrixView(svg, L.tx[0], L.tx[1], L.mx[2], L.mx[3], L.mx[4], [C.txt, C.txt]);
+            T(svg, L.cols[1], L.th, "before", { size: 12, fill: C.faint, anchor: "end" });
+            T(svg, L.cols[2], L.th, "after", { size: 12, fill: C.faint, anchor: "end" });
+            el.rows = ["‖q‖", "‖k‖", "q · k", "angle"].map((nm, r) => ({
+              n: T(svg, L.cols[0], L.rows[r], nm, { mono: true, size: L.rs, fill: C.dim }),
+              b: T(svg, L.cols[1], L.rows[r], "", { mono: true, size: L.rs, anchor: "end" }),
+              a: T(svg, L.cols[2], L.rows[r], "", { mono: true, size: L.rs, anchor: "end" }) }));
+            el.status = T(svg, L.px, L.sy, "", { size: N ? 12.5 : 13.5, weight: 600 });
+          },
+          draw() {
+            const { Pl, L } = el;
+            const R = rot(st.th), M = mm([[st.s, 0], [0, 1]], R), MT = [[M[0][0], M[1][0]], [M[0][1], M[1][1]]], G = mm(MT, M);
+            const pts = []; for (let k = 0; k <= 72; k++) { const t = k / 72 * 2 * Math.PI; pts.push(Pl.pt(mul(M, [Math.cos(t), Math.sin(t)]))); }
+            el.ell.setAttribute("d", polyD(pts));
+            const q = mul(M, Q0), k = mul(M, K0), o = Pl.pt([0, 0]), qt = Pl.pt(q), kt = Pl.pt(k);
+            el.q.set(o[0], o[1], qt[0], qt[1]); el.k.set(o[0], o[1], kt[0], kt[1]);
+            const place = (t, v, lab) => { const l = len(v); lab.setAttribute("x", (t[0] + 16 * v[0] / l).toFixed(1)); lab.setAttribute("y", (t[1] - 16 * v[1] / l + 5).toFixed(1));
+              lab.setAttribute("text-anchor", v[0] / l > 0.3 ? "start" : v[0] / l < -0.3 ? "end" : "middle");
+              const bb = lab.getBBox(); let dx = 0, dy = 0;
+              if (bb.x < 4) dx = 4 - bb.x; if (bb.x + bb.width > L.W - 4) dx = L.W - 4 - bb.x - bb.width;
+              if (bb.y < 4) dy = 4 - bb.y; if (bb.y + bb.height > L.R.y + L.R.h) dy = L.R.y + L.R.h - bb.y - bb.height;
+              if (dx || dy) { lab.setAttribute("x", (+lab.getAttribute("x") + dx).toFixed(1)); lab.setAttribute("y", (+lab.getAttribute("y") + dy).toFixed(1)); }
+              return lab.getBBox(); };
+            const b1 = place(qt, q, el.lq), b2 = place(kt, k, el.lk);
+            const hit = !(b1.x + b1.width < b2.x - 2 || b2.x + b2.width < b1.x - 2 || b1.y + b1.height < b2.y - 2 || b2.y + b2.height < b1.y - 2);
+            op(el.lq, 1); op(el.lk, hit ? 0 : 1);
+            const orth = Math.abs(st.s - 1) < 1e-9;
+            el.title.textContent = orth ? "A pure rotation by " + Math.round(st.th) + "°" : "Rotation, then a stretch of " + st.s.toFixed(2);
+            el.note.textContent = orth ? "lengths, angles and dot products are kept" : "lengths, angles and dot products change";
+            el.mv.set(M); el.tv.set(G);
+            const vals = [[len(Q0), len(q)], [len(K0), len(k)], [Q0[0] * K0[0] + Q0[1] * K0[1], q[0] * k[0] + q[1] * k[1]], [ang(Q0, K0), ang(q, k)]];
+            el.rows.forEach((r, n) => { const fm = n === 3 ? v => v.toFixed(1) + "°" : f2; r.b.textContent = fm(vals[n][0]); r.a.textContent = fm(vals[n][1]);
+              P(r.a, "fill", Math.abs(vals[n][0] - vals[n][1]) < 0.005 ? C.txt : C.rose); });
+            el.status.textContent = orth ? "MᵀM = I, so M is orthogonal" : "MᵀM ≠ I, so M is not orthogonal";
+            P(el.status, "fill", orth ? C.mint : C.rose);
+          }
+        };
+      })();
+
+      /* ---------- boot ---------- */
+      const layoutKey = host => narrowOf(host.querySelector(".animation-stage") || host);
+      document.querySelectorAll("[data-fig]").forEach(host => {
+        const spec = SPECS[host.dataset.fig];
+        if (spec) { try { const r = new Reel(host, spec); r.layout = layoutKey(host); if (spec.afterInit) spec.afterInit(r); } catch (err) { console.error(host.dataset.fig, err); } }
+      });
+      document.querySelectorAll('[data-fig="ortho"]').forEach(host => {
+        try {
+          const stage = host.querySelector(".animation-stage");
+          const live = { host, spec: ORTHO, layout: layoutKey(host), render: () => ORTHO.draw() };
+          ORTHO.controls(host, live.render);
+          ORTHO.build(stage); ORTHO.draw();
+          lives.push(live);
+        } catch (err) { console.error("ortho", err); }
+      });
+
+      // Exposed so the blog-index preview GIF and poster can be re-exported
+      // deterministically: set reel.phase, call reel.render(), screenshot.
+      window.__laReels = reels;
+      window.__laLives = lives;
+
+      // Rebuild a figure when the page crosses the phone / desktop layout boundary.
+      let rt = 0;
+      window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+        reels.forEach(r => { const k = layoutKey(r.host); if (k !== r.layout) { r.layout = k; r.spec.build(r.stageEl, r); r.render(); } });
+        lives.forEach(l => { const k = layoutKey(l.host); if (k !== l.layout) { l.layout = k; l.spec.build(l.host.querySelector(".animation-stage")); l.render(); } });
+      }, 150); });
+
+      // Re-render on site theme toggle (SVG paint follows CSS vars, but redraw keeps everything in sync).
+      const rerender = () => { reels.forEach(r => r.render()); lives.forEach(l => l.render()); };
+      const mo = new MutationObserver(rerender);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+    })();
+    </script>
+    <script>
+    (() => {
+      const dlg = document.querySelector("dialog.reading-list");
+      if (!dlg) return;
+      document.querySelectorAll("[data-open-reading-list]").forEach((b) => b.addEventListener("click", () => dlg.showModal()));
+      dlg.querySelector("[data-close-reading-list]").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    })();
+    </script>
+  </body>
+</html>
